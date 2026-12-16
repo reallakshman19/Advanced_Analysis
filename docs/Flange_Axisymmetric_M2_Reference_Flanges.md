@@ -364,6 +364,68 @@ also enters the owner's 18 inch case through the form: the panel equals the dire
 calculation, and on the pinned metric geometry it gives stresses 1.6 to 7 percent and J
 3 percent above the workbook's own values, from the geometry difference alone.
 
+## Ring rotation: FEA against the Appendix 2 rigidity index
+
+For NPS 18 Class 300 with the owner's workbook inputs, the FEA turns the ring about 40%
+more than the hand calculation at gasket seating (0.110 degrees against J x KR = 0.079
+degrees). `node scripts/flange-appendix2-rotation-study.mjs` reproduces the numbers below.
+It is a study, printed and not gated. No solver change was made or needed.
+
+How each side measures rotation.
+
+- The hand calculation (Waters / Taylor Forge theory behind Appendix 2) treats the ring
+  as a rigid cross-section on a thin-shell hub. Its rotation is the angle the section
+  twists, which is what strains the ring in hoop.
+- The FEA result reports a two-point slope of the ring back face, from the hub outer
+  radius to the OD. That includes local bending of the ring between the hub and the
+  bolt circle.
+- The study also measures a least-squares ring twist (slope of radial displacement
+  through the ring thickness, the theory's definition) and a rigid-body fit.
+
+Results (4 elements across the hub, sharp corner, degrees):
+
+| Model | App 2 | FEA 2 point | FEA twist | 2 point / App 2 | twist / App 2 |
+| --- | --- | --- | --- | --- | --- |
+| Smeared bolt-hole band | 0.0788 | 0.1097 | 0.0999 | 1.39 | 1.27 |
+| Solid ring | 0.0788 | 0.1038 | 0.0957 | 1.32 | 1.21 |
+
+The measure explains about 10% of the gap and the bolt holes about 5%. With a solid ring
+and the theory's own measure the FEA is still about 21% above the hand calculation.
+
+Hub replaced by a uniform cylinder of thickness g (solid ring, t = 58.8 mm):
+
+| g (mm) | g / t | App 2 | FEA twist | twist / App 2 |
+| --- | --- | --- | --- | --- |
+| 11.0 (pipe wall) | 0.19 | 0.365 | 0.327 | 0.90 |
+| 20 | 0.34 | 0.205 | 0.208 | 1.02 |
+| 30 | 0.51 | 0.107 | 0.134 | 1.26 |
+| 40 | 0.68 | 0.061 | 0.092 | 1.52 |
+| 49.0 (hub at ring) | 0.83 | 0.039 | 0.069 | 1.75 |
+
+Cause. The thin-shell hub of the theory restrains the ring more than a thick hub really
+does, because the theory leaves out the flexibility of the hub-to-ring junction and of
+the hub through its thickness. For a thin hub the hand calculation matches the FEA or
+is slightly conservative. Once the hub is more than about a third of the ring
+thickness, the hand calculation under-predicts rotation, and the error grows with
+hub thickness. This flange's hub is 0.83 of the ring thickness at the ring.
+
+Other checks.
+
+- An independent closed-form rigid ring on a semi-infinite thin cylinder gives 0.0486
+  degrees for the g = 49 mm cylinder against 0.0463 from the Appendix 2 code path with
+  placeholder loads, so the hand calculation implements the theory as published.
+- CalculiX on the same NPS 18 Class 300 model (`flange-axisymmetric-calculix-crosscheck`)
+  gives the same ring rotation to 0.000%, and doubling the mesh (8 to 16 elements across
+  the hub) changes the two-point rotation from 0.1104 to 0.1107 degrees.
+
+What it means for J. On heavy-hub flanges like this one, J from the hand calculation can
+read low, so the rigidity check can pass where the ring actually turns more. With the
+workbook's seating J of 0.26 (rotation 0.079 degrees) the FEA twist corresponds to about
+J = 0.33 and the two-point slope to about J = 0.37, both still under 1.0 here. The
+suggested practice is to report the FEA ring twist beside the hand calculation's J for
+weld neck flanges whose hub at the ring is more than about a third of the flange
+thickness, and to take the larger.
+
 ## Open items for the owner
 
 1. Replace every placeholder above: the ASME values from the controlled copy and the
@@ -377,3 +439,5 @@ calculation, and on the pinned metric geometry it gives stresses 1.6 to 7 percen
    ID, not necessarily your pipe.
 5. Say whether the hand calculation panel should go into the standalone LAFEA app; that
    needs a change to the stage 16 composition check.
+6. Decide whether the rigidity check should use the FEA ring twist alongside the
+   hand calculation's J for thick-hub flanges (see "Ring rotation" above).
