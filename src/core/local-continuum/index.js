@@ -34,3 +34,17 @@ export {
 export {
   LINEARIZATION_FORMULA_ID, linearizeThroughThickness, STRUCTURAL_STRESS_LAYER,
 } from './structural-stress-extraction.js';
+export {
+  AXI_Q8_GAUSS_POINTS, AXI_T6_GAUSS_POINTS, AXISYMMETRIC_DOFS, AXISYMMETRIC_FORMULA_IDS,
+  AXISYMMETRIC_FORMULATION, AXISYMMETRIC_POISSON_BLOCK, AXISYMMETRIC_STRAIN_ORDER,
+  AXISYMMETRIC_STRESS_ORDER, axisymmetricBMatrixAt, axisymmetricConstitutiveMatrix,
+  axisymmetricElementEvidence, axisymmetricStiffnessMatrix,
+} from './axisymmetric-element.js';
+export {
+  AXISYMMETRIC_LOAD_FORMULA_IDS, axisymmetricPressureForces, axisymmetricTractionForces,
+  integrateAxisymmetricEdgeLoad,
+} from './axisymmetric-loads.js';
+export {
+  AXISYMMETRIC_ENGINEERING_LEVEL, AXISYMMETRIC_LIMITATIONS, AXISYMMETRIC_MODEL_SCHEMA,
+  AXISYMMETRIC_RESULT_SCHEMA, calculateAxisymmetricContinuum, validateAxisymmetricModel,
+} from './axisymmetric-solver.js';
