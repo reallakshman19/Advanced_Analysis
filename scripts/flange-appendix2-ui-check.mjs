@@ -23,6 +23,7 @@ import {
   FLANGE_APPENDIX2_PANEL_ID,
 } from '../src/workspace/flange-appendix2/flange-appendix2-accessory-panel.js';
 import { createFlangeAppendix2WorkbenchRegistration } from '../src/workspace/flange-appendix2/workbench-registration.js';
+import { createFlangeAppendix2PanelModel } from '../src/workspace/flange-appendix2/flange-appendix2-panel-model.js';
 import {
   HAND_CALC_DEFAULT_OPTIONS,
   WORKBOOK_HAND_CALC_OPTIONS,
@@ -101,6 +102,15 @@ const shownRotation = (panel, condition) => {
   return Number(byRole(block, 'flange-appendix2-rotation').dataset.value);
 };
 const sourcesShown = (panel) => all(byRole(panel, 'flange-appendix2-inputs'), (n) => n.dataset.source !== undefined).map((n) => n.dataset.source);
+// The panel's model rebuilt from the values now in its form fields (full precision, unlike the rendered text).
+const formFromFields = (panel) => {
+  const form = { overrides: {} };
+  for (const node of all(panel, (n) => n.dataset.field !== undefined)) {
+    const name = node.dataset.field;
+    if (name.startsWith('override:')) { if (node.value !== '') form.overrides[name.slice(9)] = node.value; } else form[name] = node.value;
+  }
+  return form;
+};
 
 const args = process.argv.slice(2);
 const caseIndex = args.indexOf('--workbook-case');
@@ -168,6 +178,8 @@ const P = 5.11; // the Class 300 placeholder pressure used for the NPS 12 refere
 setField(panel, 'bore', BORE);
 setField(panel, 'P', P);
 setField(panel, 'inputSet', 'WORKBOOK_SOURCED');
+// Steps 3 to 3d keep the allowables and moduli as placeholders (no temperatures); step 3e covers the workbook tables.
+setField(panel, 'ambientTemp', '');
 setField(panel, 'feaRigidity', 'OFF');
 {
   const profile = flangeProfileFromPinnedRows('WN-RF-NPS18-CL300', { bore: BORE });
@@ -295,6 +307,64 @@ setField(panel, 'feaRigidity', 'OFF');
     changeOnVsOff: Object.fromEntries(['operating', 'seating'].map((c) => [c, Object.fromEntries(['SH', 'SR', 'ST', 'SA', 'J'].map((id) => [id, change(id, c)]))])),
   });
   setField(panel, 'excludeRaisedFace', 'OFF');
+}
+
+// 3e. Allowables and moduli from the workbook's material tables. The workbook's 18 inch case lists
+// A-105 flanges, A-193 B7M bolts, 120 deg C design and 21 deg C ambient, but its six values
+// (Sfo 151.73, Sfa 165.47, Sb = Sa 137.90, Eop 198,588, Eamb 202,706 MPa) are the tables at
+// 93 deg C (199.4 deg F) and 70 deg F. Both are checked here.
+{
+  const workbookCase = JSON.parse(fs.readFileSync(workbookCasePath, 'utf8'));
+  const six = ['Sfo', 'Sfa', 'Sb', 'Sa', 'Eop', 'Eamb'];
+  const expected = { ...workbookCase.input.allowables, ...workbookCase.input.modulus };
+  for (const key of six) assert.ok(Number.isFinite(expected[key]), `workbook case has ${key}`);
+  const labels = {
+    Sb: 'Bolt allowable at design Sb', Sa: 'Bolt allowable at ambient Sa',
+    Sfo: 'Flange allowable at design Sfo', Sfa: 'Flange allowable at ambient Sfa',
+    Eop: 'Elastic modulus at design Eop', Eamb: 'Elastic modulus at ambient Eamb',
+  };
+  const shownInputs = () => {
+    const model = createFlangeAppendix2PanelModel(formFromFields(panel));
+    const rows = Object.fromEntries(model.provenance.map((row) => [row.quantity, row]));
+    // The rendered inputs table says the same source as the model for every one of the six.
+    for (const key of six) {
+      const cell = one(byRole(panel, 'flange-appendix2-inputs'), (n) => n.tagName === 'TR' && n.dataset.row === labels[key], labels[key]);
+      assert.equal(all(cell, (n) => n.dataset.source !== undefined)[0].dataset.source, rows[labels[key]].source);
+    }
+    return Object.fromEntries(six.map((key) => [key, rows[labels[key]].value]));
+  };
+  setField(panel, 'flangeMaterial', 'ASTM A–105');
+  setField(panel, 'boltMaterial', 'ASTM A–193  GR B7M');
+  setField(panel, 'designTemp', 93);
+  setField(panel, 'ambientTemp', (70 - 32) / 1.8);
+  const at93 = shownInputs();
+  let worst = 0;
+  for (const key of six) worst = Math.max(worst, Math.abs(at93[key] - expected[key]) / expected[key]);
+  assert.ok(worst < 1e-9, `workbook tables at 93 deg C and 70 deg F reproduce the workbook's six values (worst ${worst})`);
+  assert.ok(!sourcesShown(panel).includes('PLACEHOLDER'), 'no placeholder left on NPS 18 Class 300 once the temperatures are entered');
+  assert.match(textOf(byRole(panel, 'flange-appendix2-notices')), /Workbook material tables/);
+  setField(panel, 'designTemp', 120);
+  setField(panel, 'ambientTemp', 21);
+  const at120 = shownInputs();
+  assert.ok(Math.abs(at120.Sfo - 21.616 * 6.89475728) < 1e-9, 'A-105 at 120 deg C (248 deg F) is 21.616 ksi');
+  assert.ok(Math.abs(at120.Eop - 28.56 * 6894.75728) < 1e-6, 'carbon steel E at 248 deg F is 28.56 x 10^6 psi');
+  assert.equal(at120.Sfa, expected.Sfa);
+  assert.equal(at120.Sb, expected.Sb);
+  // Blank design temperature: the design-temperature values fall back to placeholders, and say so.
+  setField(panel, 'designTemp', '');
+  {
+    const model = createFlangeAppendix2PanelModel(formFromFields(panel));
+    const placeholders = model.provenance.filter((row) => row.source === 'PLACEHOLDER').map((row) => row.quantity);
+    assert.deepEqual(placeholders, ['Bolt allowable at design Sb', 'Flange allowable at design Sfo', 'Elastic modulus at design Eop']);
+  }
+  results.push({
+    step: 'workbook material tables reproduce the 18 inch case allowables and moduli',
+    status: 'PASS',
+    worstRelativeDifference: worst,
+    at93C70F: at93,
+    atStated120C21C: at120,
+  });
+  setField(panel, 'ambientTemp', '');
 }
 
 // 4. Owner entries replace placeholders, and the label changes with them.

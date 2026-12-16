@@ -6,8 +6,10 @@
  * can show where it came from.
  *
  * Only generic reference data is kept here (bolt root areas by thread
- * series, gasket factors by gasket type). The workbook's project data
- * (design conditions, material allowables at temperature, results) is not.
+ * series, gasket factors by gasket type). The workbook's material tables
+ * (allowables and moduli against temperature) are kept in
+ * workbook-material-properties.js. The workbook's project data (design
+ * conditions, the values typed in for its own case, results) is not.
  *
  * The workbook's bolting sheets give root areas in square inches; they are
  * converted to mm^2 with 1 in^2 = 645.16 mm^2. Note that the workbook labels

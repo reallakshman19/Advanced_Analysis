@@ -18,12 +18,15 @@ import {
   WORKBOOK_HAND_CALC_OPTIONS,
   WORKBOOK_SOURCED_STATUS,
   WORKBOOK_THREAD_SERIES,
+  WORKBOOK_FLANGE_MATERIALS,
+  WORKBOOK_BOLT_MATERIALS,
   THICK_HUB_G1_OVER_T,
   appendix2HandCalc,
   feaRingTwistRigidity,
   flangeProfileFromPinnedRows,
   governingRigidity,
   handCalcInputFromProfile,
+  materialPropertiesFromWorkbook,
   pinnedStandardIds,
   rigidityRotationDeg,
   workbookSourcedInputs,
@@ -58,7 +61,8 @@ export const EXCLUDE_RAISED_FACE_CHOICES = Object.freeze(['OFF', 'ON']);
 export const OVERRIDE_KEYS = Object.freeze(['boltRootArea', 'm', 'y', 'Sa', 'Sb', 'Sfa', 'Sfo', 'Eop', 'Eamb']);
 
 const FORM_KEYS = Object.freeze([
-  'referenceId', 'bore', 'P', 'Fa', 'Me', 'inputSet', 'threadSeries', 'gasketType', 'methodChoices', 'feaRigidity', 'excludeRaisedFace', 'overrides',
+  'referenceId', 'bore', 'P', 'Fa', 'Me', 'inputSet', 'threadSeries', 'gasketType', 'methodChoices', 'feaRigidity', 'excludeRaisedFace',
+  'flangeMaterial', 'boltMaterial', 'designTemp', 'ambientTemp', 'overrides',
 ]);
 
 /** Weld neck raised face flanges the panel offers. */
@@ -80,6 +84,10 @@ export function defaultFlangeAppendix2Form() {
     methodChoices: 'PLAIN',
     feaRigidity: 'AUTO',
     excludeRaisedFace: 'OFF',
+    flangeMaterial: 'ASTM A–105',
+    boltMaterial: 'ASTM A–193  GR B7M',
+    designTemp: '',
+    ambientTemp: 21,
     overrides: Object.freeze({}),
   });
 }
@@ -109,6 +117,8 @@ function computeModel(form) {
   if (!INPUT_SETS.includes(form.inputSet)) throw new Error(`Unknown input set ${form.inputSet}.`);
   if (!FEA_RIGIDITY_CHOICES.includes(form.feaRigidity)) throw new Error(`Unknown FEA rigidity choice ${form.feaRigidity}.`);
   if (!EXCLUDE_RAISED_FACE_CHOICES.includes(form.excludeRaisedFace)) throw new Error(`Unknown raised face choice ${form.excludeRaisedFace}.`);
+  if (!WORKBOOK_FLANGE_MATERIALS.includes(form.flangeMaterial)) throw new Error(`Unknown workbook flange material ${form.flangeMaterial}.`);
+  if (!WORKBOOK_BOLT_MATERIALS.includes(form.boltMaterial)) throw new Error(`Unknown workbook bolting material ${form.boltMaterial}.`);
   if (!METHOD_CHOICES.includes(form.methodChoices)) throw new Error(`Unknown method choices ${form.methodChoices}.`);
   if (!WORKBOOK_THREAD_SERIES.includes(form.threadSeries)) throw new Error(`Unknown thread series ${form.threadSeries}.`);
   if (!WORKBOOK_GASKET_FACTORS[form.gasketType]) throw new Error(`Unknown gasket type ${form.gasketType}.`);
@@ -191,21 +201,49 @@ function computeModel(form) {
   record('Gasket factor m', input.gasket.m, '', gasket.m === null ? setSource(inputs.gasket) : INPUT_SOURCES.OWNER_ENTRY);
   record('Gasket seating stress y', input.gasket.y, 'MPa', gasket.y === null ? setSource(inputs.gasket) : INPUT_SOURCES.OWNER_ENTRY);
 
-  for (const [key, label, group] of [
-    ['Sb', 'Bolt allowable at design Sb', 'boltAllowable'],
-    ['Sa', 'Bolt allowable at ambient Sa', 'boltAllowable'],
-    ['Sfo', 'Flange allowable at design Sfo', 'flangeAllowable'],
-    ['Sfa', 'Flange allowable at ambient Sfa', 'flangeAllowable'],
-  ]) {
-    const typed = entry(key, label);
-    if (typed !== null) input.allowables[key] = typed;
-    record(label, input.allowables[key], 'MPa', typed === null ? setSource(inputs[group]) : INPUT_SOURCES.OWNER_ENTRY);
+  // Workbook set: allowables and moduli from the workbook's material tables at
+  // the entered temperatures; a value the tables cannot give keeps its placeholder.
+  const designTemp = optionalNumber(form.designTemp, 'Design temperature');
+  const ambientTemp = optionalNumber(form.ambientTemp, 'Ambient temperature');
+  let material = null;
+  if (workbookSet) {
+    material = materialPropertiesFromWorkbook({
+      flangeMaterial: form.flangeMaterial,
+      boltMaterial: form.boltMaterial,
+      designTempC: designTemp ?? NaN,
+      ambientTempC: ambientTemp ?? NaN,
+      flangeThicknessMm: profile.flangeThickness,
+      boltDiameterIn: input.geometry.boltDia / 25.4,
+    });
+    record('Flange material (workbook table)', form.flangeMaterial, '', INPUT_SOURCES.OWNER_ENTRY);
+    record('Bolting material (workbook table)', form.boltMaterial, '', INPUT_SOURCES.OWNER_ENTRY);
+    record('Design temperature', designTemp ?? '', 'deg C', INPUT_SOURCES.OWNER_ENTRY, designTemp === null ? 'Not entered: design-temperature values stay placeholders' : '');
+    record('Ambient temperature', ambientTemp ?? '', 'deg C', INPUT_SOURCES.OWNER_ENTRY, ambientTemp === null ? 'Not entered: ambient values stay placeholders' : '');
   }
-  for (const [key, label] of [['Eop', 'Elastic modulus at design Eop'], ['Eamb', 'Elastic modulus at ambient Eamb']]) {
+  const materialNotes = [];
+  const materialValue = (key, target, label, group) => {
     const typed = entry(key, label);
-    if (typed !== null) input.modulus[key] = typed;
-    record(label, input.modulus[key], 'MPa', typed === null ? setSource(inputs.material) : INPUT_SOURCES.OWNER_ENTRY);
-  }
+    const fromTable = material?.[key] ?? null;
+    let source;
+    if (typed !== null) {
+      target[key] = typed;
+      source = INPUT_SOURCES.OWNER_ENTRY;
+    } else if (fromTable && fromTable.value !== null) {
+      target[key] = fromTable.value;
+      source = INPUT_SOURCES.WORKBOOK;
+      materialNotes.push(`${key} ${fromTable.note}`);
+    } else {
+      source = setSource(group);
+      if (fromTable) materialNotes.push(`${key} stays a placeholder: ${fromTable.note}`);
+    }
+    record(label, target[key], 'MPa', source, typed === null && fromTable ? fromTable.note : '');
+  };
+  materialValue('Sb', input.allowables, 'Bolt allowable at design Sb', inputs.boltAllowable);
+  materialValue('Sa', input.allowables, 'Bolt allowable at ambient Sa', inputs.boltAllowable);
+  materialValue('Sfo', input.allowables, 'Flange allowable at design Sfo', inputs.flangeAllowable);
+  materialValue('Sfa', input.allowables, 'Flange allowable at ambient Sfa', inputs.flangeAllowable);
+  materialValue('Eop', input.modulus, 'Elastic modulus at design Eop', inputs.material);
+  materialValue('Eamb', input.modulus, 'Elastic modulus at ambient Eamb', inputs.material);
   record('Design pressure P', P, 'MPa', pSource);
   record('Axial force Fa', Fa, 'N', INPUT_SOURCES.OWNER_ENTRY);
   record('External moment Me', Me, 'N m', INPUT_SOURCES.OWNER_ENTRY);
@@ -236,6 +274,7 @@ function computeModel(form) {
   if (placeholderQuantities.length) notices.push(`PLACEHOLDER inputs in use (not code values): ${placeholderQuantities.join('; ')}.`);
   if (workbookQuantities.length) notices.push(`Inputs from the owner workbook, not checked against controlled ASME: ${workbookQuantities.join('; ')}.`);
   if (form.methodChoices === 'WORKBOOK') notices.push('Workbook method choices: 0.785 for pi/4, 3.14 in Hp, inch form of b, operating bolt allowable x2, J x1.013.');
+  if (materialNotes.length) notices.push(`Workbook material tables (linear in deg F, 1 ksi = 6.89475728 MPa): ${materialNotes.join(' ')}`);
   if (raisedFaceRemoved) notices.push(`Raised face left out of the ring thickness: t = ${round(gm.t)} mm instead of tf ${round(profile.flangeThickness)} mm; the hub length h is unchanged.`);
   if (hand.factors.XHcapped) notices.push('XH was above 2 and is capped at 2, as in the workbook.');
   if (!hand.boltSpacing.withinMax) notices.push('Bolt spacing exceeds the maximum spacing.');

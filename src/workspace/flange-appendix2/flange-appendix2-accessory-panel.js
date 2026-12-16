@@ -21,7 +21,7 @@ import {
   defaultFlangeAppendix2Form,
   flangeAppendix2FlangeChoices,
 } from './flange-appendix2-panel-model.js';
-import { WORKBOOK_GASKET_FACTORS } from '../../core/flange-axisymmetric/index.js';
+import { WORKBOOK_BOLT_MATERIALS, WORKBOOK_FLANGE_MATERIALS, WORKBOOK_GASKET_FACTORS } from '../../core/flange-axisymmetric/index.js';
 
 export const FLANGE_APPENDIX2_PANEL_ID = 'FLANGE_APPENDIX2_HAND_CALC';
 export const FLANGE_APPENDIX2_PANEL_LABEL = 'Flange Appendix 2 hand calculation';
@@ -134,6 +134,10 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {} } = {}
     select('threadSeries', 'Bolt thread series (root area)', ['TEMA', 'UNC'], THREAD_LABELS),
     select('gasketType', 'Workbook gasket type', Object.keys(WORKBOOK_GASKET_FACTORS),
       Object.fromEntries(Object.entries(WORKBOOK_GASKET_FACTORS).map(([key, value]) => [key, value.label]))),
+    select('flangeMaterial', 'Workbook flange material (allowables and E)', WORKBOOK_FLANGE_MATERIALS),
+    select('boltMaterial', 'Workbook bolting material (allowables)', WORKBOOK_BOLT_MATERIALS),
+    numberInput('designTemp', 'Design temperature (deg C) for the workbook tables; blank keeps placeholders'),
+    numberInput('ambientTemp', 'Ambient temperature (deg C) for the workbook tables'),
     select('methodChoices', 'Method choices', METHOD_CHOICES, METHOD_LABELS),
     select('feaRigidity', 'Rigidity check', FEA_RIGIDITY_CHOICES, FEA_RIGIDITY_LABELS),
     select('excludeRaisedFace', 'Leave the raised face out of ring thickness t', EXCLUDE_RAISED_FACE_CHOICES, RAISED_FACE_LABELS),

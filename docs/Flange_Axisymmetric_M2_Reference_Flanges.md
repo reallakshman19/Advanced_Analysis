@@ -307,6 +307,25 @@ calculation sheet but uses the UNC root area in its formula, so both series are 
 the default is the TEMA (8UN above 1 inch) table, which is what B16.5 bolting uses (see
 "Independent equation check").
 
+The workbook also has material tables, and the workbook input set now uses them for the
+allowables and moduli (`materialPropertiesFromWorkbook`, same status). They hold 10 flange
+materials (A-105, A-182 F316L, F316 and F55, A-350 LF2 Class 1, A-516 Gr 60, A-240 S32760,
+B-564 and B-443 N06625) and 5 bolting materials (A-193 B7M, B7 and B8M Class 2, A-320 L7M and
+B8M Class 2), with allowables in ksi from 100 to 1500 or 1650 deg F and moduli in 10^6 psi
+from -325 to 1500 deg F. The lookup converts deg C to deg F as 1.8 T + 32, interpolates
+linearly in deg F, uses the 100 deg F value from -20 to 100 deg F, picks the flange row by
+ring thickness and the bolting row by bolt diameter, and converts with 1 ksi = 6.89475728
+MPa, all as the workbook does. Outside the tabulated span, or for a size with no row, it
+returns nothing and the placeholder stays, with the reason in the notices.
+
+The workbook's own 18 inch case lists A-105 flanges, A-193 B7M bolts, 120 deg C design and
+21 deg C ambient, but its six values (Sfo 151.7, Sfa 165.5, Sb = Sa 137.9, Eop 198,588 and
+Eamb 202,706 MPa) are typed in rather than looked up, and they are the tables at 93 deg C
+(199.4 deg F) and 70 deg F, as on its interpolation sheet. The lookup gives all six exactly
+at those temperatures. At the stated 120 deg C it gives Sfo 149.0 and Eop 196,914 MPa (1.8%
+and 0.8% lower); Sfa, Sb and Sa do not change, and Eamb at 21 deg C is 202,713 MPa (0.004%
+higher). Which design temperature was meant is for the owner to say.
+
 `node scripts/flange-appendix2-hand-calc-check.mjs` (PASS, about 20 s) checks that the hand
 calculation's Appendix 2 loads equal the FEA load estimate on both reference flanges,
 checks HG = Hp, f >= 1, Bsc >= 1 and XH <= 2, and prints the hand calculation against
@@ -425,9 +444,13 @@ mounting the standalone controller without options by the stage 16 composition c
 The panel takes a pinned weld neck RF flange, the bore, P, Fa and Me, the input set
 (placeholders or workbook-sourced), the thread series, the gasket type and the method
 choices, and accepts typed values for the bolt root area, m, y, Sa, Sb, Sfa, Sfo, Eamb
-and Eop. Every input is listed with its source: pinned B16.5 / B16.20 row, PLACEHOLDER,
-owner workbook, or entered. While any placeholder is in use the results carry a
-PLACEHOLDER label.
+and Eop. With the workbook input set, the flange material, bolting material, design
+temperature and ambient temperature (default 21 deg C) pick Sa, Sb, Sfa, Sfo, Eamb and Eop
+from the workbook tables; a typed value still wins, and a blank design temperature keeps
+Sb, Sfo and Eop as placeholders. Every input is listed with its source: pinned B16.5 /
+B16.20 row, PLACEHOLDER, owner workbook, or entered. While any placeholder is in use the
+results carry a PLACEHOLDER label. On NPS 18 Class 300 with the workbook set and both
+temperatures entered, no placeholder is left.
 
 The "Rigidity check" choice sets how J is checked: by default the panel runs the FEA ring
 twist beside J for thick hubs and uses the larger (see "Rigidity check" below); it can
@@ -467,6 +490,10 @@ the hand J and an independent FEA run, and that the FEA J governs on that thick 
 It checks that the raised face option is off by default, and that with it off and on every
 shown stress, bolt stress and J equals the direct hand calculation with t = tf and
 t = tf - 2 mm, that SR rises and every check still passes.
+It sets A-105 and B7M at 93 deg C and 70 deg F and checks that the panel's six allowables
+and moduli equal the workbook's case to 1e-9 with no placeholder left, that 120 deg C and
+21 deg C give the table values, and that a blank design temperature leaves only Sb, Sfo
+and Eop as placeholders.
 
 ## Ring rotation: FEA against the Appendix 2 rigidity index
 

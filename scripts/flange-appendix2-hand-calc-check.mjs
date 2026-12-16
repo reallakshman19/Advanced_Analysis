@@ -45,6 +45,8 @@ import {
   governingRigidity,
   rigidityRotationDeg,
   ringThicknessForHandCalc,
+  materialPropertiesFromWorkbook,
+  workbookSizeRange,
 } from '../src/core/flange-axisymmetric/index.js';
 
 const args = process.argv.slice(2);
@@ -226,6 +228,27 @@ function compareWithFea(id, profile, hand, elasticModulus, bore) {
   let rejected = false;
   try { ringThicknessForHandCalc(cl300, { excludeRaisedFace: 'yes' }); } catch { rejected = true; }
   gate('raised face: a non-boolean setting is rejected', rejected);
+}
+
+// Workbook material tables (owner workbook, not checked against controlled ASME): the 18 inch
+// case's six values come back at 93 deg C design and 70 deg F ambient (the workbook's own
+// interpolation sheet uses 199.4 deg F), and the edges of the tables give null, not a guess.
+{
+  const base = { flangeMaterial: 'ASTM A\u2013105', boltMaterial: 'ASTM A\u2013193  GR B7M', designTempC: 93, ambientTempC: (70 - 32) / 1.8, flangeThicknessMm: 50, boltDiameterIn: 1.25 };
+  const six = materialPropertiesFromWorkbook(base);
+  const expected = { Sfo: 151.734302412416, Sfa: 165.47417472, Sb: 137.8951456, Sa: 137.8951456, Eop: 198588.10283800616, Eamb: 202705.86403199998 };
+  const worst = Math.max(...Object.keys(expected).map((key) => Math.abs(six[key].value - expected[key]) / expected[key]));
+  gate('workbook tables: A-105 and B7M at 93 deg C and 70 deg F give the workbook\'s six values', worst < 1e-12, `worst ${worst.toExponential(1)}`);
+  const sizes = ['\u226421/2', '21/2  < t \u2264 4', '11/4  < t \u2264 11/2', 't  > 5', '...'].map(workbookSizeRange);
+  gate('workbook tables: size ranges read 21/2 as 2-1/2 and 11/4 as 1-1/4',
+    sizes[0].max === 2.5 && sizes[1].min === 2.5 && sizes[1].max === 4 && sizes[2].min === 1.25 && sizes[2].max === 1.5 && sizes[3].min === 5 && sizes[4].max === Infinity);
+  gate('workbook tables: above the last tabulated temperature gives null', materialPropertiesFromWorkbook({ ...base, designTempC: 900 }).Sfo.value === null);
+  gate('workbook tables: below -20 deg F gives null', materialPropertiesFromWorkbook({ ...base, designTempC: -40 }).Sfo.value === null);
+  gate('workbook tables: a bolt size with no row gives null', materialPropertiesFromWorkbook({ ...base, boltDiameterIn: 3 }).Sb.value === null);
+  gate('workbook tables: no design temperature gives null at design only', materialPropertiesFromWorkbook({ ...base, designTempC: Number.NaN }).Sfo.value === null && six.Sfa.value !== null);
+  let unknown = false;
+  try { materialPropertiesFromWorkbook({ ...base, flangeMaterial: 'not in the workbook' }); } catch { unknown = true; }
+  gate('workbook tables: an unknown material is rejected', unknown);
 }
 
 if (jsonPath) writeFileSync(jsonPath, `${JSON.stringify(report, null, 2)}\n`);
