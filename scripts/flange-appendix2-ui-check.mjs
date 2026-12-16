@@ -7,9 +7,11 @@
  * in the rendered tables are checked against a direct call of the hand
  * calculation for NPS 18 Class 300.
  *
- * Optional: --workbook-case <path> also enters the owner's workbook case
- * (kept outside the repository) through the form and prints how the panel's
- * results on the pinned metric geometry differ from the workbook's values.
+ * It also enters the owner's 18 inch workbook case through the form
+ * (src/core/flange-axisymmetric/appendix2-workbook-18in-cl300-case.json, or
+ * another case file with --workbook-case <path>), checks that the panel
+ * equals the direct calculation for it, and prints how the panel's results
+ * on the pinned metric geometry differ from the workbook's own values.
  */
 
 import assert from 'node:assert/strict';
@@ -96,7 +98,9 @@ const sourcesShown = (panel) => all(byRole(panel, 'flange-appendix2-inputs'), (n
 
 const args = process.argv.slice(2);
 const caseIndex = args.indexOf('--workbook-case');
-const workbookCasePath = caseIndex >= 0 ? args[caseIndex + 1] : null;
+const workbookCasePath = caseIndex >= 0
+  ? args[caseIndex + 1]
+  : new URL('../src/core/flange-axisymmetric/appendix2-workbook-18in-cl300-case.json', import.meta.url);
 
 // The descriptor meets the public accessory-panel contract, and the registration helper carries it.
 validateLafeaAccessoryPanelDescriptor(FLANGE_APPENDIX2_ACCESSORY_PANEL_DESCRIPTOR);
@@ -185,8 +189,8 @@ for (const [key, value] of [['Sa', 172], ['Sb', 172], ['Sfa', 138], ['Sfo', 138]
   results.push({ step: 'owner entries replace the placeholder labels', status: 'PASS' });
 }
 
-// 5. Optional: the owner's workbook case entered through the form (private data, printed only).
-if (workbookCasePath) {
+// 5. The owner's workbook case entered through the form.
+{
   const wbCase = JSON.parse(fs.readFileSync(workbookCasePath, 'utf8'));
   const { design, allowables, modulus } = wbCase.input;
   setField(panel, 'P', design.P);

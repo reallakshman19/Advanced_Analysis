@@ -11,9 +11,11 @@
  *     calculation's gasket and bolt loads equal the load estimate that
  *     drives the FEA (1e-12);
  *   - HG = Hp, f >= 1, Bsc >= 1 and XH <= 2 hold for every case;
- *   - with --workbook-case <path>, the workbook's own choices reproduce every
- *     value the case file lists (1e-9); the differences under the plain
- *     defaults are printed, not gated;
+ *   - for the owner's 18 inch workbook case
+ *     (src/core/flange-axisymmetric/appendix2-workbook-18in-cl300-case.json,
+ *     or another case file with --workbook-case <path>), the workbook's own
+ *     choices reproduce every value the case file lists (1e-9); the
+ *     differences under the plain defaults are printed, not gated;
  *   - every FEA comparison model is accepted by the solver.
  *
  * The FEA comparison is printed, not gated: Appendix 2 is a beam-on-ring
@@ -22,8 +24,9 @@
  * a band of width b centred on G. External loads are left out, because the
  * axisymmetric model cannot carry a bending moment.
  *
- * The workbook case file holds project design data and stays outside the
- * repository. Pass --json <path> to write the results.
+ * The case file's project identifiers are removed; its design data and
+ * results are kept, with the owner's agreement. Pass --json <path> to write
+ * the results.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import {
@@ -42,7 +45,8 @@ import {
 
 const args = process.argv.slice(2);
 const argValue = (name) => { const k = args.indexOf(name); return k >= 0 ? args[k + 1] : undefined; };
-const casePath = argValue('--workbook-case');
+const casePath = argValue('--workbook-case')
+  ?? new URL('../src/core/flange-axisymmetric/appendix2-workbook-18in-cl300-case.json', import.meta.url);
 const jsonPath = argValue('--json');
 const WALL = Number(argValue('--wall') ?? 8);
 
@@ -79,8 +83,8 @@ for (const id of pinnedReferenceIds()) {
   report.referenceFlanges.push({ referenceId: id, hand, comparison: compareWithFea(id, profile, hand, PLACEHOLDER_INPUTS.material.elasticModulus) });
 }
 
-// 2. The workbook case, when given.
-if (casePath) {
+// 2. The workbook case.
+{
   const workbookCase = JSON.parse(readFileSync(casePath, 'utf8'));
   console.log(`\nWorkbook case: ${workbookCase.description}`);
   const asWorkbook = appendix2HandCalc(workbookCase.input, WORKBOOK_HAND_CALC_OPTIONS);

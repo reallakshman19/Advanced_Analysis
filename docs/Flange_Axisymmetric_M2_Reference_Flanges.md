@@ -306,9 +306,18 @@ calculation sheet but uses the UNC root area in its formula, so both series are 
 calculation's Appendix 2 loads equal the FEA load estimate on both reference flanges,
 checks HG = Hp, f >= 1, Bsc >= 1 and XH <= 2, and prints the hand calculation against
 the FEA on the same loads (bolt load W at bolt-up, Wo in operation, gasket reaction on a
-band of width b at diameter G, no external loads). With `--workbook-case <file>` it also
-reproduces a workbook case: with the workbook options it matches all 56 listed values of
-the owner's 18 inch case to 2e-15. That case is kept outside this repository.
+band of width b at diameter G, no external loads). It also reproduces the owner's 18 inch
+workbook case (`src/core/flange-axisymmetric/appendix2-workbook-18in-cl300-case.json`,
+project identifiers removed, added with the owner's agreement; `--workbook-case <file>`
+takes another): with the workbook options it matches all 56 listed values to 2e-15. With
+the plain options the stresses move by 0.4 percent or less and J by up to 1.7 percent.
+
+On the pinned metric NPS 18 Class 300 geometry (A 710, t 58.8 mm against the workbook's
+711.2 and 60.45 mm), with the workbook's bore, pressure and allowables and no external
+loads, gasket seating gives SH 76.9 MPa by hand against 72.4 / 69.3 MPa from the FEA
+(sharp / fillet), and a ring rotation of 0.079 degrees by hand against 0.110 / 0.107
+degrees. The FEA rotation is converged (0.1104 at 8 and 0.1107 at 16 elements across the
+hub).
 
 Hand calculation against FEA, placeholder inputs, plain options, 8 elements across the
 hub (MPa and degrees; App 2 gives magnitudes, the FEA gives signed values):
@@ -350,8 +359,10 @@ the real workbench controller (only the DOM-heavy view is stubbed), sets the fie
 NPS 18 Class 300 with a 434.94 mm bore, P = 5.11 MPa and the workbook-sourced bolt and
 gasket data, and checks that every shown stress, bolt stress, J and rotation equals the
 direct hand calculation, that the placeholder and workbook labels are shown, that typed
-values replace them, and that destroying the workbench removes the panel's listeners.
-With `--workbook-case <file>` it also enters the owner's case through the form.
+values replace them, and that destroying the workbench removes the panel's listeners. It
+also enters the owner's 18 inch case through the form: the panel equals the direct
+calculation, and on the pinned metric geometry it gives stresses 1.6 to 7 percent and J
+3 percent above the workbook's own values, from the geometry difference alone.
 
 ## Open items for the owner
 
