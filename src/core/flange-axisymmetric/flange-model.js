@@ -1,0 +1,278 @@
+/**
+ * Structured Q8 mesh, loads and solver model for one weld neck flange
+ * profile on the axisymmetric local-continuum route.
+ *
+ * Mesh: a logical (i, j) cell grid. Radial cell edges are the union of the
+ * geometric breakpoints (bore, hub at ring, raised face, bolt-hole band,
+ * flange OD) and, where they are not too close to one of those, the gasket
+ * sealing element edges. Axial cell edges break at the raised face top, the
+ * ring back face, the hub weld end and the pipe end. Cells exist where the
+ * profile has material:
+ *   0 .. RF height      bore .. raised face
+ *   RF height .. tf     bore .. flange OD             (ring)
+ *   tf .. Y .. end      bore .. hub outer surface      (hub, then pipe)
+ * Above the ring back face the hub cells keep their radial index and are
+ * mapped linearly between the bore and the tapered outer surface, so the hub
+ * bottom nodes coincide with the ring top nodes. Every element is straight
+ * sided with mid-side nodes at edge mid-points.
+ *
+ * Bolt holes: the ring is a solid of revolution. With
+ * holeTreatment = 'SMEARED_MODULUS_BAND' (default) the ring band between the
+ * bolt-hole inner and outer edges gets its elastic modulus scaled by the
+ * fraction of the bolt circle that is not hole, 1 - n d / (pi C). The
+ * alternative 'SOLID_RING' ignores the holes (stiffer ring).
+ *
+ * Loads (all uniform tractions over exact annuli, converted to consistent
+ * nodal ring forces, so an annulus edge need not coincide with a mesh line):
+ *   bolt      -W / (pi (ro^2 - ri^2)) axial on the ring back face across the
+ *             bolt-hole band, resultant W at the bolt circle region;
+ *   gasket    +R / area axial on the sealing element annulus of the face;
+ *   pressure  P radial on the bore, P axial on the face from the bore to the
+ *             sealing element inside diameter, and the pipe end pulled by the
+ *             end-cap force P pi B^2 / 4.
+ * The gasket reaction R closes axial equilibrium, so the single UZ support
+ * at the pipe end bore node only removes the rigid-body mode and its
+ * reaction is round-off.
+ */
+import { AXISYMMETRIC_MODEL_SCHEMA } from '../local-continuum/axisymmetric-solver.js';
+import { radii } from './flange-profile.js';
+
+export const HOLE_TREATMENTS = Object.freeze(['SMEARED_MODULUS_BAND', 'SOLID_RING']);
+export const LOAD_CASE_IDS = Object.freeze({ BOLT_UP: 'BOLT_UP', OPERATING: 'OPERATING' });
+
+const Q8_EDGES = Object.freeze({ bottom: [0, 4, 1], right: [1, 5, 2], top: [2, 6, 3], left: [3, 7, 0] });
+
+/**
+ * @param {object} profile  from flangeProfileFromPinnedRows
+ * @param {object} options  { wallDivisions: elements across the hub at the ring (>= 2), holeTreatment }
+ */
+export function buildFlangeMesh(profile, { wallDivisions = 4, holeTreatment = 'SMEARED_MODULUS_BAND' } = {}) {
+  if (!HOLE_TREATMENTS.includes(holeTreatment)) throw new Error(`Unknown hole treatment ${holeTreatment}.`);
+  const R = radii(profile);
+  const h = (R.hubAtRing - R.bore) / wallDivisions;
+  const zRf = profile.raisedFaceHeight;
+  const zTf = profile.flangeThickness;
+  const zY = profile.lengthThroughHub;
+  const pipeWall = R.hubAtWeld - R.bore;
+  const pipeLength = 4 * Math.sqrt(((R.hubAtWeld + R.bore) / 2) * pipeWall);
+  const zEnd = zY + pipeLength;
+
+  const geometric = [R.bore, R.hubAtRing, R.raisedFace, R.holeInner, R.holeOuter, R.outer];
+  const breaks = [...geometric];
+  for (const extra of [R.gasketInner, R.gasketOuter]) {
+    if (breaks.every((value) => Math.abs(value - extra) > 0.25 * h)) breaks.push(extra);
+  }
+  breaks.sort((a, b) => a - b);
+  const rCells = subdivide(breaks, h);
+  const zCells = subdivide([0, zRf, zTf, zY, zEnd], h);
+  const iOf = (value) => rCells.findIndex((r) => Math.abs(r - value) < 1e-9);
+  const jOf = (value) => zCells.findIndex((z) => Math.abs(z - value) < 1e-9);
+  const idx = {
+    iHub: iOf(R.hubAtRing), iRf: iOf(R.raisedFace), iHoleIn: iOf(R.holeInner), iHoleOut: iOf(R.holeOuter), iOd: iOf(R.outer),
+    jRf: jOf(zRf), jTf: jOf(zTf), jY: jOf(zY), jEnd: zCells.length - 1,
+  };
+
+  const rFine = refine(rCells);
+  const zFine = refine(zCells);
+  const outerAt = (z) => (z <= zY ? R.hubAtRing + ((R.hubAtWeld - R.hubAtRing) * (z - zTf)) / (zY - zTf) : R.hubAtWeld);
+  const coordinate = (I, J) => {
+    const z = zFine[J];
+    const r0 = rFine[I];
+    if (z <= zTf + 1e-12) return { r: r0, z };
+    return { r: R.bore + ((r0 - R.bore) * (outerAt(z) - R.bore)) / (R.hubAtRing - R.bore), z };
+  };
+  const columns = (j) => (j < idx.jRf ? idx.iRf : j < idx.jTf ? idx.iOd : idx.iHub);
+
+  const nodeId = (I, J) => `N${I}_${J}`;
+  const used = new Set();
+  const elements = [];
+  const cells = new Map();
+  const reduction = 1 - (profile.boltCount * profile.boltHoleDia) / (Math.PI * profile.boltCircleDia);
+  for (let j = 0; j < zCells.length - 1; j += 1) {
+    for (let i = 0; i < columns(j); i += 1) {
+      const I = 2 * i; const J = 2 * j;
+      const nodeIds = [nodeId(I, J), nodeId(I + 2, J), nodeId(I + 2, J + 2), nodeId(I, J + 2),
+        nodeId(I + 1, J), nodeId(I + 2, J + 1), nodeId(I + 1, J + 2), nodeId(I, J + 1)];
+      nodeIds.forEach((id) => used.add(id));
+      const inHoleBand = holeTreatment === 'SMEARED_MODULUS_BAND' && j >= idx.jRf && j < idx.jTf && i >= idx.iHoleIn && i < idx.iHoleOut;
+      const element = { elementId: `E${i}_${j}`, elementType: 'Q8', nodeIds, materialId: inHoleBand ? 'STEEL_HOLE_BAND' : 'STEEL', cell: [i, j] };
+      elements.push(element);
+      cells.set(`${i},${j}`, element);
+    }
+  }
+  // Number nodes row by row (z outer, r inner) to keep the profile small.
+  const nodes = [];
+  for (let J = 0; J < zFine.length; J += 1) {
+    for (let I = 0; I < rFine.length; I += 1) {
+      if (used.has(nodeId(I, J))) nodes.push({ nodeId: nodeId(I, J), ...coordinate(I, J) });
+    }
+  }
+  const nodeMap = new Map(nodes.map((n) => [n.nodeId, n]));
+  return {
+    profile, holeTreatment, wallDivisions, elementSize: h,
+    holeBandModulusFactor: holeTreatment === 'SMEARED_MODULUS_BAND' ? reduction : 1,
+    radii: R, levels: { zRf, zTf, zY, zEnd, pipeLength },
+    rCells, zCells, idx, nodes, nodeMap, elements, cells,
+    nodeAt: (r, z) => nodes.find((n) => Math.abs(n.r - r) < 1e-9 && Math.abs(n.z - z) < 1e-9),
+  };
+}
+
+/** Q8 edge of a cell as [corner, mid, corner] node objects. */
+export function cellEdge(mesh, i, j, side) {
+  const element = mesh.cells.get(`${i},${j}`);
+  if (!element) return null;
+  return { element, side, nodes: Q8_EDGES[side].map((k) => mesh.nodeMap.get(element.nodeIds[k])) };
+}
+
+/** Free-surface edges along one of the model boundaries. */
+export function boundaryEdges(mesh, which) {
+  const { idx } = mesh;
+  const out = [];
+  if (which === 'FACE') for (let i = 0; i < idx.iRf; i += 1) out.push(cellEdge(mesh, i, 0, 'bottom'));
+  if (which === 'RING_BACK') for (let i = idx.iHub; i < idx.iOd; i += 1) out.push(cellEdge(mesh, i, idx.jTf - 1, 'top'));
+  if (which === 'BORE') for (let j = 0; j < idx.jEnd; j += 1) out.push(cellEdge(mesh, 0, j, 'left'));
+  if (which === 'PIPE_END') for (let i = 0; i < idx.iHub; i += 1) out.push(cellEdge(mesh, i, idx.jEnd - 1, 'top'));
+  return out;
+}
+
+const GAUSS4 = [
+  [-0.8611363115940526, 0.3478548451374538], [-0.3399810435848563, 0.6521451548625461],
+  [0.3399810435848563, 0.6521451548625461], [0.8611363115940526, 0.3478548451374538],
+];
+
+/**
+ * Consistent full-circumference nodal forces of a uniform traction (tr, tz)
+ * acting on the part of straight quadratic edges that lies inside
+ * [from, to] of the edge's running coordinate (r for an edge at constant z,
+ * z for an edge at constant r). Exact for this polynomial integrand.
+ */
+export function annularTractionForces(edges, { from, to, tr = 0, tz = 0 }) {
+  const forces = new Map();
+  for (const edge of edges) {
+    const [a, , c] = edge.nodes;
+    const alongR = Math.abs(a.z - c.z) < 1e-12;
+    const x0 = alongR ? a.r : a.z; const x2 = alongR ? c.r : c.z;
+    const lo = Math.max(Math.min(x0, x2), from); const hi = Math.min(Math.max(x0, x2), to);
+    if (!(hi > lo + 1e-12)) continue;
+    const sOf = (x) => (2 * (x - x0)) / (x2 - x0) - 1;
+    const s1 = sOf(lo); const s2 = sOf(hi);
+    const half = (s2 - s1) / 2; const mid = (s2 + s1) / 2;
+    const length = Math.hypot(c.r - a.r, c.z - a.z);
+    const f = [0, 0, 0];
+    for (const [g, w] of GAUSS4) {
+      const s = mid + half * g;
+      const N = [(s * (s - 1)) / 2, 1 - s * s, (s * (s + 1)) / 2];
+      const r = a.r + ((c.r - a.r) * (s + 1)) / 2;
+      const weight = w * Math.abs(half) * (length / 2) * 2 * Math.PI * r;
+      N.forEach((value, k) => { f[k] += value * weight; });
+    }
+    edge.nodes.forEach((node, k) => {
+      const prior = forces.get(node.nodeId) ?? [0, 0];
+      forces.set(node.nodeId, [prior[0] + f[k] * tr, prior[1] + f[k] * tz]);
+    });
+  }
+  return forces;
+}
+
+function annulusArea(r1, r2) { return Math.PI * (r2 * r2 - r1 * r1); }
+
+/**
+ * Builds the axisymmetric solver model with the bolt-up and operating load
+ * cases. `loads` comes from appendix2LoadEstimate.
+ */
+export function buildFlangeModel(mesh, loads, material) {
+  const R = mesh.radii;
+  const { zEnd } = mesh.levels;
+  const P = loads.pressure;
+  const face = boundaryEdges(mesh, 'FACE');
+  const back = boundaryEdges(mesh, 'RING_BACK');
+  const bore = boundaryEdges(mesh, 'BORE');
+  const pipeEnd = boundaryEdges(mesh, 'PIPE_END');
+  const gasketArea = annulusArea(R.gasketInner, R.gasketOuter);
+  const boltArea = annulusArea(R.holeInner, R.holeOuter);
+
+  const boltUp = loads.boltLoadSeating;
+  const boltOp = loads.boltLoadOperating;
+  const faceInsideGasket = P * annulusArea(R.bore, R.gasketInner);
+  const endCap = P * Math.PI * R.bore * R.bore;
+  const gasketOp = boltOp - faceInsideGasket - endCap;
+  if (!(gasketOp > 0)) throw new Error(`${mesh.profile.referenceId}: operating bolt load does not keep the gasket in compression.`);
+
+  const contributions = (parts) => {
+    const total = new Map();
+    for (const part of parts) {
+      for (const [id, [fr, fz]] of part) {
+        const prior = total.get(id) ?? [0, 0];
+        total.set(id, [prior[0] + fr, prior[1] + fz]);
+      }
+    }
+    return [...total].map(([nodeId, [fr, fz]], k) => ({ loadId: `F${k}`, nodeId, fr, fz }));
+  };
+  const bolt = (W) => annularTractionForces(back, { from: R.holeInner, to: R.holeOuter, tz: -W / boltArea });
+  const gasket = (Rg) => annularTractionForces(face, { from: R.gasketInner, to: R.gasketOuter, tz: Rg / gasketArea });
+
+  const loadCases = [
+    { loadCaseId: LOAD_CASE_IDS.BOLT_UP, nodalRingForces: contributions([bolt(boltUp), gasket(boltUp)]) },
+    {
+      loadCaseId: LOAD_CASE_IDS.OPERATING,
+      nodalRingForces: contributions([
+        bolt(boltOp),
+        gasket(gasketOp),
+        annularTractionForces(bore, { from: 0, to: zEnd, tr: P }),
+        annularTractionForces(face, { from: R.bore, to: R.gasketInner, tz: P }),
+        annularTractionForces(pipeEnd, { from: R.bore, to: R.hubAtWeld, tz: endCap / annulusArea(R.bore, R.hubAtWeld) }),
+      ]),
+    },
+  ];
+  const support = mesh.nodeAt(R.bore, zEnd);
+  const materials = [
+    { materialId: 'STEEL', elasticModulus: material.elasticModulus, poissonRatio: material.poissonRatio },
+  ];
+  if (mesh.elements.some((e) => e.materialId === 'STEEL_HOLE_BAND')) {
+    materials.push({ materialId: 'STEEL_HOLE_BAND', elasticModulus: material.elasticModulus * mesh.holeBandModulusFactor, poissonRatio: material.poissonRatio });
+  }
+  return {
+    model: {
+      schema: AXISYMMETRIC_MODEL_SCHEMA,
+      modelIdentity: `${mesh.profile.referenceId}/${mesh.holeTreatment}/wall${mesh.wallDivisions}`,
+      materials,
+      nodes: mesh.nodes.map(({ nodeId, r, z }) => ({ nodeId, r, z })),
+      elements: mesh.elements.map(({ elementId, elementType, nodeIds, materialId }) => ({ elementId, elementType, nodeIds, materialId })),
+      constraints: [{ nodeId: support.nodeId, dof: 'UZ', value: 0 }],
+      loadCases,
+    },
+    appliedResultants: {
+      [LOAD_CASE_IDS.BOLT_UP]: { boltLoad: boltUp, gasketReaction: boltUp },
+      [LOAD_CASE_IDS.OPERATING]: {
+        boltLoad: boltOp, gasketReaction: gasketOp, faceInsideGasket, endCap,
+        boreRadialTotal: P * 2 * Math.PI * R.bore * zEnd,
+      },
+    },
+    tractions: {
+      boltBand: { from: R.holeInner, to: R.holeOuter, tzBoltUp: -boltUp / boltArea, tzOperating: -boltOp / boltArea },
+      gasket: { from: R.gasketInner, to: R.gasketOuter, tzBoltUp: boltUp / gasketArea, tzOperating: gasketOp / gasketArea },
+      pressure: P,
+      pipeEndTz: endCap / annulusArea(R.bore, R.hubAtWeld),
+    },
+    supportNodeId: support.nodeId,
+  };
+}
+
+function subdivide(breaks, h) {
+  const out = [breaks[0]];
+  for (let k = 1; k < breaks.length; k += 1) {
+    const a = breaks[k - 1]; const b = breaks[k];
+    const n = Math.max(1, Math.round((b - a) / h));
+    for (let m = 1; m <= n; m += 1) out.push(m === n ? b : a + ((b - a) * m) / n);
+  }
+  return out;
+}
+
+function refine(edges) {
+  const out = [];
+  edges.forEach((value, k) => {
+    if (k > 0) out.push((edges[k - 1] + value) / 2);
+    out.push(value);
+  });
+  return out;
+}

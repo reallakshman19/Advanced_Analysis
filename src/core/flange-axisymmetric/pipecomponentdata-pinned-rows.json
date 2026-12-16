@@ -1,0 +1,140 @@
+{
+  "schema": "flange-axisymmetric-pinned-source-rows/v1",
+  "sourceRepository": "github.com/reallakshman19/PipeComponentData",
+  "sourceCommit": "7f40546aa539a42718da0b788257e0e74e906a92",
+  "sourceFiles": [
+    "data/normalized/flanges.json",
+    "data/normalized/gaskets-expanded.json",
+    "docs/Pipedata/Database/Flan/Flg150.csv",
+    "docs/Pipedata/Database/Flan/Flg300.csv"
+  ],
+  "note": "Verbatim copy of the rows used by the flange adapter. Values are as the source repository holds them; nothing here is re-derived. The WN bore is only in the raw CSV column \"WN & long neck id\" / \"long neck id\".",
+  "references": [
+    {
+      "referenceId": "WN-RF-NPS4-CL150",
+      "flange": {
+        "id": "FLANGE|WN|NPS4|CL150|METRIC",
+        "componentType": "FLANGE",
+        "subtype": "WN",
+        "nps": "4",
+        "dn": 100,
+        "classRating": "150",
+        "facing": "RF",
+        "standard": "ASME B16.5",
+        "source": "docs/Pipedata/Database/Flan/Flg150.csv",
+        "sourceRow": 14,
+        "datasetVersion": "pipedata-db/2026.06.dbphase6",
+        "flangeOdMm": 230,
+        "flangeThicknessMm": 22.3,
+        "rfDiaMm": 157.2,
+        "rfHeightMm": 2,
+        "pcdMm": 190.5,
+        "boltCount": 8,
+        "boltSizeUnc": "0+5/8",
+        "hubXMm": 135,
+        "weldDiaMm": 114.3,
+        "wnLengthMm": 75,
+        "dataStatus": "READY"
+      },
+      "flangeRawCsv": {
+        "source": "docs/Pipedata/Database/Flan/Flg150.csv",
+        "line": 14,
+        "columns": {
+          "2:od": "230",
+          "3:thickness": "22.3",
+          "4:hub-x": "135",
+          "5:hub-a": "114.3",
+          "8:wn thk": "75",
+          "10:rf dia": "157.2",
+          "11:rf height": "2",
+          "18:pcd": "190.5",
+          "19:no of bolts": "8",
+          "20:bolt size unc": "0+5/8",
+          "24:hole size": "0+3/4",
+          "29:hole size for calc": "19.05",
+          "32:hub rad": "3.175",
+          "41:WN & long neck id": "102.3"
+        }
+      },
+      "gasket": {
+        "id": "GASKET|SPIRAL_WOUND|NPS4|CL150|RF",
+        "subtype": "SPIRAL_WOUND",
+        "standard": "ASME B16.20",
+        "source": "docs/Pipedata/Database/Gspr/Gspr1.csv",
+        "sourceRowNumber": 11,
+        "datasetVersion": "pipedata-db/2026.06.dbphase89",
+        "dimensions": {
+          "outerDiaMm": 174.8,
+          "innerDiaMm": 106.4,
+          "thicknessMm": 3.3,
+          "landingIdMm": 127,
+          "landingOdMm": 149.4,
+          "pitchDiaMm": null
+        }
+      }
+    },
+    {
+      "referenceId": "WN-RF-NPS12-CL300",
+      "flange": {
+        "id": "FLANGE|WN|NPS12|CL300|METRIC",
+        "componentType": "FLANGE",
+        "subtype": "WN",
+        "nps": "12",
+        "dn": 300,
+        "classRating": "300",
+        "facing": "RF",
+        "standard": "ASME B16.5",
+        "source": "docs/Pipedata/Database/Flan/Flg300.csv",
+        "sourceRow": 19,
+        "datasetVersion": "pipedata-db/2026.06.dbphase6",
+        "flangeOdMm": 520,
+        "flangeThicknessMm": 49.3,
+        "rfDiaMm": 381,
+        "rfHeightMm": 2,
+        "pcdMm": 450.8,
+        "boltCount": 16,
+        "boltSizeUnc": "1+1/8",
+        "hubXMm": 375,
+        "weldDiaMm": 323.8,
+        "wnLengthMm": 129,
+        "dataStatus": "READY"
+      },
+      "flangeRawCsv": {
+        "source": "docs/Pipedata/Database/Flan/Flg300.csv",
+        "line": 19,
+        "columns": {
+          "2:od": "520",
+          "3:thickness": "49.3",
+          "4:hub-x": "375",
+          "5:hub-a": "323.8",
+          "8:wn thk": "129",
+          "10:rf dia": "381",
+          "11:rf height": "2",
+          "18:pcd": "450.8",
+          "19:no of bolts": "16",
+          "20:bolt size unc": "1+1/8",
+          "24:hole size": "1+1/4",
+          "29:hole size for calc": "31.75",
+          "32:hub rad": "N/A",
+          "41:long neck id": "304.8"
+        }
+      },
+      "gasket": {
+        "id": "GASKET|SPIRAL_WOUND|NPS12|CL300|RF",
+        "subtype": "SPIRAL_WOUND",
+        "standard": "ASME B16.20",
+        "source": "docs/Pipedata/Database/Gspr/Gspr1.csv",
+        "sourceRowNumber": 16,
+        "datasetVersion": "pipedata-db/2026.06.dbphase89",
+        "dimensions": {
+          "outerDiaMm": 422.4,
+          "innerDiaMm": 317.5,
+          "thicknessMm": 3.3,
+          "landingIdMm": 339.9,
+          "landingOdMm": 374.7,
+          "pitchDiaMm": null
+        }
+      }
+    }
+  ]
+}
