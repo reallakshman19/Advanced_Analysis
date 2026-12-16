@@ -382,7 +382,7 @@ Equation by equation (confidence is in the comparison, not in the edition):
 | Moe = 4 Me [I / (0.3846 Ip + I)] [hD / (C - 2 hD)] + Fa hD, with I and Ip | Match VIII-2 4.16 external loads (not part of VIII-1 App 2). Kab and Kcd are the rectangle torsion constants (Kcd is half of a 2C x D rectangle). | Medium-high |
 | Fa + 4 Me / G added to Wm1 for Am only | A workbook choice, not App 2. It is the H part of an equivalent pressure and leaves out the gasket part. | Medium-low: confirm the intended method |
 | Gasket m, y for spiral wound | Match Table 2-5.1 (carbon filler 2.5 / 69 MPa; stainless, Monel and nickel 3.0 / 69 MPa). That table is non-mandatory. | High |
-| Ring thickness t includes the 2 mm raised face (Class 150 and 300) | Not settled by the published text checked here. Leaving it out would raise SR and ST by about 7% on NPS 18 Class 300. | Confirm convention |
+| Ring thickness t includes the 2 mm raised face (Class 150 and 300) | Not settled by the published text checked here. Leaving it out (h unchanged) raises SR by about 8.5%, SA by about 6% and SH, ST and J by 1 to 3% on NPS 18 Class 300; every check still passes. | Confirm convention |
 
 Only the controlled edition can settle: allowable stresses and moduli (Section II
 Part D), figure readings for tapered hubs, the stated range of the curve fits, any change
@@ -544,7 +544,7 @@ end force add rotation that the hand calculation's moment does not carry the sam
 2. Confirm the Appendix 2 load equations against the controlled edition. An independent
    check without it is done (see "Independent equation check"); no equation error found.
 3. Confirm against the controlled edition what that check could not settle: figure
-   readings and the curve fits' range, the raised face in t, how external loads enter
+   readings and the curve fits' range, the raised face in t (about 8.5% on SR), how external loads enter
    Am, Bsc in J, and which workbook choices (table above) to keep.
 4. Supply the bore (pipe schedule) for the flanges you want analysed: the source has no
    usable bore for 72 of the 128 standard flanges, and for the rest it is the long neck
