@@ -18,8 +18,11 @@ import {
   WORKBOOK_HAND_CALC_OPTIONS,
   WORKBOOK_SOURCED_STATUS,
   WORKBOOK_THREAD_SERIES,
+  THICK_HUB_G1_OVER_T,
   appendix2HandCalc,
+  feaRingTwistRigidity,
   flangeProfileFromPinnedRows,
+  governingRigidity,
   handCalcInputFromProfile,
   pinnedStandardIds,
   rigidityRotationDeg,
@@ -45,10 +48,15 @@ export const INPUT_SOURCE_LABELS = Object.freeze({
 
 export const INPUT_SETS = Object.freeze(['PLACEHOLDER', 'WORKBOOK_SOURCED']);
 export const METHOD_CHOICES = Object.freeze(['PLAIN', 'WORKBOOK']);
+/**
+ * When to run the FEA ring twist beside J: AUTO for thick hubs only
+ * (g1 / t above 1/3, where J can read low), ALWAYS, or OFF.
+ */
+export const FEA_RIGIDITY_CHOICES = Object.freeze(['AUTO', 'ALWAYS', 'OFF']);
 export const OVERRIDE_KEYS = Object.freeze(['boltRootArea', 'm', 'y', 'Sa', 'Sb', 'Sfa', 'Sfo', 'Eop', 'Eamb']);
 
 const FORM_KEYS = Object.freeze([
-  'referenceId', 'bore', 'P', 'Fa', 'Me', 'inputSet', 'threadSeries', 'gasketType', 'methodChoices', 'overrides',
+  'referenceId', 'bore', 'P', 'Fa', 'Me', 'inputSet', 'threadSeries', 'gasketType', 'methodChoices', 'feaRigidity', 'overrides',
 ]);
 
 /** Weld neck raised face flanges the panel offers. */
@@ -68,6 +76,7 @@ export function defaultFlangeAppendix2Form() {
     threadSeries: 'UNC',
     gasketType: 'SPIRAL_WOUND_CARBON_FILLED',
     methodChoices: 'PLAIN',
+    feaRigidity: 'AUTO',
     overrides: Object.freeze({}),
   });
 }
@@ -95,6 +104,7 @@ export function createFlangeAppendix2PanelModel(formValue = {}) {
 
 function computeModel(form) {
   if (!INPUT_SETS.includes(form.inputSet)) throw new Error(`Unknown input set ${form.inputSet}.`);
+  if (!FEA_RIGIDITY_CHOICES.includes(form.feaRigidity)) throw new Error(`Unknown FEA rigidity choice ${form.feaRigidity}.`);
   if (!METHOD_CHOICES.includes(form.methodChoices)) throw new Error(`Unknown method choices ${form.methodChoices}.`);
   if (!WORKBOOK_THREAD_SERIES.includes(form.threadSeries)) throw new Error(`Unknown thread series ${form.threadSeries}.`);
   if (!WORKBOOK_GASKET_FACTORS[form.gasketType]) throw new Error(`Unknown gasket type ${form.gasketType}.`);
@@ -193,6 +203,21 @@ function computeModel(form) {
   const options = form.methodChoices === 'WORKBOOK' ? WORKBOOK_HAND_CALC_OPTIONS : HAND_CALC_DEFAULT_OPTIONS;
   const hand = appendix2HandCalc(input, options);
 
+  // Rigidity: the owner chose to show the FEA ring twist beside J for thick
+  // hubs and use the larger of the two.
+  const thickHubBeforeFea = governingRigidity(hand, null).thickHub;
+  const runFea = form.feaRigidity === 'ALWAYS' || (form.feaRigidity === 'AUTO' && thickHubBeforeFea);
+  let fea = null;
+  let feaError = null;
+  if (runFea) {
+    try {
+      fea = feaRingTwistRigidity(profile, input, options);
+    } catch (error) {
+      feaError = error instanceof Error ? error.message : String(error);
+    }
+  }
+  const rigidity = governingRigidity(hand, fea);
+
   const placeholderQuantities = provenance.filter((row) => row.source === INPUT_SOURCES.PLACEHOLDER).map((row) => row.quantity);
   const workbookQuantities = provenance.filter((row) => row.source === INPUT_SOURCES.WORKBOOK).map((row) => row.quantity);
   const notices = [
@@ -203,6 +228,15 @@ function computeModel(form) {
   if (form.methodChoices === 'WORKBOOK') notices.push('Workbook method choices: 0.785 for pi/4, 3.14 in Hp, inch form of b, operating bolt allowable x2, J x1.013.');
   if (hand.factors.XHcapped) notices.push('XH was above 2 and is capped at 2, as in the workbook.');
   if (!hand.boltSpacing.withinMax) notices.push('Bolt spacing exceeds the maximum spacing.');
+  const g1t = round(rigidity.hubThicknessRatio);
+  if (fea) {
+    notices.push(`Rigidity: hub g1/t = ${g1t}. J is the larger of the hand J and the FEA ring twist J (axisymmetric model, ${fea.mesh.elements} elements, smeared bolt-hole band, sharp hub corner).`);
+    if (fea.scaledForExternalLoads) notices.push('The FEA cannot carry Fa and Me, so its operating J scales the hand J by the FEA-to-hand flexibility ratio without them.');
+  } else if (feaError) {
+    notices.push(`Rigidity: the FEA ring twist could not be run (${feaError}). J is the hand value only.`);
+  } else if (rigidity.thickHub) {
+    notices.push(`Rigidity: hub g1/t = ${g1t}, above ${round(THICK_HUB_G1_OVER_T)}, so the hand J can read low. Run the FEA ring twist to complete the check.`);
+  }
 
   const condition = (name, key) => {
     const c = hand.checks[key];
@@ -213,15 +247,25 @@ function computeModel(form) {
       ['Combined SA', 'SA'],
       ['Bolt stress', 'boltStress'],
       ['Rigidity index J', 'J'],
-    ].map(([label, id]) => Object.freeze({
-      id, label, actual: c[id].actual, allowed: c[id].allowed, ratio: c[id].ratio, pass: c[id].pass,
-      unit: id === 'J' ? '' : 'MPa',
-    }));
+    ].map(([label, id]) => {
+      if (id !== 'J') {
+        return Object.freeze({ id, label, actual: c[id].actual, allowed: c[id].allowed, ratio: c[id].ratio, pass: c[id].pass, unit: 'MPa' });
+      }
+      const r = rigidity[key];
+      return Object.freeze({
+        id,
+        label: r.feaJ === null ? label : `${label} (larger of hand ${r.handJ.toFixed(3)} and FEA ${r.feaJ.toFixed(3)})`,
+        actual: r.J, allowed: r.allowed, ratio: r.ratio, pass: r.pass, unit: '',
+        handJ: r.handJ, feaJ: r.feaJ, governs: r.governs, state: r.state,
+      });
+    });
     return Object.freeze({
       id: key,
       name,
       moment: hand[key].M,
       rotationDeg: rigidityRotationDeg(hand[key].J, options),
+      feaRotationDeg: fea ? fea[key].rotationDeg : null,
+      rigidityState: rigidity[key].state,
       rows: Object.freeze(rows),
       pass: rows.every((row) => row.pass),
     });
@@ -249,6 +293,9 @@ function computeModel(form) {
     ]),
     conditions: Object.freeze([condition('Operating', 'operating'), condition('Gasket seating', 'seating')]),
     boltAreaAdequate: hand.loads.boltAreaAdequate,
+    rigidity,
+    feaRigidity: fea,
+    feaRigidityError: feaError,
     handCalc: hand,
     input,
     options,

@@ -354,7 +354,13 @@ and Eop. Every input is listed with its source: pinned B16.5 / B16.20 row, PLACE
 owner workbook, or entered. While any placeholder is in use the results carry a
 PLACEHOLDER label.
 
-`node scripts/flange-appendix2-ui-check.mjs` (PASS, about 1 s) mounts the panel through
+The "Rigidity check" choice sets how J is checked: by default the panel runs the FEA ring
+twist beside J for thick hubs and uses the larger (see "Rigidity check" below); it can
+also run it for every flange, or show the hand J only. The J row then names both values,
+each condition shows the FEA ring twist under the hand rotation, and a thick hub checked
+by hand only shows "Pass by hand, FEA not run". The FEA takes about half a second.
+
+`node scripts/flange-appendix2-ui-check.mjs` (PASS, a few seconds) mounts the panel through
 the real workbench controller (only the DOM-heavy view is stubbed), sets the fields for
 NPS 18 Class 300 with a 434.94 mm bore, P = 5.11 MPa and the workbook-sourced bolt and
 gasket data, and checks that every shown stress, bolt stress, J and rotation equals the
@@ -363,6 +369,8 @@ values replace them, and that destroying the workbench removes the panel's liste
 also enters the owner's 18 inch case through the form: the panel equals the direct
 calculation, and on the pinned metric geometry it gives stresses 1.6 to 7 percent and J
 3 percent above the workbook's own values, from the geometry difference alone.
+With the rigidity check on its default it also checks that the shown J is the larger of
+the hand J and an independent FEA run, and that the FEA J governs on that thick hub.
 
 ## Ring rotation: FEA against the Appendix 2 rigidity index
 
@@ -421,10 +429,40 @@ Other checks.
 What it means for J. On heavy-hub flanges like this one, J from the hand calculation can
 read low, so the rigidity check can pass where the ring actually turns more. With the
 workbook's seating J of 0.26 (rotation 0.079 degrees) the FEA twist corresponds to about
-J = 0.33 and the two-point slope to about J = 0.37, both still under 1.0 here. The
-suggested practice is to report the FEA ring twist beside the hand calculation's J for
-weld neck flanges whose hub at the ring is more than about a third of the flange
-thickness, and to take the larger.
+J = 0.33 and the two-point slope to about J = 0.37, both still under 1.0 here.
+
+### Rigidity check: the larger of the hand J and the FEA ring twist
+
+The owner decided on 16 Dec 2026 that, for thick-hub flanges, the rigidity check shows
+the FEA ring twist beside J and uses the larger of the two
+(`src/core/flange-axisymmetric/appendix2-fea-rigidity.js`). The hand calculation itself
+is unchanged.
+
+- A hub counts as thick when g1 / t is above 1/3, where the sweep above crosses 1.0.
+  Every pinned B16.5 weld neck flange checked so far is above it (about 0.66 to 1.0),
+  so in practice the FEA runs for all of them.
+- The FEA result now reports `ringTwistDeg` beside `ringRotationDeg`: the
+  radius-weighted least-squares slope of radial displacement through the ring section,
+  which is the rotation the hand calculation's J describes.
+- The FEA runs a reference case: the hand calculation's loads with Fa = Me = 0 and one
+  modulus (Eamb), on a 4-element mesh with the smeared bolt-hole band and a sharp hub
+  corner (the placeholder fillet would lower the twist a little). Its twist over the
+  reference J x KR is a flexibility ratio for each condition, and the FEA J is the
+  actual hand J times that ratio. That is exact without external loads and with one
+  modulus. With Fa or Me, it assumes they turn the ring in the same ratio as the flange
+  moments, and the panel says so.
+- `governingRigidity` gives each condition a state: PASS, FAIL, or FEA_NEEDED when a
+  thick hub passes by hand but has no FEA value beside it.
+
+NPS 18 Class 300 with the workbook inputs (pinned geometry, no external loads):
+
+| Condition | Hand J | FEA J | FEA / hand | J used |
+| --- | --- | --- | --- | --- |
+| Operating | 0.159 | 0.232 | 1.46 | 0.232 (FEA) |
+| Gasket seating | 0.263 | 0.333 | 1.27 | 0.333 (FEA) |
+
+The operating ratio is higher than the seating one because pressure on the hub and the
+end force add rotation that the hand calculation's moment does not carry the same way.
 
 ## Open items for the owner
 
@@ -439,5 +477,5 @@ thickness, and to take the larger.
    ID, not necessarily your pipe.
 5. Say whether the hand calculation panel should go into the standalone LAFEA app; that
    needs a change to the stage 16 composition check.
-6. Decide whether the rigidity check should use the FEA ring twist alongside the
-   hand calculation's J for thick-hub flanges (see "Ring rotation" above).
+6. Decided 16 Dec 2026: the rigidity check uses the larger of the hand J and the FEA
+   ring twist for thick-hub flanges (see "Ring rotation" above).

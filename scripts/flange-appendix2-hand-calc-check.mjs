@@ -40,6 +40,9 @@ import {
   flangeProfileFromPinnedRows,
   handCalcInputFromProfile,
   pinnedReferenceIds,
+  HAND_CALC_DEFAULT_OPTIONS,
+  feaRingTwistRigidity,
+  governingRigidity,
   rigidityRotationDeg,
 } from '../src/core/flange-axisymmetric/index.js';
 
@@ -109,6 +112,19 @@ for (const id of pinnedReferenceIds()) {
   const inputs = workbookInputs(workbookCase.input, profile.boltSize);
   const handPinned = appendix2HandCalc(handCalcInputFromProfile(profile, inputs, { P: workbookCase.input.design.P }));
   sanity(`${pinnedId} with workbook inputs`, handPinned);
+
+  // Rigidity check: FEA ring twist beside J, larger governs (owner's decision 16 Dec 2026).
+  const pinnedInput = handCalcInputFromProfile(profile, inputs, { P: workbookCase.input.design.P });
+  const fea = feaRingTwistRigidity(profile, pinnedInput, HAND_CALC_DEFAULT_OPTIONS);
+  const governing = governingRigidity(handPinned, fea);
+  console.log(`\n${pinnedId} rigidity: hub g1/t ${fmt(governing.hubThicknessRatio, 2)}, FEA ring twist beside J (larger governs)`);
+  for (const condition of ['operating', 'seating']) {
+    const g = governing[condition];
+    console.log(`  ${condition.padEnd(10)} hand J ${fmt(g.handJ, 3)}  FEA J ${fmt(g.feaJ, 3)}  (FEA/hand ${fmt(fea[condition].flexibilityRatio, 2)})  J ${fmt(g.J, 3)} from ${g.governs}  ${g.state}`);
+    gate(`${pinnedId} ${condition}: J is the larger of hand and FEA`, g.J === Math.max(g.handJ, g.feaJ));
+    gate(`${pinnedId} ${condition}: FEA ring twist over J x KR between 1.1 and 1.6 (thick hub, see docs)`, fea[condition].flexibilityRatio > 1.1 && fea[condition].flexibilityRatio < 1.6, fmt(fea[condition].flexibilityRatio, 3));
+  }
+  gate(`${pinnedId}: counts as a thick hub`, governing.thickHub);
   const geometryDifferences = [
     ['A (flange OD)', workbookCase.input.geometry.A, profile.flangeOd],
     ['t (tf)', workbookCase.input.geometry.t, profile.flangeThickness],
@@ -120,6 +136,7 @@ for (const id of pinnedReferenceIds()) {
   console.log(`\nWorkbook inch geometry against the pinned metric row ${pinnedId}:`);
   for (const [name, wb, pin] of geometryDifferences) console.log(`  ${name.padEnd(18)} ${fmt(wb, 2).padStart(8)} -> ${fmt(pin, 2).padStart(8)} mm`);
   report.workbook = {
+    rigidity: { governing, fea },
     source: workbookCase.source,
     reproduceWorst: worst,
     asWorkbook,
@@ -182,6 +199,19 @@ function compareWithFea(id, profile, hand, elasticModulus, bore) {
     console.log(`  ${row.condition.padEnd(10)} ${'rotation'.padEnd(10)} ${fmt(row.hand.rotationDeg, 3).padStart(8)} ${fmt(row.fea.sharp.rotationDeg, 3).padStart(11)} ${fmt(row.fea.fillet.rotationDeg, 3).padStart(12)}   ring rotation (hand: J x KR)`);
   }
   return { wallDivisions: WALL, gasketBand: loads.gasketBand, loads: { W: loads.boltLoadSeating, Wo: loads.boltLoadOperating, P: loads.pressure }, rows };
+}
+
+// governingRigidity on made-up indices: which J governs and the check state.
+{
+  const fake = (g1c, tc, Jo, Js) => ({ corroded: { g1c, tc }, operating: { J: Jo }, seating: { J: Js } });
+  const thin = governingRigidity(fake(10, 50, 0.5, 0.4), null);
+  gate('rigidity: thin hub, no FEA: hand J, PASS', !thin.thickHub && thin.operating.state === 'PASS' && thin.operating.governs === 'HAND');
+  const mixed = governingRigidity(fake(10, 50, 0.5, 0.4), { operating: { J: 0.6 }, seating: { J: 0.3 } });
+  gate('rigidity: larger governs per condition', mixed.operating.J === 0.6 && mixed.operating.governs === 'FEA' && mixed.seating.J === 0.4 && mixed.seating.governs === 'HAND');
+  const thickNoFea = governingRigidity(fake(40, 50, 0.5, 1.2), null);
+  gate('rigidity: thick hub, no FEA: FEA_NEEDED when hand passes, FAIL when it does not', thickNoFea.thickHub && thickNoFea.operating.state === 'FEA_NEEDED' && thickNoFea.seating.state === 'FAIL');
+  const failByFea = governingRigidity(fake(40, 50, 0.9, 0.4), { operating: { J: 1.05 }, seating: { J: 0.5 } });
+  gate('rigidity: FEA J above 1 fails a hand pass', failByFea.operating.state === 'FAIL' && !failByFea.operating.pass);
 }
 
 if (jsonPath) writeFileSync(jsonPath, `${JSON.stringify(report, null, 2)}\n`);

@@ -29,7 +29,15 @@
  * Rotation (radians, positive when the flange OD moves towards the gasket):
  *   ringRotation  from the axial displacement of the ring back face at the
  *                 hub outer radius and at the flange OD;
- *   faceRotation  the same across the gasket sealing element on the face.
+ *   faceRotation  the same across the gasket sealing element on the face;
+ *   ringTwist     least-squares slope d(ur)/dz of the radial displacement over
+ *                 the ring section (hub outer radius to OD, face to ring
+ *                 back), each node weighted by its radius. This is the
+ *                 rotation that strains the ring in hoop, the ring rotation
+ *                 of the Appendix 2 (Waters) theory, and the FEA value the
+ *                 rigidity check compares with J x KR. ringRotation also
+ *                 picks up local bending of the ring between the hub and
+ *                 the bolt circle, so it reads higher.
  */
 import {
   axisymmetricBMatrixAt,
@@ -137,6 +145,8 @@ export function extractFlangeResults(mesh, model, loadCaseResult) {
   const ringRotation = -(uzOnLine(backEdges, R.outer) - uzOnLine(backEdges, R.hubAtRing)) / (R.outer - R.hubAtRing);
   const faceRotation = -(uzOnLine(faceEdges, R.gasketOuter) - uzOnLine(faceEdges, R.gasketInner)) / (R.gasketOuter - R.gasketInner);
 
+  const ringTwist = ringTwistRad(mesh, displacement);
+
   let peakVonMises = { value: 0 };
   for (const element of loadCaseResult.elementResults) {
     for (const gp of element.gaussPointResults) {
@@ -152,8 +162,27 @@ export function extractFlangeResults(mesh, model, loadCaseResult) {
     ringRotationDeg: (ringRotation * 180) / Math.PI,
     faceRotationRad: faceRotation,
     faceRotationDeg: (faceRotation * 180) / Math.PI,
+    ringTwistRad: ringTwist,
+    ringTwistDeg: (ringTwist * 180) / Math.PI,
     peakGaussPointVonMises: peakVonMises,
     supportReaction: loadCaseResult.supportReactions,
     equilibrium: loadCaseResult.equilibrium,
   };
+}
+
+/** Least-squares ring twist d(ur)/dz over the ring section, radius-weighted (radians). */
+function ringTwistRad(mesh, displacement) {
+  const { radii: R, levels } = mesh;
+  const tol = 1e-6;
+  const ring = mesh.nodes.filter((node) => node.r >= R.hubAtRing - tol && node.z <= levels.zTf + tol && displacement.has(node.nodeId));
+  let w = 0; let zc = 0; let ur0 = 0;
+  for (const node of ring) { w += node.r; zc += node.r * node.z; ur0 += node.r * displacement.get(node.nodeId)[0]; }
+  zc /= w; ur0 /= w;
+  let num = 0; let den = 0;
+  for (const node of ring) {
+    const dz = node.z - zc;
+    num += node.r * (displacement.get(node.nodeId)[0] - ur0) * dz;
+    den += node.r * dz * dz;
+  }
+  return num / den;
 }

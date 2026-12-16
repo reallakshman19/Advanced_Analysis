@@ -11,6 +11,7 @@
 
 import { LAFEA_WORKBENCH_ACCESSORY_PANEL_SCHEMA } from '../lafea-workbench-accessory-panels.js';
 import {
+  FEA_RIGIDITY_CHOICES,
   INPUT_SETS,
   INPUT_SOURCES,
   METHOD_CHOICES,
@@ -32,6 +33,11 @@ const SET_LABELS = Object.freeze({
 const METHOD_LABELS = Object.freeze({
   PLAIN: 'Plain method (pi, SI form of b, no multipliers)',
   WORKBOOK: 'Workbook choices (0.785, 3.14, inch b, bolt x2, J x1.013)',
+});
+const FEA_RIGIDITY_LABELS = Object.freeze({
+  AUTO: 'FEA ring twist beside J for thick hubs (g1/t above 1/3), larger governs',
+  ALWAYS: 'FEA ring twist beside J for every flange, larger governs',
+  OFF: 'Hand J only',
 });
 const OVERRIDE_LABELS = Object.freeze({
   boltRootArea: 'Bolt root area per bolt (mm2)',
@@ -120,6 +126,7 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {} } = {}
     select('gasketType', 'Workbook gasket type', Object.keys(WORKBOOK_GASKET_FACTORS),
       Object.fromEntries(Object.entries(WORKBOOK_GASKET_FACTORS).map(([key, value]) => [key, value.label]))),
     select('methodChoices', 'Method choices', METHOD_CHOICES, METHOD_LABELS),
+    select('feaRigidity', 'Rigidity check', FEA_RIGIDITY_CHOICES, FEA_RIGIDITY_LABELS),
     el('fieldset', {}, [el('legend', { text: 'Optional entries (leave blank to use the input set)' }), ...OVERRIDE_KEYS.map(overrideInput)]),
   ]);
 
@@ -167,10 +174,17 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {} } = {}
           { text: formatValue(row.actual), dataset: { value: String(row.actual) } },
           { text: formatValue(row.allowed) },
           { text: formatValue(row.ratio) },
-          { text: row.pass ? 'Pass' : 'Fail', dataset: { pass: String(row.pass) } },
+          {
+            text: row.state === 'FEA_NEEDED' ? 'Pass by hand, FEA not run' : row.pass ? 'Pass' : 'Fail',
+            dataset: row.state ? { pass: String(row.pass), state: row.state } : { pass: String(row.pass) },
+          },
         ],
       }))),
       el('p', { dataset: { role: 'flange-appendix2-rotation', value: String(condition.rotationDeg) }, text: `Ring rotation J x KR: ${formatValue(condition.rotationDeg)} deg` }),
+      ...(condition.feaRotationDeg === null ? [] : [el('p', {
+        dataset: { role: 'flange-appendix2-fea-rotation', value: String(condition.feaRotationDeg) },
+        text: `FEA ring twist: ${formatValue(condition.feaRotationDeg)} deg`,
+      })]),
     ]));
     output.replaceChildren(
       el('p', { dataset: { role: 'flange-appendix2-badge', placeholders: String(model.usesPlaceholders) }, text: badge }),

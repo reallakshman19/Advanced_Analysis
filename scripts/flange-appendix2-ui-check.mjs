@@ -27,6 +27,7 @@ import {
   HAND_CALC_DEFAULT_OPTIONS,
   WORKBOOK_HAND_CALC_OPTIONS,
   appendix2HandCalc,
+  feaRingTwistRigidity,
   flangeProfileFromPinnedRows,
   handCalcInputFromProfile,
   workbookSourcedInputs,
@@ -88,8 +89,13 @@ function shownCheck(panel, condition, id) {
   const row = one(tableNode, (n) => n.tagName === 'TR' && n.dataset.row === id, `${condition} row ${id}`);
   const valueCell = one(row, (n) => n.dataset.value !== undefined, 'value cell');
   const passCell = one(row, (n) => n.dataset.pass !== undefined, 'pass cell');
-  return { value: Number(valueCell.dataset.value), pass: passCell.dataset.pass === 'true' };
+  return { value: Number(valueCell.dataset.value), pass: passCell.dataset.pass === 'true', state: passCell.dataset.state };
 }
+const shownFeaRotation = (panel, condition) => {
+  const block = one(panel, (n) => n.dataset.role === 'flange-appendix2-condition' && n.dataset.condition === condition, `condition ${condition}`);
+  const found = all(block, (n) => n.dataset.role === 'flange-appendix2-fea-rotation');
+  return found.length ? Number(found[0].dataset.value) : null;
+};
 const shownRotation = (panel, condition) => {
   const block = one(panel, (n) => n.dataset.role === 'flange-appendix2-condition' && n.dataset.condition === condition, `condition ${condition}`);
   return Number(byRole(block, 'flange-appendix2-rotation').dataset.value);
@@ -150,6 +156,7 @@ const P = 5.11; // the Class 300 placeholder pressure used for the NPS 12 refere
 setField(panel, 'bore', BORE);
 setField(panel, 'P', P);
 setField(panel, 'inputSet', 'WORKBOOK_SOURCED');
+setField(panel, 'feaRigidity', 'OFF');
 {
   const profile = flangeProfileFromPinnedRows('WN-RF-NPS18-CL300', { bore: BORE });
   const direct = appendix2HandCalc(handCalcInputFromProfile(profile, workbookSourcedInputs({ threadSeries: 'UNC' }), { P }), HAND_CALC_DEFAULT_OPTIONS);
@@ -162,7 +169,11 @@ setField(panel, 'inputSet', 'WORKBOOK_SOURCED');
       assert.equal(shown.pass, expected.pass, `${condition} ${id} pass flag`);
     }
     assert.ok(Math.abs(shownRotation(panel, condition) - direct[condition].J * 0.3) < 1e-12);
+    // Thick hub with the FEA switched off: J passes by hand but the check is flagged incomplete.
+    assert.equal(shownCheck(panel, condition, 'J').state, 'FEA_NEEDED');
+    assert.equal(shownFeaRotation(panel, condition), null);
   }
+  assert.match(textOf(byRole(panel, 'flange-appendix2-notices')), /can read low/);
   assert.ok(worst < 1e-12, `UI values differ from the direct hand calculation (worst ${worst})`);
   const sources = sourcesShown(panel);
   assert.ok(sources.includes('WORKBOOK'), 'workbook-sourced inputs are labelled');
@@ -179,6 +190,46 @@ setField(panel, 'inputSet', 'WORKBOOK_SOURCED');
     }])),
   });
 }
+
+// 3b. Rigidity check on its default (FEA ring twist beside J for thick hubs, larger governs).
+setField(panel, 'feaRigidity', 'AUTO');
+{
+  const profile = flangeProfileFromPinnedRows('WN-RF-NPS18-CL300', { bore: BORE });
+  const input = handCalcInputFromProfile(profile, workbookSourcedInputs({ threadSeries: 'UNC' }), { P });
+  const direct = appendix2HandCalc(input, HAND_CALC_DEFAULT_OPTIONS);
+  const fea = feaRingTwistRigidity(profile, input, HAND_CALC_DEFAULT_OPTIONS);
+  const shown = {};
+  for (const condition of ['operating', 'seating']) {
+    const J = shownCheck(panel, condition, 'J');
+    const expected = Math.max(direct[condition].J, fea[condition].J);
+    assert.ok(Math.abs(J.value - expected) <= 1e-12 * expected, `${condition} J is the larger of hand and FEA`);
+    assert.ok(fea[condition].J > direct[condition].J, `${condition}: the FEA J governs on this thick hub`);
+    assert.equal(J.state, 'PASS');
+    assert.ok(Math.abs(shownFeaRotation(panel, condition) - fea[condition].rotationDeg) < 1e-12);
+    // The other checks are unchanged by the rigidity choice.
+    assert.ok(Math.abs(shownCheck(panel, condition, 'SH').value - direct.checks[condition].SH.actual) <= 1e-12 * direct.checks[condition].SH.actual);
+    shown[condition] = { handJ: direct[condition].J, feaJ: fea[condition].J, shownJ: J.value, feaRotationDeg: fea[condition].rotationDeg };
+  }
+  assert.match(textOf(byRole(panel, 'flange-appendix2-notices')), /larger of the hand J and the FEA ring twist J/);
+  results.push({ step: 'thick hub: J is the larger of hand and FEA ring twist', status: 'PASS', shown });
+}
+
+// 3c. NPS 12 Class 300 (the panel's default flange, g1/t about 0.7) also runs the FEA on AUTO.
+setField(panel, 'referenceId', 'WN-RF-NPS12-CL300');
+setField(panel, 'bore', '');
+{
+  const shown = {};
+  for (const condition of ['operating', 'seating']) {
+    const J = shownCheck(panel, condition, 'J');
+    assert.ok(['PASS', 'FAIL'].includes(J.state), `${condition}: the rigidity check is complete`);
+    assert.ok(shownFeaRotation(panel, condition) > 0, `${condition}: FEA ring twist shown`);
+    shown[condition] = { J: J.value, feaRotationDeg: shownFeaRotation(panel, condition), handRotationDeg: shownRotation(panel, condition) };
+  }
+  results.push({ step: 'NPS12 CL300 on AUTO runs the FEA ring twist', status: 'PASS', shown });
+}
+setField(panel, 'referenceId', 'WN-RF-NPS18-CL300');
+setField(panel, 'bore', BORE);
+setField(panel, 'feaRigidity', 'OFF');
 
 // 4. Owner entries replace placeholders, and the label changes with them.
 for (const [key, value] of [['Sa', 172], ['Sb', 172], ['Sfa', 138], ['Sfo', 138], ['Eamb', 200000], ['Eop', 200000]]) setField(panel, `override:${key}`, value);
