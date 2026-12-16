@@ -39,6 +39,13 @@
   "modulus": {
    "Eop": 198588.10283800616,
    "Eamb": 202705.86403199998
+  },
+  "materials": {
+   "flange": "ASTM A–105",
+   "bolt": "ASTM A–193  GR B7M",
+   "designTemperatureC": 120,
+   "ambientTemperatureC": 21,
+   "note": "Design temperature 120 deg C is the workbook's stated value and the owner's choice (2026-12-16). The allowables and moduli above are the workbook's typed-in values, which equal its own tables at 93 deg C and 70 deg F; they are kept so this case still reproduces the workbook's results. The tables at 120 deg C give Sfo 149.04 and Eop 196,914 MPa."
   }
  },
  "expected": {

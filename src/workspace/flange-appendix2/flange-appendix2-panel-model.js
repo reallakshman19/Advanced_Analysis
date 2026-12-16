@@ -86,7 +86,7 @@ export function defaultFlangeAppendix2Form() {
     excludeRaisedFace: 'OFF',
     flangeMaterial: 'ASTM A–105',
     boltMaterial: 'ASTM A–193  GR B7M',
-    designTemp: '',
+    designTemp: 120, // the owner's stated design temperature for the 18 inch case (owner choice 2026-12-16)
     ambientTemp: 21,
     overrides: Object.freeze({}),
   });

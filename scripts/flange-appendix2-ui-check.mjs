@@ -158,6 +158,16 @@ const results = [];
   assert.equal(select.value, 'TEMA');
   results.push({ step: 'default bolt thread series is 8UN above 1 inch', status: 'PASS' });
 }
+
+// 1c. The workbook tables' defaults are the owner's 18 inch case: A-105, B7M, 120 deg C design
+// (the owner's choice, 2026-12-16) and 21 deg C ambient.
+{
+  assert.equal(field(panel, 'designTemp').value, '120');
+  assert.equal(field(panel, 'ambientTemp').value, '21');
+  assert.equal(field(panel, 'flangeMaterial').value, 'ASTM A\u2013105');
+  assert.equal(field(panel, 'boltMaterial').value, 'ASTM A\u2013193  GR B7M');
+  results.push({ step: 'workbook table defaults are A-105, B7M, 120 deg C design and 21 deg C ambient', status: 'PASS' });
+}
 {
   const select = one(panel, (n) => n.dataset.field === 'excludeRaisedFace', 'raised face field');
   assert.equal(select.value, 'OFF', 'the raised face stays in t by default');
@@ -179,6 +189,7 @@ setField(panel, 'bore', BORE);
 setField(panel, 'P', P);
 setField(panel, 'inputSet', 'WORKBOOK_SOURCED');
 // Steps 3 to 3d keep the allowables and moduli as placeholders (no temperatures); step 3e covers the workbook tables.
+setField(panel, 'designTemp', '');
 setField(panel, 'ambientTemp', '');
 setField(panel, 'feaRigidity', 'OFF');
 {
@@ -343,8 +354,10 @@ setField(panel, 'feaRigidity', 'OFF');
   assert.ok(worst < 1e-9, `workbook tables at 93 deg C and 70 deg F reproduce the workbook's six values (worst ${worst})`);
   assert.ok(!sourcesShown(panel).includes('PLACEHOLDER'), 'no placeholder left on NPS 18 Class 300 once the temperatures are entered');
   assert.match(textOf(byRole(panel, 'flange-appendix2-notices')), /Workbook material tables/);
-  setField(panel, 'designTemp', 120);
-  setField(panel, 'ambientTemp', 21);
+  const stated = workbookCase.input.materials;
+  assert.equal(stated.designTemperatureC, 120);
+  setField(panel, 'designTemp', stated.designTemperatureC);
+  setField(panel, 'ambientTemp', stated.ambientTemperatureC);
   const at120 = shownInputs();
   assert.ok(Math.abs(at120.Sfo - 21.616 * 6.89475728) < 1e-9, 'A-105 at 120 deg C (248 deg F) is 21.616 ksi');
   assert.ok(Math.abs(at120.Eop - 28.56 * 6894.75728) < 1e-6, 'carbon steel E at 248 deg F is 28.56 x 10^6 psi');
@@ -405,6 +418,44 @@ for (const [key, value] of [['Sa', 172], ['Sb', 172], ['Sfa', 138], ['Sfo', 138]
     step: 'workbook case through the panel (pinned metric geometry vs the workbook inch geometry)',
     status: 'PASS',
     note: 'Panel equals the direct calculation; differences from the workbook come from the geometry only.',
+    comparison,
+  });
+}
+
+// 5b. The same case at its stated 120 deg C design and 21 deg C ambient, with the six allowables
+// and moduli from the workbook tables instead of the workbook's typed-in (93 deg C) values.
+{
+  const wbCase = JSON.parse(fs.readFileSync(workbookCasePath, 'utf8'));
+  const { design, materials } = wbCase.input;
+  for (const key of ['Sa', 'Sb', 'Sfa', 'Sfo', 'Eamb', 'Eop']) setField(panel, `override:${key}`, '');
+  setField(panel, 'flangeMaterial', materials.flange);
+  setField(panel, 'boltMaterial', materials.bolt);
+  setField(panel, 'designTemp', materials.designTemperatureC);
+  setField(panel, 'ambientTemp', materials.ambientTemperatureC);
+  const model = createFlangeAppendix2PanelModel(formFromFields(panel));
+  const value = (quantity) => model.provenance.find((row) => row.quantity === quantity).value;
+  assert.ok(!sourcesShown(panel).includes('PLACEHOLDER'), 'no placeholder at the stated conditions');
+  const profile = flangeProfileFromPinnedRows('WN-RF-NPS18-CL300', { bore: BORE });
+  const input = handCalcInputFromProfile(profile, workbookSourcedInputs({ threadSeries: 'UNC' }), design);
+  Object.assign(input.allowables, {
+    Sa: value('Bolt allowable at ambient Sa'), Sb: value('Bolt allowable at design Sb'),
+    Sfa: value('Flange allowable at ambient Sfa'), Sfo: value('Flange allowable at design Sfo'),
+  });
+  Object.assign(input.modulus, { Eop: value('Elastic modulus at design Eop'), Eamb: value('Elastic modulus at ambient Eamb') });
+  const direct = appendix2HandCalc(input, WORKBOOK_HAND_CALC_OPTIONS);
+  const comparison = {};
+  for (const condition of ['operating', 'seating']) {
+    for (const id of ['SH', 'SR', 'ST', 'SA', 'boltStress', 'J']) {
+      const shown = shownCheck(panel, condition, id);
+      assert.ok(Math.abs(shown.value - direct.checks[condition][id].actual) <= 1e-12 * Math.abs(shown.value));
+      assert.ok(shown.pass, `${condition} ${id} passes at 120 deg C`);
+      comparison[`${condition}.${id}`] = { value: shown.value, ratio: direct.checks[condition][id].ratio };
+    }
+  }
+  results.push({
+    step: 'workbook case at its stated 120 deg C with workbook table allowables and moduli',
+    status: 'PASS',
+    note: 'Panel equals the direct calculation; every check passes.',
     comparison,
   });
 }

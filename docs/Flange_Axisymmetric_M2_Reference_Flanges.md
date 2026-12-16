@@ -324,7 +324,11 @@ Eamb 202,706 MPa) are typed in rather than looked up, and they are the tables at
 (199.4 deg F) and 70 deg F, as on its interpolation sheet. The lookup gives all six exactly
 at those temperatures. At the stated 120 deg C it gives Sfo 149.0 and Eop 196,914 MPa (1.8%
 and 0.8% lower); Sfa, Sb and Sa do not change, and Eamb at 21 deg C is 202,713 MPa (0.004%
-higher). Which design temperature was meant is for the owner to say.
+higher). The owner chose 120 deg C (2026-12-16): it is the panel's default design
+temperature, and the case file records it with the materials. The case keeps the
+workbook's typed-in values so it still reproduces the workbook's results, and the 93 deg C
+check stays as the record of what the workbook used. With the tables at 120 deg C every
+NPS 18 Class 300 check on the case still passes (largest ratio 0.54, seating SR).
 
 `node scripts/flange-appendix2-hand-calc-check.mjs` (PASS, about 20 s) checks that the hand
 calculation's Appendix 2 loads equal the FEA load estimate on both reference flanges,
@@ -445,7 +449,8 @@ The panel takes a pinned weld neck RF flange, the bore, P, Fa and Me, the input 
 (placeholders or workbook-sourced), the thread series, the gasket type and the method
 choices, and accepts typed values for the bolt root area, m, y, Sa, Sb, Sfa, Sfo, Eamb
 and Eop. With the workbook input set, the flange material, bolting material, design
-temperature and ambient temperature (default 21 deg C) pick Sa, Sb, Sfa, Sfo, Eamb and Eop
+temperature (default 120 deg C) and ambient temperature (default 21 deg C) pick Sa, Sb,
+Sfa, Sfo, Eamb and Eop
 from the workbook tables; a typed value still wins, and a blank design temperature keeps
 Sb, Sfo and Eop as placeholders. Every input is listed with its source: pinned B16.5 /
 B16.20 row, PLACEHOLDER, owner workbook, or entered. While any placeholder is in use the
@@ -491,8 +496,8 @@ It checks that the raised face option is off by default, and that with it off an
 shown stress, bolt stress and J equals the direct hand calculation with t = tf and
 t = tf - 2 mm, that SR rises and every check still passes.
 It sets A-105 and B7M at 93 deg C and 70 deg F and checks that the panel's six allowables
-and moduli equal the workbook's case to 1e-9 with no placeholder left, that 120 deg C and
-21 deg C give the table values, and that a blank design temperature leaves only Sb, Sfo
+and moduli equal the workbook's case to 1e-9 with no placeholder left, that the case's
+stated 120 deg C and 21 deg C give the table values and pass every check, and that a blank design temperature leaves only Sb, Sfo
 and Eop as placeholders.
 
 ## Ring rotation: FEA against the Appendix 2 rigidity index
