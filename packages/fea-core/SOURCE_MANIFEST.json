@@ -381,6 +381,145 @@
         }
       ],
       "note": "RING, SEAT, CORNELL and STEEL rows and their 45 checks, the 12 Coulomb and 5 seat receipt cases, and the 12 friction rows, with values unchanged and unused fields dropped. PR460 is a draft and not merged."
+    },
+    {
+      "file": "src/nonlinear/path-driver.js",
+      "treatment": "ADAPTED",
+      "sources": [
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "0342be2a94905eeb3d8618ed1f2fc549a4b34fe7",
+          "pullRequest": 460,
+          "path": "converters/engineering-calculations/supports/pu-a1-r10.html",
+          "gitBlob": "3c9e8fd837f77e7955cc5f2bc47f6e92e0943ce6",
+          "lines": "1818 (tangent), 1821 (solveActive), 1825 (solve), 1863-1885 (run: stage stepping, events, pause and resume)"
+        }
+      ],
+      "note": "R10's path rules kept as a generic driver for any app model: Newton on the max-norm force residual with 14 halvings, forward-difference tangent by column groups, active-set loop with cycle detection and a budget of 20, stage stepping with halving cutbacks, a minimum step, growth by 1.5, first-event refinement to the event step, a 5000-step budget, and pause after a stage with a checksummed checkpoint that is replayed to equilibrium on resume. New: the model is passed in as a problem object, the linear solve is fea-core's dense LU, and no app units or names are inside."
+    },
+    {
+      "file": "adapters/pu-a1/input.js",
+      "treatment": "ADAPTED",
+      "sources": [
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "0342be2a94905eeb3d8618ed1f2fc549a4b34fe7",
+          "pullRequest": 460,
+          "path": "converters/engineering-calculations/supports/pu-a1-r10.html",
+          "gitBlob": "3c9e8fd837f77e7955cc5f2bc47f6e92e0943ce6",
+          "lines": "1345 (linear), 1347 (normalizedLoads), 1348 (preload), 1353 (validate)"
+        }
+      ],
+      "note": "PU-A1 input checks with R10's messages, preload targets, and conversion of a PU-A1 case from N, mm and MPa to SI."
+    },
+    {
+      "file": "adapters/pu-a1/ubolt-model.js",
+      "treatment": "ADAPTED",
+      "sources": [
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "0342be2a94905eeb3d8618ed1f2fc549a4b34fe7",
+          "pullRequest": 460,
+          "path": "converters/engineering-calculations/supports/pu-a1-r10.html",
+          "gitBlob": "3c9e8fd837f77e7955cc5f2bc47f6e92e0943ce6",
+          "lines": "1334 (mesh), 1349-1352 (mass), 1745 (ringFeedback), 1753 (model), 1807 (tangentPlan), 1843-1860 (commit and external work)"
+        }
+      ],
+      "note": "R10's RG-01 U-bolt model in SI on fea-core kernels: corotational rod beams, penalty Coulomb contacts, carrier ring modes, bracket translation and rotation, seats and guides as active sets, draw unknowns and the flexible member chain. Thresholds that R10 states in mm are rescaled to metres. PU-A1's design screens are not here; they come in through a hook."
+    },
+    {
+      "file": "adapters/pu-a1/run.js",
+      "treatment": "ADAPTED",
+      "sources": [
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "0342be2a94905eeb3d8618ed1f2fc549a4b34fe7",
+          "pullRequest": 460,
+          "path": "converters/engineering-calculations/supports/pu-a1-r10.html",
+          "gitBlob": "3c9e8fd837f77e7955cc5f2bc47f6e92e0943ce6",
+          "lines": "1354 (event reasons), 1863-1885 (run: stages, step records, summary)"
+        }
+      ],
+      "note": "Runs a PU-A1 case on fea-core's staged path driver and reports steps and summary with R10's field names and PU-A1 units. Without the screens hook the run says the design screens were not assessed."
+    },
+    {
+      "file": "parity/pu-a1/full-model/pu-a1-r10-screens.js",
+      "treatment": "COPIED_TEST_ONLY",
+      "sources": [
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "0342be2a94905eeb3d8618ed1f2fc549a4b34fe7",
+          "pullRequest": 460,
+          "path": "converters/engineering-calculations/supports/pu-a1-r10.html",
+          "gitBlob": "3c9e8fd837f77e7955cc5f2bc47f6e92e0943ce6",
+          "lines": "1437-1438 (sectionNet), 1439-1460 (transverseSeat), 1608-1744 (hardwareAudit, carrierAudit, sectionChecks)"
+        }
+      ],
+      "note": "Test oracle, not part of fea-core. PU-A1's design screens copied verbatim, with an export line added. The parity tests pass them in as the app-side screens hook, because R10 refines steps on their first events."
+    },
+    {
+      "file": "parity/pu-a1/full-model/history-fixture.json",
+      "treatment": "COPIED_TEST_ONLY",
+      "sources": [
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "0342be2a94905eeb3d8618ed1f2fc549a4b34fe7",
+          "pullRequest": 460,
+          "path": "converters/engineering-calculations/common-fea/history-fixture.json",
+          "gitBlob": "aa23135b521935c43c2df04ab5a9e9059dfef386"
+        }
+      ],
+      "note": "PR460's saved history base case, copied unchanged."
+    },
+    {
+      "file": "parity/pu-a1/full-model/history-local-receipt.json",
+      "treatment": "COPIED_TEST_ONLY",
+      "sources": [
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "0342be2a94905eeb3d8618ed1f2fc549a4b34fe7",
+          "pullRequest": 460,
+          "path": "converters/engineering-calculations/common-fea/history-local-receipt.json",
+          "gitBlob": "5cf13b0d5aadc05e75fb9d48bb4619200fd77522"
+        }
+      ],
+      "note": "PR460's saved history receipt (steps, final legs, energy, member path, pause and resume), copied unchanged."
+    },
+    {
+      "file": "parity/pu-a1/full-model/scaling-cross-app-local.json",
+      "treatment": "COPIED_TEST_ONLY",
+      "sources": [
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "0342be2a94905eeb3d8618ed1f2fc549a4b34fe7",
+          "pullRequest": 460,
+          "path": "converters/engineering-calculations/common-fea/scaling-cross-app-local.json",
+          "gitBlob": "222231fee0175ac627ff8e23fe9f91a43a7650b5"
+        }
+      ],
+      "note": "PR460's saved scaling rows for 16, 24 and 32 rod segments, copied unchanged."
+    },
+    {
+      "file": "parity/pu-a1/full-model/r10-full-model-oracle.json",
+      "treatment": "GENERATED",
+      "sources": [
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "0342be2a94905eeb3d8618ed1f2fc549a4b34fe7",
+          "pullRequest": 460,
+          "path": "converters/engineering-calculations/supports/pu-a1-r10.html",
+          "gitBlob": "3c9e8fd837f77e7955cc5f2bc47f6e92e0943ce6",
+          "lines": "1320-2136 (rg-worker-source, run as PR460's common-fea scripts run it)"
+        },
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "0342be2a94905eeb3d8618ed1f2fc549a4b34fe7",
+          "pullRequest": 460,
+          "path": "converters/engineering-calculations/common-fea/history-verification.cjs",
+          "gitBlob": "f51b714d60cf343c3e194a763b79638b4dbd18be"
+        }
+      ],
+      "note": "Written by capture-r10-full-model.mjs from R10 itself for the 14 cases in cases.json (1033 accepted steps). history-verification.cjs is the PR460 script whose way of running R10 the capture follows."
     }
   ]
 }

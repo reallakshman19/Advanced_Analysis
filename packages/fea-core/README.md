@@ -4,10 +4,11 @@ A shared linear finite element core for the tools in this repository, built as
 a separate path. It does not import LFEA, LAFEA or the 3D modeller, and they do
 not import it (`scripts/check-import-boundary.mjs` enforces both directions).
 
-**Status: phases 1 and 2 of the FEA solver plan, draft.** Phase 1 is the
+**Status: phases 1 to 3 of the FEA solver plan, draft.** Phase 1 is the
 linear static core. Phase 2 adds the contact, seat, ring and beam kernels and
-a nonlinear static driver. No app uses fea-core yet; each app opts in through
-an adapter in phase 3.
+a nonlinear static driver. Phase 3 adds a staged path driver and the first app
+adapter, PU-A1's full U-bolt model. The app itself (in 3D_Converters) is not
+changed; the adapter is the path it can opt in to.
 
 ## What is here
 
@@ -90,6 +91,45 @@ const result = solveLinearStatic({
 });
 ```
 
+## Phase 3: staged path driver and the PU-A1 adapter
+
+- **Staged path driver** (`src/nonlinear/path-driver.js`): runs any app model
+  given as a problem object (unknowns, residual, active-set rules, event
+  rules) through named load stages. It keeps PU-A1 R10's path rules: Newton
+  on the force residual with 14 halvings, forward-difference tangent by
+  column groups, an active-set loop with cycle detection, halving cutbacks to
+  a minimum step, growth by 1.5, refinement to the first occurrence of an
+  event, and pause after a stage with a checksummed checkpoint that is
+  replayed to equilibrium before it resumes. No app units or names are in it.
+- **PU-A1 adapter** (`adapters/pu-a1/`): R10's RG-01 U-bolt model in SI on
+  fea-core's kernels: corotational rod beams, penalty Coulomb contacts at
+  seats, nuts and guides, carrier ring modes, bracket translation and
+  rotation, and the rigid or flexible member chain. `runUBolt(case, options)`
+  takes a PU-A1 case in PU-A1 units and returns R10's step records and
+  summary in the same units.
+- **Design screens stay with the app.** PU-A1's section, flange, hardware and
+  carrier screens are design checks, not FE. R10 refines steps on their first
+  events, so the adapter takes them as an `options.screens` hook. Without it
+  the path differs only in step sizes and the result says the screens were
+  not assessed.
+- **An adapter imports only `src/` and its own folder**, and `src/` never
+  imports an adapter (`scripts/check-import-boundary.mjs`).
+
+### What the PU-A1 full-model parity covers
+
+`parity/pu-a1/full-model/r10-full-model-oracle.json` holds R10's own results
+for 14 cases (1033 accepted steps), written by
+`capture-r10-full-model.mjs` from draft PR460's `pu-a1-r10.html` at a pinned
+blob. Eight cases are the saved PR460 history and scaling cases; six more
+cover left-then-right tightening, torque, coupled ring harmonics and guide
+clearance. With R10's screens passed in, fea-core takes the same steps,
+stages, active sets and cutbacks as R10 in every case, and matches its
+values step by step (coordinates to 1e-6 mm, forces to 1e-3 N, stresses to
+1e-4 MPa). The tests also check PR460's saved history receipt and scaling
+rows, pause and resume, refusal of damaged or mismatched checkpoints, and
+equilibrium at every accepted step. 3D_Converters is not in this repository,
+so CI reads the stored oracle and does not rerun the capture.
+
 ## Checks
 
 Run from this folder (no install step; there are no dependencies):
@@ -107,11 +147,14 @@ npm run check
 | `test/pu-a1-parity.test.js` | PU-A1 mechanism checks M1-1..M1-3 from draft PR460 in SI, and PU-A1 R10's own `beamK` + `linear` on a portal frame |
 | `test/pu-a1-kernels.test.js` | Friction, seat, ring, Cornell and steel kernels against PR460's saved values (`parity/pu-a1/kernel-saved-results.json`) in SI |
 | `test/nonlinear-driver.test.js` | Driver against the PU-A1 R10 logic harness, M1 values from the corotational beam, 15 restart, rollback and reversal cases, equilibrium at every step, input refusals |
+| `test/path-driver.test.js` | Staged path driver on small problems: Newton, cutbacks and minimum step, event refinement, pause and resume, checkpoint refusals, input refusals |
+| `test/pu-a1-full-model.test.js` | PU-A1 full U-bolt model on fea-core against R10 step by step for 14 cases, PR460's saved history receipt and scaling rows, pause and resume, checkpoint refusals, a run without screens, equilibrium per step |
 | `parity/lfea/capture-lfea-parity.mjs --check` | The LFEA fixture still matches a fresh run of the LFEA solver |
 
 ## Not yet here
 
 Bundle build and byte-identical rebuild check, phase 0 golden capture,
 PCG, iterative refinement, element releases, offsets and member loads, a
-sparse nonsymmetric solver for large nonlinear models (the driver uses dense
-LU), and the app adapters (phase 3).
+sparse nonsymmetric solver for large nonlinear models (both drivers use dense
+LU, so the PU-A1 adapter runs about 1.5 to 2 times slower than R10), and the
+CL-A1 adapter, which waits on 3D_Converters PR457.
