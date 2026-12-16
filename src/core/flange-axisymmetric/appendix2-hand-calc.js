@@ -131,17 +131,7 @@ export function appendix2HandCalc(input, options = {}) {
   const h0 = Math.sqrt(Bcor * g0c);
   const XHraw = g.h / h0;
   const XH = Math.min(2, XHraw);
-  const lg = Math.log(XG); const lh = Math.log(XH);
-  const F = 0.897697 - 0.297012 * lg + 9.5257e-3 * lh + 0.123586 * lg ** 2 + 0.035858 * lh ** 2 - 0.194422 * lg * lh
-    - 0.0181259 * lg ** 3 + 0.012936 * lh ** 3 - 0.0377693 * lg * lh ** 2 + 0.0273791 * lg ** 2 * lh;
-  const V1 = 0.500244 + 0.227914 / XG - 1.87071 * XH - 0.34441 / XG ** 2 + 2.49189 * XH ** 2 + 0.873446 * (XH / XG)
-    + 0.189953 / XG ** 3 - 1.06082 * XH ** 3 - 1.4997 * (XH ** 2 / XG) + 0.719413 * (XH / XG ** 2);
-  const V2 = 0.0144868 - 0.135977 / XG - 0.0461919 / XH + 0.560718 / XG ** 2 + 0.0529829 / XH ** 2 + 0.244313 / (XG * XH)
-    + 0.113929 / XG ** 3 - 0.00928265 / XH ** 3 - 0.0266293 / (XG * XH ** 2) - 0.217008 / (XG ** 2 * XH);
-  const V = XH <= 0.5 ? V1 : V2;
-  const fFit = (0.0927779 - 0.0336633 * XG + 0.964176 * XG ** 2 + 0.0566286 * XH + 0.347074 * XH ** 2 - 4.18699 * XH ** 3)
-    / (1 - 5.96093e-3 * XG + 1.62904 * XH + 3.49329 * XH ** 2 + 1.39052 * XH ** 3);
-  const f = Math.max(fFit, 1);
+  const { F, V1, V2, V, f } = integralHubFactors(XG, XH);
   const e = F / h0;
   const K = A / Bcor;
   const Yf = (1 / (K - 1)) * (0.66845 + 5.7169 * ((K * K * Math.log10(K)) / (K * K - 1)));
@@ -205,6 +195,26 @@ export function appendix2HandCalc(input, options = {}) {
       seating: checks(seating, Sfa, Sa),
     },
   };
+}
+
+/**
+ * Integral hub factors F, V and f from the VIII-2 4.16 curve fits of the
+ * Appendix 2 figures (2-7.2, 2-7.3 and 2-7.6), for XG = g1 / g0 and
+ * XH = h / h0 (the caller caps XH at 2). V uses the first fit for
+ * XH <= 0.5 and the second above it; f is at least 1.
+ */
+export function integralHubFactors(XG, XH) {
+  const lg = Math.log(XG); const lh = Math.log(XH);
+  const F = 0.897697 - 0.297012 * lg + 9.5257e-3 * lh + 0.123586 * lg ** 2 + 0.035858 * lh ** 2 - 0.194422 * lg * lh
+    - 0.0181259 * lg ** 3 + 0.012936 * lh ** 3 - 0.0377693 * lg * lh ** 2 + 0.0273791 * lg ** 2 * lh;
+  const V1 = 0.500244 + 0.227914 / XG - 1.87071 * XH - 0.34441 / XG ** 2 + 2.49189 * XH ** 2 + 0.873446 * (XH / XG)
+    + 0.189953 / XG ** 3 - 1.06082 * XH ** 3 - 1.4997 * (XH ** 2 / XG) + 0.719413 * (XH / XG ** 2);
+  const V2 = 0.0144868 - 0.135977 / XG - 0.0461919 / XH + 0.560718 / XG ** 2 + 0.0529829 / XH ** 2 + 0.244313 / (XG * XH)
+    + 0.113929 / XG ** 3 - 0.00928265 / XH ** 3 - 0.0266293 / (XG * XH ** 2) - 0.217008 / (XG ** 2 * XH);
+  const V = XH <= 0.5 ? V1 : V2;
+  const fFit = (0.0927779 - 0.0336633 * XG + 0.964176 * XG ** 2 + 0.0566286 * XH + 0.347074 * XH ** 2 - 4.18699 * XH ** 3)
+    / (1 - 5.96093e-3 * XG + 1.62904 * XH + 3.49329 * XH ** 2 + 1.39052 * XH ** 3);
+  return { F, V1, V2, V, fFit, f: Math.max(fFit, 1) };
 }
 
 /** App 2 rigidity index J is the predicted ring rotation over KR, in degrees. */

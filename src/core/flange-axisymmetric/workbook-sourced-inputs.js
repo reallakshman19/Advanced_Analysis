@@ -55,7 +55,7 @@ export const WORKBOOK_GASKET_FACTORS = Object.freeze({
  * The placeholder input set with the bolt root area and gasket factors
  * replaced by the workbook's values. Everything else stays a placeholder.
  */
-export function workbookSourcedInputs({ threadSeries = 'UNC', gasketType = 'SPIRAL_WOUND_CARBON_FILLED', base = PLACEHOLDER_INPUTS } = {}) {
+export function workbookSourcedInputs({ threadSeries = 'TEMA', gasketType = 'SPIRAL_WOUND_CARBON_FILLED', base = PLACEHOLDER_INPUTS } = {}) {
   const areas = WORKBOOK_BOLT_ROOT_AREA_MM2[threadSeries];
   if (!areas) throw new Error(`Unknown workbook thread series ${threadSeries}; expected one of ${WORKBOOK_THREAD_SERIES.join(', ')}.`);
   const gasket = WORKBOOK_GASKET_FACTORS[gasketType];

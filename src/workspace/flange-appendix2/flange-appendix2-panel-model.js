@@ -73,7 +73,7 @@ export function defaultFlangeAppendix2Form() {
     Fa: 0,
     Me: 0,
     inputSet: 'PLACEHOLDER',
-    threadSeries: 'UNC',
+    threadSeries: 'TEMA',
     gasketType: 'SPIRAL_WOUND_CARBON_FILLED',
     methodChoices: 'PLAIN',
     feaRigidity: 'AUTO',

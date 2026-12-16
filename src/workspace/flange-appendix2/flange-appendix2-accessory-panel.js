@@ -20,7 +20,7 @@ import {
   defaultFlangeAppendix2Form,
   flangeAppendix2FlangeChoices,
 } from './flange-appendix2-panel-model.js';
-import { WORKBOOK_GASKET_FACTORS, WORKBOOK_THREAD_SERIES } from '../../core/flange-axisymmetric/index.js';
+import { WORKBOOK_GASKET_FACTORS } from '../../core/flange-axisymmetric/index.js';
 
 export const FLANGE_APPENDIX2_PANEL_ID = 'FLANGE_APPENDIX2_HAND_CALC';
 export const FLANGE_APPENDIX2_PANEL_LABEL = 'Flange Appendix 2 hand calculation';
@@ -33,6 +33,10 @@ const SET_LABELS = Object.freeze({
 const METHOD_LABELS = Object.freeze({
   PLAIN: 'Plain method (pi, SI form of b, no multipliers)',
   WORKBOOK: 'Workbook choices (0.785, 3.14, inch b, bolt x2, J x1.013)',
+});
+const THREAD_LABELS = Object.freeze({
+  TEMA: '8UN above 1 in, as B16.5 specifies (workbook TEMA table)',
+  UNC: 'UNC coarse at every size (the workbook formula)',
 });
 const FEA_RIGIDITY_LABELS = Object.freeze({
   AUTO: 'FEA ring twist beside J for thick hubs (g1/t above 1/3), larger governs',
@@ -122,7 +126,7 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {} } = {}
     numberInput('Fa', 'Axial force Fa (N)'),
     numberInput('Me', 'External moment Me (N m)'),
     select('inputSet', 'Input set', INPUT_SETS, SET_LABELS),
-    select('threadSeries', 'Workbook thread series', WORKBOOK_THREAD_SERIES),
+    select('threadSeries', 'Bolt thread series (root area)', ['TEMA', 'UNC'], THREAD_LABELS),
     select('gasketType', 'Workbook gasket type', Object.keys(WORKBOOK_GASKET_FACTORS),
       Object.fromEntries(Object.entries(WORKBOOK_GASKET_FACTORS).map(([key, value]) => [key, value.label]))),
     select('methodChoices', 'Method choices', METHOD_CHOICES, METHOD_LABELS),

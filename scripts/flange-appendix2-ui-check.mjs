@@ -142,6 +142,13 @@ const results = [];
   results.push({ step: 'default mount shows placeholders', status: 'PASS' });
 }
 
+// 1b. B16.5 bolting is 8UN above 1 inch, so the panel's default root areas are the 8UN (TEMA) table.
+{
+  const select = one(panel, (n) => n.dataset.field === 'threadSeries', 'thread series field');
+  assert.equal(select.value, 'TEMA');
+  results.push({ step: 'default bolt thread series is 8UN above 1 inch', status: 'PASS' });
+}
+
 // 2. NPS 18 Class 300 without a bore: the source column gives no pipe wall, so the panel shows the error.
 setField(panel, 'referenceId', 'WN-RF-NPS18-CL300');
 {
@@ -159,7 +166,7 @@ setField(panel, 'inputSet', 'WORKBOOK_SOURCED');
 setField(panel, 'feaRigidity', 'OFF');
 {
   const profile = flangeProfileFromPinnedRows('WN-RF-NPS18-CL300', { bore: BORE });
-  const direct = appendix2HandCalc(handCalcInputFromProfile(profile, workbookSourcedInputs({ threadSeries: 'UNC' }), { P }), HAND_CALC_DEFAULT_OPTIONS);
+  const direct = appendix2HandCalc(handCalcInputFromProfile(profile, workbookSourcedInputs({ threadSeries: 'TEMA' }), { P }), HAND_CALC_DEFAULT_OPTIONS);
   let worst = 0;
   for (const condition of ['operating', 'seating']) {
     for (const id of ['SH', 'SR', 'ST', 'SA', 'boltStress', 'J']) {
@@ -195,7 +202,7 @@ setField(panel, 'feaRigidity', 'OFF');
 setField(panel, 'feaRigidity', 'AUTO');
 {
   const profile = flangeProfileFromPinnedRows('WN-RF-NPS18-CL300', { bore: BORE });
-  const input = handCalcInputFromProfile(profile, workbookSourcedInputs({ threadSeries: 'UNC' }), { P });
+  const input = handCalcInputFromProfile(profile, workbookSourcedInputs({ threadSeries: 'TEMA' }), { P });
   const direct = appendix2HandCalc(input, HAND_CALC_DEFAULT_OPTIONS);
   const fea = feaRingTwistRigidity(profile, input, HAND_CALC_DEFAULT_OPTIONS);
   const shown = {};
@@ -248,6 +255,7 @@ for (const [key, value] of [['Sa', 172], ['Sb', 172], ['Sfa', 138], ['Sfo', 138]
   setField(panel, 'Fa', design.Fa);
   setField(panel, 'Me', design.Me);
   setField(panel, 'methodChoices', 'WORKBOOK');
+  setField(panel, 'threadSeries', 'UNC'); // the workbook formula's root area
   for (const key of ['Sa', 'Sb', 'Sfa', 'Sfo']) setField(panel, `override:${key}`, allowables[key]);
   for (const key of ['Eamb', 'Eop']) setField(panel, `override:${key}`, modulus[key]);
   const profile = flangeProfileFromPinnedRows('WN-RF-NPS18-CL300', { bore: BORE });

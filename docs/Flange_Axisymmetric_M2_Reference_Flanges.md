@@ -300,7 +300,9 @@ Bolt root areas (UNC and the workbook's TEMA table) and the spiral wound gasket 
 m and y can be taken from the workbook as a separate input set
 (`workbookSourcedInputs`, status `FROM_OWNER_WORKBOOK_NOT_VERIFIED_AGAINST_CONTROLLED_EDITION`).
 The placeholder input set is unchanged. The workbook labels its thread series TEMA on the
-calculation sheet but uses the UNC root area in its formula, so both series are offered.
+calculation sheet but uses the UNC root area in its formula, so both series are offered;
+the default is the TEMA (8UN above 1 inch) table, which is what B16.5 bolting uses (see
+"Independent equation check").
 
 `node scripts/flange-appendix2-hand-calc-check.mjs` (PASS, about 20 s) checks that the hand
 calculation's Appendix 2 loads equal the FEA load estimate on both reference flanges,
@@ -334,6 +336,76 @@ The hand calculation is above the FEA for SH and SR, and its ring rotation J x K
 bolt-hole band explains only about 5 percent of it (solid ring against smeared band). ST
 is not comparable directly: App 2 gives a tangential stress magnitude, while the FEA bore
 hoop stress is compressive at the gasket face and small at the ring back.
+
+### Independent equation check (not against the controlled edition)
+
+On 16 Dec 2026 the owner asked for the equations to be checked without his ASME copy. This
+is that check: it compares each equation with Appendix 2 and VIII-2 4.16 as published and
+as Waters (Taylor Forge) theory derives them, and checks every constant that can be
+derived. It is not a check against the owner's controlled edition, so the module keeps its
+status `TRANSCRIBED_FROM_OWNER_WORKBOOK_NOT_VERIFIED_AGAINST_CONTROLLED_EDITION`.
+`node scripts/flange-appendix2-equation-check.mjs` (PASS) runs the numeric parts.
+
+Numeric checks:
+
+- Every constant in Y, T and U (8.55246, 1.36136, 1.0472, 1.9448, 0.66845, 5.71690)
+  comes from Poisson's ratio 0.3, ln 10 and pi/3, to the printed digits. The hand
+  calculation's Y, T, U and Z satisfy the Waters identities Y = (1 - nu^2) U and
+  T = (1 - nu^2)(K^2 - 1) U / ((1 - nu) + (1 + nu) K^2) to 2e-6 for K from 1.2 to 4.
+- 52.14 in J is (180 / pi)(1 - nu^2), so J x KR is the ring rotation in degrees;
+  0.0874 in I is 1 / (4 pi (1 - nu^2)) and 0.3846 in Moe is G / E = 1 / (2 (1 + nu)).
+- The straight-hub values Appendix 2 quotes, F = 0.908920 and V = 0.550103, are the
+  exact thin-shell values [3(1 - nu^2)]^(1/4) / sqrt(2) and 1 / (2F). The curve fits
+  reach them within 1.9% (F) and 0.2% (V) on a long straight hub, and the two V fits meet
+  within 0.8% at XH = 0.5 for g1/g0 from 1 to 5. A mistyped coefficient would break these.
+- The workbook's bolt root areas equal pi/4 (D - 1.299038 / n)^2, the thread root
+  diameter, within 0.23% in both tables. The UNC table's 1-5/8 and 1-7/8 inch values
+  have no coarse-series pitch and are not checked.
+
+Equation by equation (confidence is in the comparison, not in the edition):
+
+| Equation | Result | Confidence |
+|---|---|---|
+| b0 = N/2, b = b0 up to 6 mm, else 2.5 sqrt(b0) mm; G | Matches App 2 Table 2-5.2 (facing 1a). The workbook's 0.5 sqrt(b0) inch form is the same rule in inches. | High |
+| H, Hp, Wm1, Wm2, HD, HT, HG | Match App 2-3 and 2-5 | High |
+| Am = max(Wm1 / Sb, Wm2 / Sa), Ab from the root diameter, seating W = (Am + Ab) Sa / 2 | Match App 2-5. The workbook's x2 on Sb is not in App 2 (default 1). | High |
+| hD = R + g1/2, hT = (R + g1 + hG)/2, hG = (C - G)/2 | Match App 2 Table 2-6 for integral flanges | High |
+| Operating Mo = MD + MT + MG, seating Mo = W hG | Match App 2-6 | High |
+| K, Y, T, U, Z | Match the App 2 Figure 2-7.1 closed forms; derived above | High |
+| h0, e = F/h0, d = U h0 g0^2 / V, L = (te + 1)/T + t^3/d | Match App 2-3 | High |
+| F, V, f curve fits | Match the VIII-2 4.16 fits as published; checked as above. Tapered-hub values cannot be checked against the figures without the edition. This flange has g1/g0 = 4.42: confirm the fits' stated range covers it. | Medium-high |
+| XH capped at 2 | The App 2 figures stop at h/h0 = 2, where the curves are flat | Medium |
+| SH = f Mo / (L g1^2 B), SR = (4/3 te + 1) Mo / (L t^2 B), ST = Y Mo / (t^2 B) - Z SR | Match App 2-7. VIII-1 prints 1.33 for 4/3 (0.25% on the te term). App 2 also allows B1 = B + g0 in SH when B < 20 g1, which would lower SH; not used. | High |
+| SH <= 1.5 Sf, SR and ST <= Sf, (SH + max(SR, ST))/2 <= Sf | Match App 2-8. App 2 also limits SH to 2.5 Sn when the neck is a different material; not modelled. | High |
+| J = 52.14 V Mo / (L E g0^2 KI h0) <= 1, KI = 0.3 | Matches App 2-14. The code divides J by Bsc, as the workbook does; no effect when Bsc = 1, as here. | High (Bsc: medium) |
+| Bs, Bs max = 2a + 6t/(m + 0.5), Bsc = max(sqrt(Bs / (2a + t)), 1) | Match VIII-2 4.16 and TEMA; not part of VIII-1 App 2 | Medium-high |
+| Moe = 4 Me [I / (0.3846 Ip + I)] [hD / (C - 2 hD)] + Fa hD, with I and Ip | Match VIII-2 4.16 external loads (not part of VIII-1 App 2). Kab and Kcd are the rectangle torsion constants (Kcd is half of a 2C x D rectangle). | Medium-high |
+| Fa + 4 Me / G added to Wm1 for Am only | A workbook choice, not App 2. It is the H part of an equivalent pressure and leaves out the gasket part. | Medium-low: confirm the intended method |
+| Gasket m, y for spiral wound | Match Table 2-5.1 (carbon filler 2.5 / 69 MPa; stainless, Monel and nickel 3.0 / 69 MPa). That table is non-mandatory. | High |
+| Ring thickness t includes the 2 mm raised face (Class 150 and 300) | Not settled by the published text checked here. Leaving it out would raise SR and ST by about 7% on NPS 18 Class 300. | Confirm convention |
+
+Only the controlled edition can settle: allowable stresses and moduli (Section II
+Part D), figure readings for tapered hubs, the stated range of the curve fits, any change
+in the owner's edition, the raised face convention, and how external loads should enter.
+
+One input was corrected. ASME B16.5 specifies stud bolts in the coarse series up to
+1 inch and the 8-thread series from 1-1/8 inch up. The workbook's sheet labels its
+thread series TEMA (the 8UN table) but its formula uses the UNC root area. The panel and
+`workbookSourcedInputs` now default to the 8UN table; UNC stays selectable, and the
+workbook regression case keeps the workbook's own value. NPS 18 Class 300, workbook
+inputs and choices (24 bolts of 1-1/4 inch):
+
+| Quantity | UNC (before) | 8UN (after) | Change |
+|---|---|---|---|
+| Root area per bolt | 0.890 in2 | 0.929 in2 | +4.4% |
+| Bolt area Ab | 13,781 mm2 | 14,384 mm2 | +4.4% |
+| Seating bolt load W | 1,452,763 N | 1,494,398 N | +2.9% |
+| Seating SH / SR / ST / SA | 75.0 / 83.9 / 41.6 / 79.5 MPa | 77.2 / 86.3 / 42.8 / 81.8 MPa | +2.9% |
+| Seating bolt stress | 72.9 MPa | 69.9 MPa | -4.2% |
+| Operating bolt stress | 54.1 MPa | 51.8 MPa | -4.2% |
+| Seating J | 0.259 | 0.267 | +2.9% |
+
+Operating stresses and J do not change. All checks still pass.
 
 ### In the LAFEA workbench
 
@@ -469,9 +541,11 @@ end force add rotation that the hand calculation's moment does not carry the sam
 1. Replace every placeholder above: the ASME values from the controlled copy and the
    design basis, the hub fillet radius from the drawing or purchase specification, and
    the torque, nut factor and scatter from the bolting procedure.
-2. Confirm the Appendix 2 load equations against the controlled edition.
-3. Confirm the hand calculation's equations and curve-fit coefficients against the
-   controlled edition, and say which workbook choices (table above) to keep.
+2. Confirm the Appendix 2 load equations against the controlled edition. An independent
+   check without it is done (see "Independent equation check"); no equation error found.
+3. Confirm against the controlled edition what that check could not settle: figure
+   readings and the curve fits' range, the raised face in t, how external loads enter
+   Am, Bsc in J, and which workbook choices (table above) to keep.
 4. Supply the bore (pipe schedule) for the flanges you want analysed: the source has no
    usable bore for 72 of the 128 standard flanges, and for the rest it is the long neck
    ID, not necessarily your pipe.
