@@ -11,7 +11,11 @@
  * correction is applied to the linearization.
  *
  * Sections (Appendix 2 counterpart in brackets):
- *   HUB_LARGE_END  z = tf, bore -> hub outer at the ring, hub-side elements,
+ *   HUB_LARGE_END  sharp corner: z = tf, bore -> X/2 (thickness g1);
+ *                  with a hub fillet: z = fillet top, bore -> hub taper,
+ *                  the lowest level where the hub has a free outer
+ *                  surface (a line at z = tf would end inside the fillet
+ *                  and miss the material beyond X/2). Hub-side elements,
  *                  sigma_z  [SH at the hub large end]
  *   HUB_SMALL_END  z = Y, bore -> hub outer at the weld end, hub-side
  *                  elements, sigma_z  [SH at the small end, via f]
@@ -19,8 +23,8 @@
  *                  [SR, the ring radial stress at the hub junction]
  *   BORE_HOOP      r = B/2, face -> ring back, sigma_theta at the bore
  *                  [ST, the tangential stress at the flange inside diameter]
- * The hub-to-ring corner is a sharp re-entrant corner in this model (no
- * fillet), so peak point stresses there do not converge; linearized values do.
+ * Without a hub fillet the hub-to-ring corner is a sharp re-entrant corner,
+ * so peak point stresses there do not converge; linearized values do.
  *
  * Rotation (radians, positive when the flange OD moves towards the gasket):
  *   ringRotation  from the axial displacement of the ring back face at the
@@ -40,6 +44,15 @@ const GAUSS5 = [
 ];
 const COMPONENT = { sigmaR: 0, sigmaZ: 1, sigmaTheta: 2, tauRZ: 3 };
 const LOCAL = { bottom: ['eta', -1], top: ['eta', 1], left: ['xi', -1], right: ['xi', 1] };
+
+/** The hub large end section: level, radial extent and the cells whose bottom edges lie on it. */
+export function hubLargeEndSection(mesh) {
+  const { idx, radii: R, levels, hubFillet } = mesh;
+  if (!hubFillet) return { level: levels.zTf, start: R.bore, end: R.hubAtRing, row: idx.jTf, columns: idx.iHub };
+  const z = hubFillet.topLevel;
+  const end = R.hubAtRing + ((R.hubAtWeld - R.hubAtRing) * (z - levels.zTf)) / (levels.zY - levels.zTf);
+  return { level: z, start: R.bore, end, row: idx.jFilletTop, columns: idx.iHubColumns };
+}
 
 export function extractFlangeResults(mesh, model, loadCaseResult) {
   const displacement = new Map(loadCaseResult.nodalDisplacements.map((row) => [row.nodeId, [row.ur, row.uz]]));
@@ -85,10 +98,9 @@ export function extractFlangeResults(mesh, model, loadCaseResult) {
   };
 
   const hubLargeEdges = []; const hubSmallEdges = [];
-  for (let i = 0; i < idx.iHub; i += 1) {
-    hubLargeEdges.push(cellEdge(mesh, i, idx.jTf, 'bottom'));
-    hubSmallEdges.push(cellEdge(mesh, i, idx.jY - 1, 'top'));
-  }
+  const largeEnd = hubLargeEndSection(mesh);
+  for (let i = 0; i < largeEnd.columns; i += 1) hubLargeEdges.push(cellEdge(mesh, i, largeEnd.row, 'bottom'));
+  for (let i = 0; i < idx.iHubColumns; i += 1) hubSmallEdges.push(cellEdge(mesh, i, idx.jY - 1, 'top'));
   const ringAtHubEdges = []; const boreEdges = [];
   // Where the hub at the ring is at or outside the raised face edge (small
   // high-class flanges), the section at r = X/2 starts at the raised face top.
@@ -98,7 +110,7 @@ export function extractFlangeResults(mesh, model, loadCaseResult) {
     if (j >= jRingStart) ringAtHubEdges.push(cellEdge(mesh, idx.iHub, j, 'left'));
     boreEdges.push(cellEdge(mesh, 0, j, 'left'));
   }
-  const hubLarge = linearize(sectionPoints(hubLargeEdges, true), 'sigmaZ', R.bore, R.hubAtRing);
+  const hubLarge = { ...linearize(sectionPoints(hubLargeEdges, true), 'sigmaZ', largeEnd.start, largeEnd.end), level: largeEnd.level };
   const hubSmall = linearize(sectionPoints(hubSmallEdges, true), 'sigmaZ', R.bore, R.hubAtWeld);
   const ringAtHub = { ...linearize(sectionPoints(ringAtHubEdges, false), 'sigmaR', zRingStart, levels.zTf), sectionStartZ: zRingStart };
   const borePoints = sectionPoints(boreEdges, false);

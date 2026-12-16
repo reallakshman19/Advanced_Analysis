@@ -2,7 +2,12 @@
 /**
  * Milestone 2 evidence: two B16.5 weld neck reference flanges on the
  * axisymmetric local-continuum route, bolt-up and operating, with mesh
- * convergence and a bolt-hole treatment sensitivity.
+ * convergence, bolt-hole treatment and hub fillet sensitivities, and the
+ * low and high torque preload assembly cases.
+ *
+ * Model choices (owner's decision, 16 Dec 2026): smeared bolt-hole band and
+ * a hub-to-ring fillet. The fillet radius, the torque, the nut factor and the
+ * scatter are placeholders.
  *
  * Gated (exit 1 on failure):
  *   - pinned PipeComponentData values feed the profile unchanged;
@@ -14,13 +19,17 @@
  *   - between the two finest meshes every reported stress changes by < 2% of
  *     the largest reported stress of its load case, and every rotation by
  *     < 2% of itself;
- *   - the solid ring (holes ignored) is stiffer than the smeared hole band.
+ *   - the solid ring (holes ignored) is stiffer than the smeared hole band;
+ *   - the hub fillet makes the ring stiffer than the sharp corner;
+ *   - the torque cases are the bolt-up case scaled by their bolt loads
+ *     (linear model, 1e-9).
  *
  * Every number is linear-elastic FEA driven by PLACEHOLDER Appendix 2 inputs;
  * none is a code result. Pass --json <path> to write the full result table.
  */
 import { writeFileSync } from 'node:fs';
 import {
+  LOAD_CASE_IDS,
   PLACEHOLDER_INPUTS,
   analyseReferenceFlange,
   annularTractionForces,
@@ -152,11 +161,57 @@ for (const referenceId of pinnedReferenceIds()) {
   console.table(sens);
   check(`${referenceId} solid ring is stiffer than the smeared hole band`, sens.every((row) => row['ring rotation solid (deg)'] < row['ring rotation smeared (deg)']));
   flangeReport.holeSensitivity = sens;
+
+  // Hub fillet sensitivity at the second finest mesh.
+  const sharp = analyseReferenceFlange(referenceId, { wallDivisions: smeared.mesh.wallDivisions, hubFilletRadius: 0 });
+  const filletRows = ['BOLT_UP', 'OPERATING'].map((lc) => ({
+    case: lc,
+    'ring rotation fillet (deg)': Number(smeared.results[lc].ringRotationDeg.toPrecision(4)),
+    'ring rotation sharp (deg)': Number(sharp.results[lc].ringRotationDeg.toPrecision(4)),
+    'SH large end fillet': Number(smeared.results[lc].hubLargeEnd.outerSurface.toPrecision(4)),
+    'SH large end sharp': Number(sharp.results[lc].hubLargeEnd.outerSurface.toPrecision(4)),
+    'SR back fillet': Number(smeared.results[lc].ringRadialAtHub.backSurface.toPrecision(4)),
+    'SR back sharp': Number(sharp.results[lc].ringRadialAtHub.backSurface.toPrecision(4)),
+  }));
+  console.log(`\n${referenceId} hub fillet (placeholder radius ${smeared.mesh.hubFillet.radius.toFixed(2)} mm, SH read at z = ${smeared.results.BOLT_UP.hubLargeEnd.level.toFixed(2)} mm with the fillet and at tf without, wall ${smeared.mesh.wallDivisions})`);
+  console.table(filletRows);
+  check(`${referenceId} hub fillet makes the ring stiffer than the sharp corner`, filletRows.every((row) => row['ring rotation fillet (deg)'] < row['ring rotation sharp (deg)']));
+  flangeReport.hubFillet = { radius: smeared.mesh.hubFillet.radius, footRadius: smeared.mesh.hubFillet.footRadius, topLevel: smeared.mesh.hubFillet.topLevel, sensitivity: filletRows };
+
+  // Torque preload assembly cases at the finest mesh.
+  const tq = loads.torquePreload;
+  const torqueRows = [];
+  let worstLinearity = 0;
+  for (const lc of [LOAD_CASE_IDS.BOLT_UP_TORQUE_LOW, LOAD_CASE_IDS.BOLT_UP, LOAD_CASE_IDS.BOLT_UP_TORQUE_HIGH]) {
+    const r = finest.results[lc];
+    const W = built.appliedResultants[lc].boltLoad;
+    if (lc !== LOAD_CASE_IDS.BOLT_UP) {
+      const scaled = (value) => value * (W / loads.boltLoadSeating);
+      const base = finest.results.BOLT_UP;
+      for (const [path] of QUANTITIES) {
+        const scale = path.includes('Rotation') ? Math.abs(get(base, path)) : Math.abs(base.hubLargeEnd.outerSurface);
+        worstLinearity = Math.max(worstLinearity, Math.abs(get(r, path) - scaled(get(base, path))) / (scale * (W / loads.boltLoadSeating)));
+      }
+    }
+    torqueRows.push({
+      case: lc, 'bolt load (kN)': Number((W / 1000).toPrecision(5)),
+      'SH large end outer': Number(r.hubLargeEnd.outerSurface.toPrecision(4)),
+      'SR back': Number(r.ringRadialAtHub.backSurface.toPrecision(4)),
+      'ST bore membrane': Number(r.boreHoop.membrane.toPrecision(4)),
+      'ring rotation (deg)': Number(r.ringRotationDeg.toPrecision(4)),
+      'face rotation (deg)': Number(r.faceRotationDeg.toPrecision(4)),
+    });
+  }
+  const where = loads.boltLoadSeating < tq.totalLow ? 'below the low torque case' : loads.boltLoadSeating > tq.totalHigh ? 'above the high torque case' : 'inside the torque range';
+  console.log(`\n${referenceId} torque preload (placeholder ${tq.torqueNm} N m per bolt, K = ${tq.nutFactor}, d = ${tq.nominalDiameter.toFixed(3)} mm, +/-${100 * tq.scatter}%; target ${(tq.perBoltTarget / 1000).toFixed(1)} kN per bolt${tq.boltStressOnRootArea ? `, ${tq.boltStressOnRootArea.target.toFixed(0)} MPa on the placeholder root area` : ''}). Appendix 2 bolt-up load is ${where}.`);
+  console.table(torqueRows);
+  check(`${referenceId} torque cases are the bolt-up case scaled by bolt load`, worstLinearity < 1e-9, `worst ${worstLinearity.toExponential(2)}`);
+  flangeReport.torquePreload = { estimate: tq, appendix2BoltUpIs: where, cases: torqueRows };
   report.flanges[referenceId] = flangeReport;
 }
 
 if (jsonPath) writeFileSync(jsonPath, `${JSON.stringify(report, null, 2)}\n`);
-console.log('\nAll values above use PLACEHOLDER Appendix 2 inputs (gasket m and y, bolt allowables, root areas, design pressure, E). They are not code values.');
+console.log('\nAll values above use PLACEHOLDER inputs (gasket m and y, bolt allowables, root areas, design pressure, E, hub fillet radius, bolt torque, nut factor and scatter). They are not code values.');
 if (failures) {
   console.error(`${failures} check(s) failed.`);
   process.exit(1);

@@ -3,18 +3,33 @@
  * profile on the axisymmetric local-continuum route.
  *
  * Mesh: a logical (i, j) cell grid. Radial cell edges are the union of the
- * geometric breakpoints (bore, hub at ring, raised face, bolt-hole band,
- * flange OD) and, where they are not too close to one of those, the gasket
- * sealing element edges. Axial cell edges break at the raised face top, the
- * ring back face, the hub weld end and the pipe end. Cells exist where the
- * profile has material:
+ * geometric breakpoints (bore, hub at ring, fillet foot, raised face,
+ * bolt-hole band, flange OD) and, where they are not too close to one of
+ * those, the gasket sealing element edges. Axial cell edges break at the
+ * raised face top, the ring back face, the fillet top, the hub weld end and
+ * the pipe end. Cells exist where the profile has material:
  *   0 .. RF height      bore .. raised face
  *   RF height .. tf     bore .. flange OD             (ring)
- *   tf .. Y .. end      bore .. hub outer surface      (hub, then pipe)
+ *   tf .. Y .. end      bore .. hub outer surface      (fillet, hub, then pipe)
  * Above the ring back face the hub cells keep their radial index and are
  * mapped linearly between the bore and the tapered outer surface, so the hub
- * bottom nodes coincide with the ring top nodes. Every element is straight
- * sided with mid-side nodes at edge mid-points.
+ * bottom nodes coincide with the ring top nodes. Without a fillet every
+ * element is straight sided with mid-side nodes at edge mid-points.
+ *
+ * Hub fillet (hubFilletRadius > 0): a circular arc tangent to the ring back
+ * face and to the straight hub taper. Its foot on the ring back face is at
+ * radius X/2 + rho (1 + dx) / dz and its top on the hub at z = tf + rho (1 + dx),
+ * where (dx, dz) is the unit vector along the taper from the ring to the weld
+ * end. The arc is split at the radius half way between X/2 and the foot:
+ * below the split it tops the ring columns, which are stretched up to it (so
+ * mesh lines meet the arc across it, not along it, where it is nearly flat at
+ * the foot); above the split it bounds the hub columns, which are mapped onto
+ * the zone between the ring and the fillet top by transfinite interpolation.
+ * Every node on the arc lies on it, so those edges are quadratic. Cells in
+ * the fillet zone (X/2 to the foot, tf to the fillet top) are sized
+ * min(h, rho / wallDivisions), so the fillet is refined with the mesh even
+ * when it is small next to the hub thickness.
+ * hubFilletRadius = 0 gives the sharp corner of the earlier model.
  *
  * Bolt holes: the ring is a solid of revolution. With
  * holeTreatment = 'SMEARED_MODULUS_BAND' (default) the ring band between the
@@ -38,16 +53,56 @@ import { AXISYMMETRIC_MODEL_SCHEMA } from '../local-continuum/axisymmetric-solve
 import { radii } from './flange-profile.js';
 
 export const HOLE_TREATMENTS = Object.freeze(['SMEARED_MODULUS_BAND', 'SOLID_RING']);
-export const LOAD_CASE_IDS = Object.freeze({ BOLT_UP: 'BOLT_UP', OPERATING: 'OPERATING' });
+export const LOAD_CASE_IDS = Object.freeze({
+  BOLT_UP: 'BOLT_UP',
+  OPERATING: 'OPERATING',
+  BOLT_UP_TORQUE_LOW: 'BOLT_UP_TORQUE_LOW',
+  BOLT_UP_TORQUE_HIGH: 'BOLT_UP_TORQUE_HIGH',
+});
+
+/**
+ * Geometry of the hub-to-ring fillet, or null for a sharp corner. Throws when
+ * the fillet does not fit between the hub and the bolt holes or within the hub
+ * length.
+ */
+export function hubFilletGeometry(profile, radius) {
+  if (!(radius > 0)) return null;
+  const R = radii(profile);
+  const zTf = profile.ringBackLevel; const zY = profile.hubEndLevel;
+  const length = Math.hypot(R.hubAtWeld - R.hubAtRing, zY - zTf);
+  const dx = (R.hubAtWeld - R.hubAtRing) / length; const dz = (zY - zTf) / length;
+  const centre = { r: R.hubAtRing + (radius * (1 + dx)) / dz, z: zTf + radius };
+  const footRadius = centre.r;
+  const topLevel = zTf + radius * (1 + dx);
+  if (!(footRadius < R.holeInner)) {
+    throw new Error(`${profile.referenceId}: a ${radius} mm hub fillet reaches r = ${footRadius.toFixed(2)} mm, past the bolt-hole edge at ${R.holeInner.toFixed(2)} mm.`);
+  }
+  if (!(topLevel < zY)) {
+    throw new Error(`${profile.referenceId}: a ${radius} mm hub fillet reaches z = ${topLevel.toFixed(2)} mm, past the hub end at ${zY} mm.`);
+  }
+  // Arc points by the angle at the centre, from the foot (0) to the top on the hub.
+  const arcPoint = (phi) => ({ r: centre.r - radius * Math.sin(phi), z: centre.z - radius * Math.cos(phi) });
+  const topAngle = Math.atan2(dz, -dx);
+  const splitRadius = (R.hubAtRing + footRadius) / 2;
+  const splitAngle = Math.asin((footRadius - splitRadius) / radius);
+  const split = arcPoint(splitAngle);
+  return {
+    radius, centre, footRadius, topLevel, topRadius: arcPoint(topAngle).r,
+    splitRadius, splitLevel: split.z, splitAngle, topAngle, arcPoint,
+    arcLevelAt: (r) => centre.z - Math.sqrt(Math.max(0, radius * radius - (centre.r - r) ** 2)),
+  };
+}
 
 const Q8_EDGES = Object.freeze({ bottom: [0, 4, 1], right: [1, 5, 2], top: [2, 6, 3], left: [3, 7, 0] });
 
 /**
  * @param {object} profile  from flangeProfileFromPinnedRows
- * @param {object} options  { wallDivisions: elements across the hub at the ring (>= 2), holeTreatment }
+ * @param {object} options  { wallDivisions: elements across the hub at the ring (>= 2), holeTreatment,
+ *                          hubFilletRadius: mm, 0 for a sharp hub-to-ring corner }
  */
-export function buildFlangeMesh(profile, { wallDivisions = 4, holeTreatment = 'SMEARED_MODULUS_BAND' } = {}) {
+export function buildFlangeMesh(profile, { wallDivisions = 4, holeTreatment = 'SMEARED_MODULUS_BAND', hubFilletRadius = 0 } = {}) {
   if (!HOLE_TREATMENTS.includes(holeTreatment)) throw new Error(`Unknown hole treatment ${holeTreatment}.`);
+  const fillet = hubFilletGeometry(profile, hubFilletRadius);
   const R = radii(profile);
   const h = (R.hubAtRing - R.bore) / wallDivisions;
   const zRf = profile.raisedFaceHeight;
@@ -57,7 +112,10 @@ export function buildFlangeMesh(profile, { wallDivisions = 4, holeTreatment = 'S
   const pipeLength = 4 * Math.sqrt(((R.hubAtWeld + R.bore) / 2) * pipeWall);
   const zEnd = zY + pipeLength;
 
+  // Radius where the hub columns end at the ring: the fillet split, or the hub itself.
+  const rHubBase = fillet ? fillet.splitRadius : R.hubAtRing;
   const geometric = [R.bore, R.hubAtRing, R.raisedFace, R.holeInner, R.holeOuter, R.outer];
+  if (fillet) geometric.push(fillet.splitRadius, fillet.footRadius);
   const breaks = [...geometric];
   for (const extra of [R.gasketInner, R.gasketOuter]) {
     if (breaks.every((value) => Math.abs(value - extra) > 0.25 * h)) breaks.push(extra);
@@ -65,25 +123,54 @@ export function buildFlangeMesh(profile, { wallDivisions = 4, holeTreatment = 'S
   breaks.sort((a, b) => a - b);
   // The hub at the ring can coincide with the raised face edge; keep one break.
   for (let k = breaks.length - 1; k > 0; k -= 1) if (breaks[k] - breaks[k - 1] < 1e-9) breaks.splice(k, 1);
-  const rCells = subdivide(breaks, h);
-  const zCells = subdivide([0, zRf, zTf, zY, zEnd], h);
+  const hFillet = fillet ? Math.min(h, fillet.radius / wallDivisions) : h;
+  const inFilletZone = (a, b, lo, hi) => fillet && a >= lo - 1e-9 && b <= hi + 1e-9;
+  const rCells = subdivide(breaks, h, (a, b) => (inFilletZone(a, b, R.hubAtRing, fillet?.footRadius) ? hFillet : h));
+  const zCells = subdivide(fillet ? [0, zRf, zTf, fillet.topLevel, zY, zEnd] : [0, zRf, zTf, zY, zEnd], h,
+    (a, b) => (inFilletZone(a, b, zTf, fillet?.topLevel) ? hFillet : h));
   const iOf = (value) => rCells.findIndex((r) => Math.abs(r - value) < 1e-9);
   const jOf = (value) => zCells.findIndex((z) => Math.abs(z - value) < 1e-9);
   const idx = {
-    iHub: iOf(R.hubAtRing), iRf: iOf(R.raisedFace), iHoleIn: iOf(R.holeInner), iHoleOut: iOf(R.holeOuter), iOd: iOf(R.outer),
-    jRf: jOf(zRf), jTf: jOf(zTf), jY: jOf(zY), jEnd: zCells.length - 1,
+    iHub: iOf(R.hubAtRing), iHubColumns: iOf(rHubBase), iFilletFoot: fillet ? iOf(fillet.footRadius) : iOf(R.hubAtRing), iRf: iOf(R.raisedFace), iHoleIn: iOf(R.holeInner), iHoleOut: iOf(R.holeOuter), iOd: iOf(R.outer),
+    jRf: jOf(zRf), jTf: jOf(zTf), jFilletTop: fillet ? jOf(fillet.topLevel) : jOf(zTf), jY: jOf(zY), jEnd: zCells.length - 1,
   };
 
   const rFine = refine(rCells);
   const zFine = refine(zCells);
-  const outerAt = (z) => (z <= zY ? R.hubAtRing + ((R.hubAtWeld - R.hubAtRing) * (z - zTf)) / (zY - zTf) : R.hubAtWeld);
+  const taperAt = (z) => R.hubAtRing + ((R.hubAtWeld - R.hubAtRing) * (z - zTf)) / (zY - zTf);
+  const outerAt = (z) => (z <= zY ? taperAt(z) : R.hubAtWeld);
+  // Top of the ring columns: tf, rising on a straight line from X/2 to the
+  // fillet split point, then on the arc down to the foot.
+  const ringTop = (r) => {
+    if (!fillet || r <= R.hubAtRing + 1e-12 || r >= fillet.footRadius - 1e-12) return zTf;
+    if (r <= fillet.splitRadius) return zTf + ((r - R.hubAtRing) * (fillet.splitLevel - zTf)) / (fillet.splitRadius - R.hubAtRing);
+    return fillet.arcLevelAt(r);
+  };
   const coordinate = (I, J) => {
     const z = zFine[J];
     const r0 = rFine[I];
-    if (z <= zTf + 1e-12) return { r: r0, z };
-    return { r: R.bore + ((r0 - R.bore) * (outerAt(z) - R.bore)) / (R.hubAtRing - R.bore), z };
+    if (z <= zTf + 1e-12) {
+      if (!fillet || z <= zRf + 1e-12) return { r: r0, z };
+      return { r: r0, z: zRf + ((z - zRf) * (ringTop(r0) - zRf)) / (zTf - zRf) };
+    }
+    if (fillet && z <= fillet.topLevel + 1e-12) {
+      // Coons patch: bottom = ring top, right = arc from the split to the top,
+      // top = the level z = fillet top, left = the bore.
+      const s = (r0 - R.bore) / (rHubBase - R.bore);
+      const t = (z - zTf) / (fillet.topLevel - zTf);
+      const bottom = { r: r0, z: ringTop(r0) };
+      const top = { r: R.bore + s * (fillet.topRadius - R.bore), z: fillet.topLevel };
+      const left = { r: R.bore, z };
+      const right = fillet.arcPoint(fillet.splitAngle + t * (fillet.topAngle - fillet.splitAngle));
+      const c00 = { r: R.bore, z: zTf }; const c10 = { r: fillet.splitRadius, z: fillet.splitLevel };
+      const c01 = { r: R.bore, z: fillet.topLevel }; const c11 = { r: fillet.topRadius, z: fillet.topLevel };
+      const blend = (key) => (1 - t) * bottom[key] + t * top[key] + (1 - s) * left[key] + s * right[key]
+        - ((1 - s) * (1 - t) * c00[key] + s * (1 - t) * c10[key] + (1 - s) * t * c01[key] + s * t * c11[key]);
+      return { r: blend('r'), z: blend('z') };
+    }
+    return { r: R.bore + ((r0 - R.bore) * (outerAt(z) - R.bore)) / (rHubBase - R.bore), z };
   };
-  const columns = (j) => (j < idx.jRf ? idx.iRf : j < idx.jTf ? idx.iOd : idx.iHub);
+  const columns = (j) => (j < idx.jRf ? idx.iRf : j < idx.jTf ? idx.iOd : idx.iHubColumns);
 
   const nodeId = (I, J) => `N${I}_${J}`;
   const used = new Set();
@@ -111,7 +198,7 @@ export function buildFlangeMesh(profile, { wallDivisions = 4, holeTreatment = 'S
   }
   const nodeMap = new Map(nodes.map((n) => [n.nodeId, n]));
   return {
-    profile, holeTreatment, wallDivisions, elementSize: h,
+    profile, holeTreatment, wallDivisions, elementSize: h, hubFillet: fillet,
     holeBandModulusFactor: holeTreatment === 'SMEARED_MODULUS_BAND' ? reduction : 1,
     radii: R, levels: { zRf, zTf, zY, zEnd, pipeLength },
     rCells, zCells, idx, nodes, nodeMap, elements, cells,
@@ -131,9 +218,9 @@ export function boundaryEdges(mesh, which) {
   const { idx } = mesh;
   const out = [];
   if (which === 'FACE') for (let i = 0; i < idx.iRf; i += 1) out.push(cellEdge(mesh, i, 0, 'bottom'));
-  if (which === 'RING_BACK') for (let i = idx.iHub; i < idx.iOd; i += 1) out.push(cellEdge(mesh, i, idx.jTf - 1, 'top'));
+  if (which === 'RING_BACK') for (let i = idx.iFilletFoot; i < idx.iOd; i += 1) out.push(cellEdge(mesh, i, idx.jTf - 1, 'top'));
   if (which === 'BORE') for (let j = 0; j < idx.jEnd; j += 1) out.push(cellEdge(mesh, 0, j, 'left'));
-  if (which === 'PIPE_END') for (let i = 0; i < idx.iHub; i += 1) out.push(cellEdge(mesh, i, idx.jEnd - 1, 'top'));
+  if (which === 'PIPE_END') for (let i = 0; i < idx.iHubColumns; i += 1) out.push(cellEdge(mesh, i, idx.jEnd - 1, 'top'));
   return out;
 }
 
@@ -180,16 +267,18 @@ function annulusArea(r1, r2) { return Math.PI * (r2 * r2 - r1 * r1); }
 
 /**
  * Builds the axisymmetric solver model with the bolt-up and operating load
- * cases. `loads` comes from appendix2LoadEstimate.
+ * cases. `loads` comes from appendix2LoadEstimate. When `loads.torquePreload`
+ * is present (from torquePreloadEstimate), two more assembly cases load the
+ * flange like bolt-up with the low and high torque preload.
+ *
+ * Every load is a list of traction windows, { boundary, from, to, tr, tz },
+ * kept on the result as loadWindows so another solver can apply the same
+ * tractions itself.
  */
 export function buildFlangeModel(mesh, loads, material) {
   const R = mesh.radii;
   const { zEnd } = mesh.levels;
   const P = loads.pressure;
-  const face = boundaryEdges(mesh, 'FACE');
-  const back = boundaryEdges(mesh, 'RING_BACK');
-  const bore = boundaryEdges(mesh, 'BORE');
-  const pipeEnd = boundaryEdges(mesh, 'PIPE_END');
   const gasketArea = annulusArea(R.gasketInner, R.gasketOuter);
   const boltArea = annulusArea(R.holeInner, R.holeOuter);
 
@@ -200,32 +289,44 @@ export function buildFlangeModel(mesh, loads, material) {
   const gasketOp = boltOp - faceInsideGasket - endCap;
   if (!(gasketOp > 0)) throw new Error(`${mesh.profile.referenceId}: operating bolt load does not keep the gasket in compression.`);
 
-  const contributions = (parts) => {
+  const bolt = (W) => ({ boundary: 'RING_BACK', from: R.holeInner, to: R.holeOuter, tr: 0, tz: -W / boltArea });
+  const gasket = (Rg) => ({ boundary: 'FACE', from: R.gasketInner, to: R.gasketOuter, tr: 0, tz: Rg / gasketArea });
+  const loadWindows = {
+    [LOAD_CASE_IDS.BOLT_UP]: [bolt(boltUp), gasket(boltUp)],
+    [LOAD_CASE_IDS.OPERATING]: [
+      bolt(boltOp),
+      gasket(gasketOp),
+      { boundary: 'BORE', from: 0, to: zEnd, tr: P, tz: 0 },
+      { boundary: 'FACE', from: R.bore, to: R.gasketInner, tr: 0, tz: P },
+      { boundary: 'PIPE_END', from: R.bore, to: R.hubAtWeld, tr: 0, tz: endCap / annulusArea(R.bore, R.hubAtWeld) },
+    ],
+  };
+  const appliedResultants = {
+    [LOAD_CASE_IDS.BOLT_UP]: { boltLoad: boltUp, gasketReaction: boltUp },
+    [LOAD_CASE_IDS.OPERATING]: {
+      boltLoad: boltOp, gasketReaction: gasketOp, faceInsideGasket, endCap,
+      boreRadialTotal: P * 2 * Math.PI * R.bore * zEnd,
+    },
+  };
+  if (loads.torquePreload) {
+    for (const [id, W] of [[LOAD_CASE_IDS.BOLT_UP_TORQUE_LOW, loads.torquePreload.totalLow], [LOAD_CASE_IDS.BOLT_UP_TORQUE_HIGH, loads.torquePreload.totalHigh]]) {
+      if (!(W > 0)) throw new Error(`${mesh.profile.referenceId}: torque preload ${id} is not positive.`);
+      loadWindows[id] = [bolt(W), gasket(W)];
+      appliedResultants[id] = { boltLoad: W, gasketReaction: W };
+    }
+  }
+
+  const edgesOf = Object.fromEntries(['FACE', 'RING_BACK', 'BORE', 'PIPE_END'].map((which) => [which, boundaryEdges(mesh, which)]));
+  const loadCases = Object.entries(loadWindows).map(([loadCaseId, windows]) => {
     const total = new Map();
-    for (const part of parts) {
-      for (const [id, [fr, fz]] of part) {
+    for (const window of windows) {
+      for (const [id, [fr, fz]] of annularTractionForces(edgesOf[window.boundary], window)) {
         const prior = total.get(id) ?? [0, 0];
         total.set(id, [prior[0] + fr, prior[1] + fz]);
       }
     }
-    return [...total].map(([nodeId, [fr, fz]], k) => ({ loadId: `F${k}`, nodeId, fr, fz }));
-  };
-  const bolt = (W) => annularTractionForces(back, { from: R.holeInner, to: R.holeOuter, tz: -W / boltArea });
-  const gasket = (Rg) => annularTractionForces(face, { from: R.gasketInner, to: R.gasketOuter, tz: Rg / gasketArea });
-
-  const loadCases = [
-    { loadCaseId: LOAD_CASE_IDS.BOLT_UP, nodalRingForces: contributions([bolt(boltUp), gasket(boltUp)]) },
-    {
-      loadCaseId: LOAD_CASE_IDS.OPERATING,
-      nodalRingForces: contributions([
-        bolt(boltOp),
-        gasket(gasketOp),
-        annularTractionForces(bore, { from: 0, to: zEnd, tr: P }),
-        annularTractionForces(face, { from: R.bore, to: R.gasketInner, tz: P }),
-        annularTractionForces(pipeEnd, { from: R.bore, to: R.hubAtWeld, tz: endCap / annulusArea(R.bore, R.hubAtWeld) }),
-      ]),
-    },
-  ];
+    return { loadCaseId, nodalRingForces: [...total].map(([nodeId, [fr, fz]], k) => ({ loadId: `F${k}`, nodeId, fr, fz })) };
+  });
   const support = mesh.nodeAt(R.bore, zEnd);
   const materials = [
     { materialId: 'STEEL', elasticModulus: material.elasticModulus, poissonRatio: material.poissonRatio },
@@ -233,23 +334,19 @@ export function buildFlangeModel(mesh, loads, material) {
   if (mesh.elements.some((e) => e.materialId === 'STEEL_HOLE_BAND')) {
     materials.push({ materialId: 'STEEL_HOLE_BAND', elasticModulus: material.elasticModulus * mesh.holeBandModulusFactor, poissonRatio: material.poissonRatio });
   }
+  const filletTag = mesh.hubFillet ? `/fillet${mesh.hubFillet.radius}` : '';
   return {
     model: {
       schema: AXISYMMETRIC_MODEL_SCHEMA,
-      modelIdentity: `${mesh.profile.referenceId}/${mesh.holeTreatment}/wall${mesh.wallDivisions}`,
+      modelIdentity: `${mesh.profile.referenceId}/${mesh.holeTreatment}${filletTag}/wall${mesh.wallDivisions}`,
       materials,
       nodes: mesh.nodes.map(({ nodeId, r, z }) => ({ nodeId, r, z })),
       elements: mesh.elements.map(({ elementId, elementType, nodeIds, materialId }) => ({ elementId, elementType, nodeIds, materialId })),
       constraints: [{ nodeId: support.nodeId, dof: 'UZ', value: 0 }],
       loadCases,
     },
-    appliedResultants: {
-      [LOAD_CASE_IDS.BOLT_UP]: { boltLoad: boltUp, gasketReaction: boltUp },
-      [LOAD_CASE_IDS.OPERATING]: {
-        boltLoad: boltOp, gasketReaction: gasketOp, faceInsideGasket, endCap,
-        boreRadialTotal: P * 2 * Math.PI * R.bore * zEnd,
-      },
-    },
+    appliedResultants,
+    loadWindows,
     tractions: {
       boltBand: { from: R.holeInner, to: R.holeOuter, tzBoltUp: -boltUp / boltArea, tzOperating: -boltOp / boltArea },
       gasket: { from: R.gasketInner, to: R.gasketOuter, tzBoltUp: boltUp / gasketArea, tzOperating: gasketOp / gasketArea },
@@ -260,11 +357,11 @@ export function buildFlangeModel(mesh, loads, material) {
   };
 }
 
-function subdivide(breaks, h) {
+function subdivide(breaks, h, sizeOf = () => h) {
   const out = [breaks[0]];
   for (let k = 1; k < breaks.length; k += 1) {
     const a = breaks[k - 1]; const b = breaks[k];
-    const n = Math.max(1, Math.round((b - a) / h));
+    const n = Math.max(1, Math.round((b - a) / sizeOf(a, b)));
     for (let m = 1; m <= n; m += 1) out.push(m === n ? b : a + ((b - a) * m) / n);
   }
   return out;

@@ -4,8 +4,10 @@
  * linear-elastic FEA with placeholder Appendix 2 inputs, not a code check.
  */
 import { calculateAxisymmetricContinuum } from '../local-continuum/axisymmetric-solver.js';
-import { PLACEHOLDER_INPUTS, appendix2LoadEstimate, flangeProfileFromPinnedRows } from './flange-profile.js';
-import { LOAD_CASE_IDS, buildFlangeMesh, buildFlangeModel } from './flange-model.js';
+import {
+  PLACEHOLDER_INPUTS, appendix2LoadEstimate, flangeProfileFromPinnedRows, hubFilletRadiusFor, torquePreloadEstimate,
+} from './flange-profile.js';
+import { buildFlangeMesh, buildFlangeModel } from './flange-model.js';
 import { extractFlangeResults } from './flange-results.js';
 
 export * from './flange-profile.js';
@@ -23,15 +25,19 @@ export function analyseReferenceFlange(referenceId, options = {}) {
 /**
  * Same as analyseReferenceFlange for any pinned flange. Optional bore and
  * boreBasis go to the profile adapter; optional loads
- * ({ pressure, boltLoadSeating, boltLoadOperating }) replace the Appendix 2
- * placeholder estimate, which exists only for the two reference flanges.
+ * ({ pressure, boltLoadSeating, boltLoadOperating, torquePreload? }) replace
+ * the Appendix 2 placeholder estimate and the torque preload cases, which
+ * exist only for the two reference flanges. hubFilletRadius (mm) defaults to
+ * the placeholder rule; pass 0 for a sharp corner.
  */
 export function analyseFlange(referenceId, {
   wallDivisions = 4, holeTreatment = 'SMEARED_MODULUS_BAND', inputs = PLACEHOLDER_INPUTS, bore, boreBasis, loads: loadsInput,
+  hubFilletRadius,
 } = {}) {
   const profile = flangeProfileFromPinnedRows(referenceId, bore === undefined ? {} : { bore, boreBasis });
-  const loads = loadsInput ?? appendix2LoadEstimate(profile, inputs);
-  const mesh = buildFlangeMesh(profile, { wallDivisions, holeTreatment });
+  const loads = loadsInput ?? { ...appendix2LoadEstimate(profile, inputs), torquePreload: torquePreloadEstimate(profile, inputs) };
+  const filletRadius = hubFilletRadius ?? hubFilletRadiusFor(profile, inputs);
+  const mesh = buildFlangeMesh(profile, { wallDivisions, holeTreatment, hubFilletRadius: filletRadius });
   const built = buildFlangeModel(mesh, loads, inputs.material);
   const result = calculateAxisymmetricContinuum(built.model);
   if (result.qualification.state !== 'ACCEPTED') {
@@ -41,6 +47,6 @@ export function analyseFlange(referenceId, {
   return {
     referenceId, profile, loads, mesh, built, result,
     counts: { nodes: mesh.nodes.length, elements: mesh.elements.length },
-    results: { [LOAD_CASE_IDS.BOLT_UP]: byCase.BOLT_UP, [LOAD_CASE_IDS.OPERATING]: byCase.OPERATING },
+    results: byCase,
   };
 }

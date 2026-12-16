@@ -16,6 +16,9 @@
  * W = 2 P pi (gasket OD / 2)^2 in both bolt-up and operating, which keeps the
  * operating gasket in compression for every size.
  *
+ * Every model has the smeared bolt-hole band and a hub fillet at the
+ * placeholder radius (hubFilletRadiusFor); --no-fillet runs sharp corners.
+ *
  * Gated (exit 1 on failure), for every pipe-bore case and every source-bore
  * case that builds:
  *   - the pinned pipe OD matches the flange hub diameter at the weld (A)
@@ -41,6 +44,7 @@ import {
   BORE_SOURCES,
   PLACEHOLDER_INPUTS,
   buildFlangeMesh,
+  hubFilletRadiusFor,
   buildFlangeModel,
   extractFlangeResults,
   flangeProfileFromPinnedRows,
@@ -61,6 +65,7 @@ const LEVELS = process.argv.includes('--levels')
 const CONVERGENCE_TOLERANCE = 0.05;
 const CONVERGENCE_GATE_MIN_WALL = 8;
 const convergenceGated = Math.max(...LEVELS) >= CONVERGENCE_GATE_MIN_WALL;
+const withFillet = !process.argv.includes('--no-fillet');
 const LAME_TOLERANCE = 0.01;
 const TEST_PRESSURE = 1;
 // The flange hub diameter at the weld and the pipe OD come from different
@@ -98,7 +103,7 @@ function lameError(mesh, lcOp) {
   const disp = new Map(lcOp.nodalDisplacements.map((row) => [row.nodeId, [row.ur, row.uz]]));
   const D = axisymmetricConstitutiveMatrix({ materialId: 'STEEL', ...material });
   const sums = [0, 0, 0];
-  for (let i = 0; i < mesh.idx.iHub; i += 1) {
+  for (let i = 0; i < mesh.idx.iHubColumns; i += 1) {
     const cell = mesh.cells.get(`${i},${mesh.idx.jEnd - 1}`);
     const nodes = cell.nodeIds.map((id) => mesh.nodeMap.get(id));
     const ue = cell.nodeIds.flatMap((id) => disp.get(id));
@@ -122,7 +127,7 @@ function runCase(id, bore, profile) {
   const W = loads.boltLoadSeating;
   const levels = [];
   for (const wallDivisions of LEVELS) {
-    const mesh = buildFlangeMesh(profile, { wallDivisions });
+    const mesh = buildFlangeMesh(profile, { wallDivisions, hubFilletRadius: withFillet ? hubFilletRadiusFor(profile) : 0 });
     const built = buildFlangeModel(mesh, loads, material);
     const result = calculateAxisymmetricContinuum(built.model);
     if (result.qualification.state !== 'ACCEPTED') {
@@ -208,7 +213,7 @@ for (const row of rows) {
   c.worstRotationChange = Math.max(c.worstRotationChange, row.worstRotationChange);
   c.ringRotationDeg = [Math.min(c.ringRotationDeg[0], row.boltUp.ringRotationDeg), Math.max(c.ringRotationDeg[1], row.boltUp.ringRotationDeg)];
 }
-console.log(`Sweep of ${pinnedStandardIds().length} pinned flanges, ${rows.length} cases solved at wall ${LEVELS.join('/')} in ${seconds.toFixed(0)} s (test loads: P = ${TEST_PRESSURE} MPa, W = 2 P pi (gasket OD/2)^2).`);
+console.log(`Sweep of ${pinnedStandardIds().length} pinned flanges, ${rows.length} cases solved at wall ${LEVELS.join('/')} in ${seconds.toFixed(0)} s (test loads: P = ${TEST_PRESSURE} MPa, W = 2 P pi (gasket OD/2)^2; ${withFillet ? 'hub fillet at the placeholder radius' : 'sharp hub corner'}; bolt-hole band).`);
 console.table(Object.fromEntries(Object.entries(byClass).sort((a, b) => Number(a[0]) - Number(b[0])).map(([cls, c]) => [`Class ${cls}`, {
   flanges: c.flanges.size, cases: c.cases,
   'worst Lame error': `${(100 * c.worstLame).toFixed(3)}%`,

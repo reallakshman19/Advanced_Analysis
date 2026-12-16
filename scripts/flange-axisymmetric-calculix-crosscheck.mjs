@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Optional independent-solver cross-check of the NPS 4 Class 150 reference
- * flange model against CalculiX CAX8, bolt-up and operating.
+ * flange model against CalculiX CAX8, every load case (bolt-up, operating
+ * and, for the reference flange, the low and high torque preload cases).
  *
  * --flange <pinned id> [--schedule STD|160] runs another pinned flange
  * instead, with the pinned pipe schedule's ID as a test bore and the sweep's
@@ -9,7 +10,8 @@
  * example --flange WN-RF-NPS4-CL900 to cover a Class 400+ raised face and a
  * hub wider than the raised face.
  *
- * The same mesh, materials (including the smeared bolt-hole band) and
+ * The same mesh (with the hub fillet, whose nodes lie on the arc),
+ * materials (including the smeared bolt-hole band) and
  * support are written to a CalculiX deck. Every load is written as a
  * distributed face pressure (*DLOAD), so CalculiX integrates the loads
  * itself rather than reusing our nodal forces. For that, this flange's mesh
@@ -30,7 +32,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
-  BORE_SOURCES, analyseFlange, boundaryEdges, cellEdge, extractFlangeResults, flangeProfileFromPinnedRows, pinnedPipeRows,
+  BORE_SOURCES, analyseFlange, boundaryEdges, cellEdge, extractFlangeResults, flangeProfileFromPinnedRows, hubLargeEndSection, pinnedPipeRows,
 } from '../src/core/flange-axisymmetric/index.js';
 
 const CCX = process.env.CCX || 'ccx';
@@ -64,35 +66,22 @@ function runOptions() {
 const run = analyseFlange(REFERENCE, runOptions());
 const { mesh, built } = run;
 const R = mesh.radii;
-const t = built.tractions;
 
-/** Face pressures (CalculiX sign: positive presses into the face) for a load case. */
+/** Face pressures (CalculiX sign: positive presses into the face) for a load case, from the model's own traction windows. */
 function facePressures(loadCaseId) {
-  const windows = loadCaseId === 'BOLT_UP'
-    ? [
-      ['RING_BACK', t.boltBand.from, t.boltBand.to, [0, t.boltBand.tzBoltUp]],
-      ['FACE', t.gasket.from, t.gasket.to, [0, t.gasket.tzBoltUp]],
-    ]
-    : [
-      ['RING_BACK', t.boltBand.from, t.boltBand.to, [0, t.boltBand.tzOperating]],
-      ['FACE', t.gasket.from, t.gasket.to, [0, t.gasket.tzOperating]],
-      ['FACE', R.bore, R.gasketInner, [0, t.pressure]],
-      ['BORE', 0, mesh.levels.zEnd, [t.pressure, 0]],
-      ['PIPE_END', R.bore, R.hubAtWeld, [0, t.pipeEndTz]],
-    ];
   const out = new Map();
-  for (const [which, from, to, traction] of windows) {
-    for (const edge of boundaryEdges(mesh, which)) {
+  for (const { boundary, from, to, tr, tz } of built.loadWindows[loadCaseId]) {
+    for (const edge of boundaryEdges(mesh, boundary)) {
       const [a, , c] = edge.nodes;
       const alongR = Math.abs(a.z - c.z) < 1e-12;
       const lo = Math.min(alongR ? a.r : a.z, alongR ? c.r : c.z);
       const hi = Math.max(alongR ? a.r : a.z, alongR ? c.r : c.z);
       const inside = lo >= from - 1e-9 && hi <= to + 1e-9;
       const outside = hi <= from + 1e-9 || lo >= to - 1e-9;
-      if (!inside && !outside) throw new Error(`${which} edge ${lo}..${hi} is cut by the load window ${from}..${to}; DLOAD needs mesh lines at window edges.`);
+      if (!inside && !outside) throw new Error(`${boundary} edge ${lo}..${hi} is cut by the load window ${from}..${to}; DLOAD needs mesh lines at window edges.`);
       if (!inside) continue;
       const [nr, nz] = OUTWARD[edge.side];
-      const pressure = -(traction[0] * nr + traction[1] * nz);
+      const pressure = -(tr * nr + tz * nz);
       const key = `${edge.element.elementId}:${edge.side}`;
       out.set(key, (out.get(key) ?? 0) + pressure);
     }
@@ -152,9 +141,10 @@ function sections() {
   // As in extractFlangeResults: where the hub at the ring is at or outside the
   // raised face edge, the ring section starts at the raised face top.
   const jRing = idx.iHub < idx.iRf ? 0 : idx.jRf;
+  const largeEnd = hubLargeEndSection(mesh);
   return [
-    { label: 'SH large end (sigma_z)', component: 'sigmaZ', alongR: true, start: R.bore, end: R.hubAtRing, edges: range(idx.iHub, (i) => cellEdge(mesh, i, idx.jTf, 'bottom')) },
-    { label: 'SH small end (sigma_z)', component: 'sigmaZ', alongR: true, start: R.bore, end: R.hubAtWeld, edges: range(idx.iHub, (i) => cellEdge(mesh, i, idx.jY - 1, 'top')) },
+    { label: 'SH large end (sigma_z)', component: 'sigmaZ', alongR: true, start: largeEnd.start, end: largeEnd.end, edges: range(largeEnd.columns, (i) => cellEdge(mesh, i, largeEnd.row, 'bottom')) },
+    { label: 'SH small end (sigma_z)', component: 'sigmaZ', alongR: true, start: R.bore, end: R.hubAtWeld, edges: range(idx.iHubColumns, (i) => cellEdge(mesh, i, idx.jY - 1, 'top')) },
     { label: 'SR at hub OD (sigma_r)', component: 'sigmaR', alongR: false, start: jRing === 0 ? 0 : mesh.levels.zRf, end: mesh.levels.zTf, edges: range(idx.jTf - jRing, (j) => cellEdge(mesh, idx.iHub, jRing + j, 'left')) },
     { label: 'ST at bore (sigma_theta)', component: 'sigmaTheta', alongR: false, start: 0, end: mesh.levels.zTf, edges: range(idx.jTf, (j) => cellEdge(mesh, 0, j, 'left')) },
   ];

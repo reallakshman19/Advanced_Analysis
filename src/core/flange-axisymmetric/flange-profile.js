@@ -107,7 +107,6 @@ export function flangeProfileFromPinnedRows(referenceId, { bore: boreInput, bore
   }
   const holeDia = number(raw[holeKey], `${referenceId} raw hole size for calc`);
   const filletKey = Object.keys(raw).find((key) => /hub rad/.test(key));
-  const filletRaw = Number(raw[filletKey]);
   const rfHeight = number(f.rfHeightMm, 'rfHeightMm');
   const tf = number(f.flangeThicknessMm, 'flangeThicknessMm');
   const Y = number(f.wnLengthMm, 'wnLengthMm');
@@ -137,7 +136,10 @@ export function flangeProfileFromPinnedRows(referenceId, { bore: boreInput, bore
     boltCount: number(f.boltCount, 'boltCount'),
     boltSize: f.boltSizeUnc,
     boltHoleDia: holeDia,
-    hubFilletRadius: Number.isFinite(filletRaw) ? filletRaw : null,
+    // The source's hub radius column is not a usable hub-to-ring fillet radius
+    // (Class 150 small values, Class 300/600 N/A, Class 400 values near the
+    // pipe size, Class 900+ zero); kept as read, not used. See hubFilletRadiusFor.
+    sourceHubRadColumn: filletKey === undefined ? null : raw[filletKey],
     gasket: {
       type: 'SPIRAL_WOUND',
       sealingElementId: number(g.landingIdMm, 'gasket landingIdMm'),
@@ -153,7 +155,7 @@ export function flangeProfileFromPinnedRows(referenceId, { bore: boreInput, bore
       boreSource !== BORE_SOURCES.SOURCE_LONG_NECK_ID
         ? `Pipe outside diameter = hub diameter at weld (A); pipe bore = the bore supplied with the input (${boreSource}).`
         : 'Pipe outside diameter = hub diameter at weld (A); pipe bore = the raw CSV long neck ID column (B16.5 leaves the weld neck bore to the purchaser).',
-      'Hub taper is straight from X at the ring back face to A at the weld end; the hub-to-ring fillet is not modelled.',
+      'Hub taper is straight from X at the ring back face to A at the weld end; the hub-to-ring fillet radius comes from the inputs (hubFilletRadiusFor), not the source.',
       'Only the spiral wound sealing element (landing ID to OD) carries gasket load; inner and outer rings carry none.',
     ],
   };
@@ -246,6 +248,18 @@ export const PLACEHOLDER_INPUTS = Object.freeze({
     '0+5/8': 130.3,
     '1+1/8': 469.7,
   }),
+  hubFillet: Object.freeze({
+    status: PLACEHOLDER_STATUS,
+    note: 'Hub-to-ring fillet radius as a fraction of the ring thickness (tf less the raised face where tf includes it), until the owner gives the radius per flange from the drawing or the purchase specification.',
+    radiusOverRingThickness: 0.25,
+  }),
+  boltTorque: Object.freeze({
+    status: PLACEHOLDER_STATUS,
+    note: 'Applied torque per bolt (N m) by bolt size, nut factor K for the lubricant used, and the preload scatter either side of target; to be taken from the owner\'s bolting procedure.',
+    torqueNm: Object.freeze({ '0+5/8': 130, '1+1/8': 750 }),
+    nutFactor: 0.2,
+    scatter: 0.3,
+  }),
   designPressure: Object.freeze({
     status: PLACEHOLDER_STATUS,
     note: 'Internal design pressure; to be set from the design basis or the B16.5 rating.',
@@ -253,6 +267,49 @@ export const PLACEHOLDER_INPUTS = Object.freeze({
     'WN-RF-NPS12-CL300': 5.11,
   }),
 });
+
+/** Hub-to-ring fillet radius (mm) from the placeholder rule, or the owner's value per flange. */
+export function hubFilletRadiusFor(profile, inputs = PLACEHOLDER_INPUTS) {
+  const perFlange = inputs.hubFillet.radiusMm?.[profile.referenceId];
+  if (Number.isFinite(perFlange)) return perFlange;
+  const ringThickness = profile.ringBackLevel - profile.raisedFaceHeight;
+  return number(inputs.hubFillet.radiusOverRingThickness, 'hubFillet.radiusOverRingThickness') * ringThickness;
+}
+
+/** Nominal bolt diameter (mm) from the source's inch notation, e.g. '1+1/8' or '0+5/8'. */
+export function boltNominalDiameterMm(boltSize) {
+  const match = String(boltSize).match(/^(\d+)(?:\+(\d+)\/(\d+))?$/);
+  if (!match) throw new Error(`Cannot read bolt size ${boltSize}.`);
+  const inches = Number(match[1]) + (match[2] ? Number(match[2]) / Number(match[3]) : 0);
+  return inches * 25.4;
+}
+
+/**
+ * Bolt preload from applied torque, F = T / (K d) per bolt, with a low and a
+ * high case at (1 -/+ scatter) of target. Every input is a placeholder.
+ */
+export function torquePreloadEstimate(profile, inputs = PLACEHOLDER_INPUTS) {
+  const { torqueNm, nutFactor, scatter } = inputs.boltTorque;
+  const torque = torqueNm[profile.boltSize];
+  if (![torque, nutFactor, scatter].every(Number.isFinite)) {
+    throw new Error(`${profile.referenceId}: missing placeholder torque input for bolt size ${profile.boltSize}.`);
+  }
+  if (!(scatter >= 0 && scatter < 1)) throw new Error(`${profile.referenceId}: preload scatter must be between 0 and 1.`);
+  const nominalDiameter = boltNominalDiameterMm(profile.boltSize);
+  const perBolt = (torque * 1000) / (nutFactor * nominalDiameter);
+  const rootArea = inputs.boltRootArea[profile.boltSize];
+  return {
+    inputsStatus: PLACEHOLDER_STATUS,
+    torqueNm: torque, nutFactor, scatter, nominalDiameter,
+    perBoltTarget: perBolt,
+    totalTarget: profile.boltCount * perBolt,
+    totalLow: profile.boltCount * perBolt * (1 - scatter),
+    totalHigh: profile.boltCount * perBolt * (1 + scatter),
+    boltStressOnRootArea: Number.isFinite(rootArea)
+      ? { target: perBolt / rootArea, low: (perBolt * (1 - scatter)) / rootArea, high: (perBolt * (1 + scatter)) / rootArea }
+      : null,
+  };
+}
 
 export const APPENDIX_2_EQUATION_STATUS = 'IMPLEMENTED_AS_READ_NOT_VERIFIED_AGAINST_CONTROLLED_EDITION';
 
