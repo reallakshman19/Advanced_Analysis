@@ -1,6 +1,7 @@
 /**
  * fea-core public entry point: linear static core (phase 1), nonlinear
- * kernels and driver (phase 2), staged path driver for app adapters (phase 3).
+ * kernels and driver (phase 2), staged path driver for app adapters (phase 3),
+ * coupled seat compliance kernel (phase 3b).
  *
  * Everything a caller needs is exported here. Modules under linear-solve/
  * are the copied sparse/dense primitives and are exported for checks only.
@@ -24,6 +25,7 @@ export {
 } from './elements/frame3d.js';
 export { FRICTION_ALGORITHM, FRICTION_STATES, frictionReturn, penaltyCoulomb1D } from './kernels/friction-return.js';
 export { annularSeat } from './kernels/annular-seat.js';
+export { condensedSeatCompliance, progressiveSeatProfile, progressiveSeatDisplacement } from './kernels/seat-compliance.js';
 export { ringModeStiffness, ringContactResponse } from './kernels/ring-modes.js';
 export { corotationalBeam2D } from './kernels/corotational-beam.js';
 export { luSolve } from './nonlinear/lu.js';

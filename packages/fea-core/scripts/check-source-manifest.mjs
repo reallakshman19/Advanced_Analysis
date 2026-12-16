@@ -22,7 +22,7 @@ const NEW_FILES = new Set([
   'src/errors.js', 'src/model.js', 'src/index.js', 'parity/lfea/capture-lfea-parity.mjs',
   'src/nonlinear/lu.js', 'src/nonlinear/checkpoint-codec.js', 'src/nonlinear/operators.js',
   'parity/pu-a1/full-model/cases.js', 'parity/pu-a1/full-model/cases.json',
-  'parity/pu-a1/full-model/capture-r10-full-model.mjs',
+  'parity/pu-a1/full-model/capture-r10-full-model.mjs', 'parity/pu-a1/full-model/capture-r10-seat.mjs',
 ]);
 function walk(dir, out = []) {
   for (const name of readdirSync(dir)) {

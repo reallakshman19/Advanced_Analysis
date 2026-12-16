@@ -408,9 +408,17 @@
           "path": "converters/engineering-calculations/supports/pu-a1-r10.html",
           "gitBlob": "3c9e8fd837f77e7955cc5f2bc47f6e92e0943ce6",
           "lines": "1345 (linear), 1347 (normalizedLoads), 1348 (preload), 1353 (validate)"
+        },
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "beb1680b44bea500a52c25afdb248950a31b101b",
+          "pullRequest": 460,
+          "path": "converters/engineering-calculations/supports/pu-a1-r10.html",
+          "gitBlob": "639d46461193c3e5ef082e3e472d85bca2c43e72",
+          "lines": "1495-1511 (inputs read by seatAxialCompliance)"
         }
       ],
-      "note": "PU-A1 input checks with R10's messages, preload targets, and conversion of a PU-A1 case from N, mm and MPa to SI."
+      "note": "PU-A1 input checks with R10's messages, preload targets, and conversion of a PU-A1 case from N, mm and MPa to SI. Seat option, inclinations, rod and seat stiffnesses and the strip geometry R10's seat reads, converted to SI."
     },
     {
       "file": "adapters/pu-a1/ubolt-model.js",
@@ -423,9 +431,17 @@
           "path": "converters/engineering-calculations/supports/pu-a1-r10.html",
           "gitBlob": "3c9e8fd837f77e7955cc5f2bc47f6e92e0943ce6",
           "lines": "1334 (mesh), 1349-1352 (mass), 1745 (ringFeedback), 1753 (model), 1807 (tangentPlan), 1843-1860 (commit and external work)"
+        },
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "beb1680b44bea500a52c25afdb248950a31b101b",
+          "pullRequest": 460,
+          "path": "converters/engineering-calculations/supports/pu-a1-r10.html",
+          "gitBlob": "639d46461193c3e5ef082e3e472d85bca2c43e72",
+          "lines": "1816-1823 (seat cache, layout, pack, unpack with seatFlex), 1845-1847 (seat residual and energy), 1856-1858 (seatFeedback), 1867-1876 (tangentPlan with seatFlex)"
         }
       ],
-      "note": "R10's RG-01 U-bolt model in SI on fea-core kernels: corotational rod beams, penalty Coulomb contacts, carrier ring modes, bracket translation and rotation, seats and guides as active sets, draw unknowns and the flexible member chain. Thresholds that R10 states in mm are rescaled to metres. PU-A1's design screens are not here; they come in through a hook."
+      "note": "R10's RG-01 U-bolt model in SI on fea-core kernels: corotational rod beams, penalty Coulomb contacts, carrier ring modes, bracket translation and rotation, seats and guides as active sets, draw unknowns and the flexible member chain. Thresholds that R10 states in mm are rescaled to metres. PU-A1's design screens are not here; they come in through a hook. From PR460 head beb1680: the coupled seat's axial unknown per closed seat (seatFlex) with R10's residual, energy, feedback and tangent grouping."
     },
     {
       "file": "adapters/pu-a1/run.js",
@@ -438,9 +454,17 @@
           "path": "converters/engineering-calculations/supports/pu-a1-r10.html",
           "gitBlob": "3c9e8fd837f77e7955cc5f2bc47f6e92e0943ce6",
           "lines": "1354 (event reasons), 1863-1885 (run: stages, step records, summary)"
+        },
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "beb1680b44bea500a52c25afdb248950a31b101b",
+          "pullRequest": 460,
+          "path": "converters/engineering-calculations/supports/pu-a1-r10.html",
+          "gitBlob": "639d46461193c3e5ef082e3e472d85bca2c43e72",
+          "lines": "1924 (seat warning, first in the list)"
         }
       ],
-      "note": "Runs a PU-A1 case on fea-core's staged path driver and reports steps and summary with R10's field names and PU-A1 units. Without the screens hook the run says the design screens were not assessed."
+      "note": "Runs a PU-A1 case on fea-core's staged path driver and reports steps and summary with R10's field names and PU-A1 units. Without the screens hook the run says the design screens were not assessed. Seat feedback per step and R10's seat warning from PR460 head beb1680."
     },
     {
       "file": "parity/pu-a1/full-model/pu-a1-r10-screens.js",
@@ -520,6 +544,100 @@
         }
       ],
       "note": "Written by capture-r10-full-model.mjs from R10 itself for the 14 cases in cases.json (1033 accepted steps). history-verification.cjs is the PR460 script whose way of running R10 the capture follows."
+    },
+    {
+      "file": "src/kernels/seat-compliance.js",
+      "treatment": "ADAPTED",
+      "sources": [
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "beb1680b44bea500a52c25afdb248950a31b101b",
+          "pullRequest": 460,
+          "path": "converters/engineering-calculations/supports/pu-a1-r10.html",
+          "gitBlob": "639d46461193c3e5ef082e3e472d85bca2c43e72",
+          "lines": "1443-1461 (transverseSeat, through annularSeat), 1462-1485 (progressiveSeatProfile), 1486-1494 (progressiveSeatDisplacement), 1495-1511 (condensation in seatAxialCompliance)"
+        }
+      ],
+      "note": "Arithmetic of R10's seat condensation, progressive seat profile and displacement solve unchanged; inputs as SI quantities, missing or invalid inputs refused with named errors. The displacement solve stops at 1e-12 mm as R10 does (1e-15 m floor)."
+    },
+    {
+      "file": "adapters/pu-a1/seat.js",
+      "treatment": "ADAPTED",
+      "sources": [
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "beb1680b44bea500a52c25afdb248950a31b101b",
+          "pullRequest": 460,
+          "path": "converters/engineering-calculations/supports/pu-a1-r10.html",
+          "gitBlob": "639d46461193c3e5ef082e3e472d85bca2c43e72",
+          "lines": "1495-1511 (seatAxialCompliance)"
+        }
+      ],
+      "note": "PU-A1's choice of seat law: same options, order of checks and refusal words as R10, lever and annulus from the strip and hardware geometry, in SI. The arithmetic is in src/kernels/seat-compliance.js."
+    },
+    {
+      "file": "parity/pu-a1/full-model/seat-cases.json",
+      "treatment": "COPIED_TEST_ONLY",
+      "sources": [
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "beb1680b44bea500a52c25afdb248950a31b101b",
+          "pullRequest": 460,
+          "path": "converters/engineering-calculations/common-fea/seat-axial-verification.cjs",
+          "gitBlob": "904b98ebb021c3b13788fdff73b022846cc0aa97"
+        },
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "beb1680b44bea500a52c25afdb248950a31b101b",
+          "pullRequest": 460,
+          "path": "converters/engineering-calculations/common-fea/progressive-seat-verification.cjs",
+          "gitBlob": "6a74d53f0b312802c83bffb057624581cf0895cb"
+        },
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "beb1680b44bea500a52c25afdb248950a31b101b",
+          "pullRequest": 460,
+          "path": "converters/engineering-calculations/common-fea/progressive-displacement-verification.cjs",
+          "gitBlob": "bde664527d67210570f7638beb72daae53cc33a5"
+        }
+      ],
+      "note": "Test inputs, not part of fea-core. Each case is a configuration that one of these PR460 verification scripts runs, written as field replacements on history-fixture.json; the 'compare' field is fea-core's."
+    },
+    {
+      "file": "parity/pu-a1/full-model/r10-seat-oracle.json",
+      "treatment": "GENERATED",
+      "sources": [
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "beb1680b44bea500a52c25afdb248950a31b101b",
+          "pullRequest": 460,
+          "path": "converters/engineering-calculations/supports/pu-a1-r10.html",
+          "gitBlob": "639d46461193c3e5ef082e3e472d85bca2c43e72",
+          "lines": "1320-1948 (rg-worker-source, run as PR460's common-fea scripts run it)"
+        },
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "beb1680b44bea500a52c25afdb248950a31b101b",
+          "pullRequest": 460,
+          "path": "converters/engineering-calculations/common-fea/seat-axial-verification.cjs",
+          "gitBlob": "904b98ebb021c3b13788fdff73b022846cc0aa97"
+        },
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "beb1680b44bea500a52c25afdb248950a31b101b",
+          "pullRequest": 460,
+          "path": "converters/engineering-calculations/common-fea/progressive-seat-verification.cjs",
+          "gitBlob": "6a74d53f0b312802c83bffb057624581cf0895cb"
+        },
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "beb1680b44bea500a52c25afdb248950a31b101b",
+          "pullRequest": 460,
+          "path": "converters/engineering-calculations/common-fea/progressive-displacement-verification.cjs",
+          "gitBlob": "bde664527d67210570f7638beb72daae53cc33a5"
+        }
+      ],
+      "note": "Written by capture-r10-seat.mjs from R10 itself: seat condensation and profile rows for PR460's verification substructures, and the 16 cases in seat-cases.json (1340 accepted steps in the step-by-step cases)."
     }
   ]
 }

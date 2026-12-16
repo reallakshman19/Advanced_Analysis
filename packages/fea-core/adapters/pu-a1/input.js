@@ -117,7 +117,11 @@ export function toSI(c) {
       washerOD: len(g.washer_od_mm),
       washerID: len(g.washer_id_mm),
       washerH: len(g.washer_h_mm),
-      section: sd ? { name: sd[0], massPerLength: sd[1], I: sd[2] * 1e-12, Z: sd[3] * 1e-9, shearArea: sd[4] * 1e-6 } : null,
+      nutFace: len(g.nut_face_mm),
+      holeExtra: len(g.hole_extra),
+      rootAllow: len(g.root_allow),
+      edge: len(g.edge),
+      section: sd ? { name: sd[0], massPerLength: sd[1], I: sd[2] * 1e-12, Z: sd[3] * 1e-9, shearArea: sd[4] * 1e-6, b: len(sd[5]), tw: len(sd[6]), tf: len(sd[9]), r1: len(sd[11]) } : null,
       carrierModel: g.carrierModel,
       carrierWall: len(g.carrierWall),
       carrierWidth: len(g.carrierWidth),
@@ -127,6 +131,11 @@ export function toSI(c) {
     },
     materials: {
       E: pa(m.E), Sm: pa(m.Sm), memberE: pa(m.memberE), memberSm: pa(m.memberSm), carrierE: pa(m.carrierE), density: m.density, memberDensity: m.memberDensity,
+      // Coupled seat option (R10 seatAxialCompliance): N*mm/rad -> N*m/rad, N/mm^3 -> N/m^3; tilts stay in degrees for R10's own range check.
+      seatCoupling: m.seatCoupling,
+      seatTiltDeg: [m.seatTiltLeft_deg, m.seatTiltRight_deg],
+      transverseK: m.transverseK == null ? m.transverseK : m.transverseK * 1e-3,
+      transverseSeatK: m.transverseSeatK == null ? m.transverseSeatK : m.transverseSeatK * 1e9,
     },
     contact: {
       kn: ct.kn * 1e6, kt: ct.kt * 1e6, lowerKn: ct.lowerKn * 1e3, lowerKt: ct.lowerKt * 1e3, muUpper: ct.muUpper, muLower: ct.muLower, guideClearance: len(ct.guideClearance_mm),
