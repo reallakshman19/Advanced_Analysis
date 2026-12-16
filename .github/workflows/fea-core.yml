@@ -1,0 +1,47 @@
+name: fea-core
+
+on:
+  pull_request:
+    paths:
+      - 'packages/fea-core/**'
+      - 'src/core/linear-fea-solver/**'
+      - 'src/core/shared-linear-solve/**'
+      - 'src/core/linear-fea-frame-element/**'
+      - 'scripts/lfea-b3.3-solver-fixtures.mjs'
+      - '.github/workflows/fea-core.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fea-core:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/fea-core
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Import boundary (fea-core and the rest of the repo stay separate)
+        run: node scripts/check-import-boundary.mjs
+
+      - name: Source manifest (recorded provenance and unchanged copies)
+        run: node scripts/check-source-manifest.mjs
+
+      - name: LFEA parity fixture matches a fresh LFEA run
+        run: node parity/lfea/capture-lfea-parity.mjs --check
+
+      - name: fea-core tests (closed forms, LFEA parity, PU-A1 parity)
+        run: node --test test/*.test.js
+
+      - name: LFEA's own solver checks still pass
+        working-directory: .
+        run: |
+          node scripts/lfea-b3.3-solver-check.mjs
+          node scripts/lfea-b3.5-sparse-solver-equivalence-check.mjs

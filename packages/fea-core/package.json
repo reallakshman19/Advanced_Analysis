@@ -1,0 +1,21 @@
+{
+  "name": "fea-core",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Shared linear FEA core for advanced_analysis tools, kept apart from LFEA, LAFEA and the 3D modeller. Phase 1: linear static solve with per-node DOF sets, SI units.",
+  "type": "module",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "check:boundary": "node scripts/check-import-boundary.mjs",
+    "check:manifest": "node scripts/check-source-manifest.mjs",
+    "check:lfea-parity-fixture": "node parity/lfea/capture-lfea-parity.mjs --check",
+    "check": "npm run check:boundary && npm run check:manifest && npm run check:lfea-parity-fixture && npm test"
+  }
+}
