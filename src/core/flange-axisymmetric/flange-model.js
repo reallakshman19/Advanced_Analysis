@@ -279,25 +279,32 @@ export function buildFlangeModel(mesh, loads, material) {
   const R = mesh.radii;
   const { zEnd } = mesh.levels;
   const P = loads.pressure;
-  const gasketArea = annulusArea(R.gasketInner, R.gasketOuter);
+  // The gasket reaction acts over the sealing element unless loads.gasketBand
+  // ({ innerRadius, outerRadius }) narrows it, e.g. to the Appendix 2
+  // effective width around the reaction diameter G for a hand-calc comparison.
+  const band = loads.gasketBand ?? { innerRadius: R.gasketInner, outerRadius: R.gasketOuter };
+  if (!(band.innerRadius > R.bore && band.outerRadius > band.innerRadius && band.outerRadius <= R.raisedFace + 1e-9)) {
+    throw new Error(`${mesh.profile.referenceId}: gasket reaction band must lie on the raised face, outside the bore.`);
+  }
+  const gasketArea = annulusArea(band.innerRadius, band.outerRadius);
   const boltArea = annulusArea(R.holeInner, R.holeOuter);
 
   const boltUp = loads.boltLoadSeating;
   const boltOp = loads.boltLoadOperating;
-  const faceInsideGasket = P * annulusArea(R.bore, R.gasketInner);
+  const faceInsideGasket = P * annulusArea(R.bore, band.innerRadius);
   const endCap = P * Math.PI * R.bore * R.bore;
   const gasketOp = boltOp - faceInsideGasket - endCap;
   if (!(gasketOp > 0)) throw new Error(`${mesh.profile.referenceId}: operating bolt load does not keep the gasket in compression.`);
 
   const bolt = (W) => ({ boundary: 'RING_BACK', from: R.holeInner, to: R.holeOuter, tr: 0, tz: -W / boltArea });
-  const gasket = (Rg) => ({ boundary: 'FACE', from: R.gasketInner, to: R.gasketOuter, tr: 0, tz: Rg / gasketArea });
+  const gasket = (Rg) => ({ boundary: 'FACE', from: band.innerRadius, to: band.outerRadius, tr: 0, tz: Rg / gasketArea });
   const loadWindows = {
     [LOAD_CASE_IDS.BOLT_UP]: [bolt(boltUp), gasket(boltUp)],
     [LOAD_CASE_IDS.OPERATING]: [
       bolt(boltOp),
       gasket(gasketOp),
       { boundary: 'BORE', from: 0, to: zEnd, tr: P, tz: 0 },
-      { boundary: 'FACE', from: R.bore, to: R.gasketInner, tr: 0, tz: P },
+      { boundary: 'FACE', from: R.bore, to: band.innerRadius, tr: 0, tz: P },
       { boundary: 'PIPE_END', from: R.bore, to: R.hubAtWeld, tr: 0, tz: endCap / annulusArea(R.bore, R.hubAtWeld) },
     ],
   };
@@ -349,7 +356,7 @@ export function buildFlangeModel(mesh, loads, material) {
     loadWindows,
     tractions: {
       boltBand: { from: R.holeInner, to: R.holeOuter, tzBoltUp: -boltUp / boltArea, tzOperating: -boltOp / boltArea },
-      gasket: { from: R.gasketInner, to: R.gasketOuter, tzBoltUp: boltUp / gasketArea, tzOperating: gasketOp / gasketArea },
+      gasket: { from: band.innerRadius, to: band.outerRadius, tzBoltUp: boltUp / gasketArea, tzOperating: gasketOp / gasketArea },
       pressure: P,
       pipeEndTz: endCap / annulusArea(R.bore, R.hubAtWeld),
     },

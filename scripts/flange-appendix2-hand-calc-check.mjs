@@ -1,0 +1,185 @@
+#!/usr/bin/env node
+/**
+ * Appendix 2 style hand calculation for integral weld neck flanges: checks
+ * of the module, and a comparison with the axisymmetric FEA.
+ *
+ * The hand calculation is transcribed from the owner's 18 inch flange
+ * leakage workbook; it is not verified against a controlled ASME edition.
+ *
+ * Gated (exit 1 on failure):
+ *   - for the two reference flanges with the placeholder inputs, the hand
+ *     calculation's gasket and bolt loads equal the load estimate that
+ *     drives the FEA (1e-12);
+ *   - HG = Hp, f >= 1, Bsc >= 1 and XH <= 2 hold for every case;
+ *   - with --workbook-case <path>, the workbook's own choices reproduce every
+ *     value the case file lists (1e-9); the differences under the plain
+ *     defaults are printed, not gated;
+ *   - every FEA comparison model is accepted by the solver.
+ *
+ * The FEA comparison is printed, not gated: Appendix 2 is a beam-on-ring
+ * idealization, the FEA a continuum. The FEA takes the hand calculation's
+ * bolt loads (W at bolt-up, Wo in operation) and puts the gasket reaction on
+ * a band of width b centred on G. External loads are left out, because the
+ * axisymmetric model cannot carry a bending moment.
+ *
+ * The workbook case file holds project design data and stays outside the
+ * repository. Pass --json <path> to write the results.
+ */
+import { readFileSync, writeFileSync } from 'node:fs';
+import {
+  LOAD_CASE_IDS,
+  PLACEHOLDER_INPUTS,
+  WORKBOOK_HAND_CALC_OPTIONS,
+  analyseFlange,
+  appendix2HandCalc,
+  appendix2LoadEstimate,
+  feaLoadsFromHandCalc,
+  flangeProfileFromPinnedRows,
+  handCalcInputFromProfile,
+  pinnedReferenceIds,
+  rigidityRotationDeg,
+} from '../src/core/flange-axisymmetric/index.js';
+
+const args = process.argv.slice(2);
+const argValue = (name) => { const k = args.indexOf(name); return k >= 0 ? args[k + 1] : undefined; };
+const casePath = argValue('--workbook-case');
+const jsonPath = argValue('--json');
+const WALL = Number(argValue('--wall') ?? 8);
+
+let failures = 0;
+const gate = (label, ok, detail = '') => {
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${label}${detail ? `  ${detail}` : ''}`);
+  if (!ok) failures += 1;
+};
+const rel = (a, b) => Math.abs(a - b) / Math.max(Math.abs(b), 1e-300);
+const pick = (obj, path) => path.split('.').reduce((o, k) => o?.[k], obj);
+const fmt = (v, d = 1) => (Number.isFinite(v) ? v.toFixed(d) : String(v));
+
+const sanity = (label, hand) => {
+  const ok = rel(hand.loads.HG, hand.loads.Hp) < 1e-12 && hand.factors.f >= 1 && hand.boltSpacing.Bsc >= 1 && hand.factors.XH <= 2;
+  gate(`${label}: HG = Hp, f >= 1, Bsc >= 1, XH <= 2`, ok);
+};
+
+const report = { status: null, referenceFlanges: [], workbook: null };
+
+// 1. Reference flanges: hand calculation loads equal the FEA load estimate.
+console.log('\nReference flanges, placeholder inputs, plain defaults');
+for (const id of pinnedReferenceIds()) {
+  const profile = flangeProfileFromPinnedRows(id);
+  const estimate = appendix2LoadEstimate(profile, PLACEHOLDER_INPUTS);
+  const hand = appendix2HandCalc(handCalcInputFromProfile(profile, PLACEHOLDER_INPUTS, { P: estimate.pressure }));
+  report.status = hand.status;
+  const pairs = [['b', hand.gasket.b, estimate.b], ['G', hand.gasket.G, estimate.G], ['H', hand.loads.H, estimate.H],
+    ['Hp', hand.loads.Hp, estimate.Hp], ['Wm1', hand.loads.Wo, estimate.Wm1], ['Wm2', hand.loads.Wg, estimate.Wm2],
+    ['Am', hand.loads.Am, estimate.Am], ['Ab', hand.loads.Ab, estimate.Ab], ['W', hand.loads.W, estimate.boltLoadSeating],
+    ['HD', hand.loads.HD, estimate.HD]];
+  const worst = Math.max(...pairs.map(([, a, b]) => rel(a, b)));
+  gate(`${id}: hand-calc loads equal the FEA load estimate`, worst < 1e-12, `worst ${worst.toExponential(1)}`);
+  sanity(id, hand);
+  report.referenceFlanges.push({ referenceId: id, hand, comparison: compareWithFea(id, profile, hand, PLACEHOLDER_INPUTS.material.elasticModulus) });
+}
+
+// 2. The workbook case, when given.
+if (casePath) {
+  const workbookCase = JSON.parse(readFileSync(casePath, 'utf8'));
+  console.log(`\nWorkbook case: ${workbookCase.description}`);
+  const asWorkbook = appendix2HandCalc(workbookCase.input, WORKBOOK_HAND_CALC_OPTIONS);
+  const plain = appendix2HandCalc(workbookCase.input);
+  const keys = Object.keys(workbookCase.expected);
+  const worst = Math.max(...keys.map((k) => rel(pick(asWorkbook, k), workbookCase.expected[k])));
+  gate(`workbook choices reproduce all ${keys.length} listed workbook values`, worst < 1e-9, `worst ${worst.toExponential(1)}`);
+  sanity('workbook case', asWorkbook);
+  const differences = keys
+    .map((k) => ({ key: k, workbook: workbookCase.expected[k], plain: pick(plain, k), percent: (100 * (pick(plain, k) - workbookCase.expected[k])) / workbookCase.expected[k] }))
+    .filter((row) => Math.abs(row.percent) > 1e-7);
+  console.log('\nPlain defaults against the workbook (pi exact, b = 2.5 sqrt(b0), no 1.013 on J, operating bolt allowable x1):');
+  for (const row of differences) console.log(`  ${row.key.padEnd(22)} ${row.workbook.toPrecision(6).padStart(12)} -> ${row.plain.toPrecision(6).padStart(12)}  ${row.percent >= 0 ? '+' : ''}${row.percent.toFixed(2)}%`);
+  console.log('\nWorkbook case checks (workbook choices):');
+  for (const [condition, rows] of Object.entries(asWorkbook.checks)) {
+    console.log(`  ${condition}: ${Object.entries(rows).map(([k, c]) => `${k} ${fmt(c.actual, k === 'J' ? 3 : 1)}/${fmt(c.allowed, k === 'J' ? 0 : 1)} ${c.pass ? 'ok' : 'FAIL'}`).join(', ')}`);
+  }
+
+  // Same flange on the pinned metric geometry, no external loads, against the FEA.
+  const pinnedId = workbookCase.pinnedReferenceId ?? 'WN-RF-NPS18-CL300';
+  const profile = flangeProfileFromPinnedRows(pinnedId, { bore: workbookCase.input.geometry.B, boreBasis: 'OWNER_INPUT' });
+  const inputs = workbookInputs(workbookCase.input, profile.boltSize);
+  const handPinned = appendix2HandCalc(handCalcInputFromProfile(profile, inputs, { P: workbookCase.input.design.P }));
+  sanity(`${pinnedId} with workbook inputs`, handPinned);
+  const geometryDifferences = [
+    ['A (flange OD)', workbookCase.input.geometry.A, profile.flangeOd],
+    ['t (tf)', workbookCase.input.geometry.t, profile.flangeThickness],
+    ['g1 (from X)', workbookCase.input.geometry.g1, (profile.hubDiaAtRing - profile.bore) / 2],
+    ['g0 (from weld OD)', workbookCase.input.geometry.g0, (profile.hubDiaAtWeld - profile.bore) / 2],
+    ['h (Y - tf)', workbookCase.input.geometry.h, profile.lengthThroughHub - profile.flangeThickness],
+    ['C (bolt circle)', workbookCase.input.geometry.C, profile.boltCircleDia],
+  ];
+  console.log(`\nWorkbook inch geometry against the pinned metric row ${pinnedId}:`);
+  for (const [name, wb, pin] of geometryDifferences) console.log(`  ${name.padEnd(18)} ${fmt(wb, 2).padStart(8)} -> ${fmt(pin, 2).padStart(8)} mm`);
+  report.workbook = {
+    source: workbookCase.source,
+    reproduceWorst: worst,
+    asWorkbook,
+    plain,
+    differences,
+    geometryDifferences,
+    pinned: { referenceId: pinnedId, hand: handPinned, comparison: compareWithFea(pinnedId, profile, handPinned, inputs.material.elasticModulus, workbookCase.input.geometry.B) },
+  };
+}
+
+function workbookInputs(input, boltSize) {
+  return {
+    ...PLACEHOLDER_INPUTS,
+    material: { ...PLACEHOLDER_INPUTS.material, elasticModulus: input.modulus.Eamb },
+    gasket: { ...PLACEHOLDER_INPUTS.gasket, m: input.gasket.m, y: input.gasket.y },
+    boltRootArea: { ...PLACEHOLDER_INPUTS.boltRootArea, [boltSize]: input.geometry.boltRootArea },
+    boltAllowable: { ...PLACEHOLDER_INPUTS.boltAllowable, Sa: input.allowables.Sa, Sb: input.allowables.Sb },
+    flangeAllowable: { ...PLACEHOLDER_INPUTS.flangeAllowable, Sfa: input.allowables.Sfa, Sfo: input.allowables.Sfo },
+  };
+}
+
+/** Hand calculation against FEA with the same loads, sharp corner and placeholder fillet. */
+function compareWithFea(id, profile, hand, elasticModulus, bore) {
+  const loads = feaLoadsFromHandCalc(hand);
+  const material = { ...PLACEHOLDER_INPUTS.material, elasticModulus };
+  const inputs = { ...PLACEHOLDER_INPUTS, material };
+  const runs = {};
+  for (const [label, hubFilletRadius] of [['sharp', 0], ['fillet', undefined]]) {
+    const run = analyseFlange(id, {
+      wallDivisions: WALL, inputs, loads, hubFilletRadius,
+      ...(bore === undefined ? {} : { bore, boreBasis: 'OWNER_INPUT' }),
+    });
+    gate(`${id} ${label}: solver accepts the comparison model`, run.result.qualification.state === 'ACCEPTED');
+    runs[label] = run;
+  }
+  const rows = [];
+  for (const [condition, caseId, E] of [['seating', LOAD_CASE_IDS.BOLT_UP, hand.options && elasticModulus], ['operating', LOAD_CASE_IDS.OPERATING, elasticModulus]]) {
+    const h = hand[condition];
+    const fea = Object.fromEntries(Object.entries(runs).map(([label, run]) => [label, run.results[caseId]]));
+    rows.push({
+      condition,
+      hand: { SH: h.SH, SR: h.SR, ST: h.ST, rotationDeg: rigidityRotationDeg(h.J, { KR: hand.options.KR, rigidityFactor: hand.options.rigidityFactor }), E },
+      fea: Object.fromEntries(Object.entries(fea).map(([label, r]) => [label, {
+        SHouter: r.hubLargeEnd.outerSurface, SHbore: r.hubLargeEnd.boreSurface,
+        SRback: r.ringRadialAtHub.backSurface, SRface: r.ringRadialAtHub.faceSurface,
+        STface: r.boreHoop.atFace, STback: r.boreHoop.atRingBack, STmembrane: r.boreHoop.membrane,
+        rotationDeg: r.ringRotationDeg,
+      }])),
+    });
+  }
+  console.log(`\n${id}: hand calculation against FEA (wall ${WALL}), MPa and degrees`);
+  console.log('  case       quantity      hand    FEA sharp   FEA fillet   (FEA location)');
+  for (const row of rows) {
+    const line = (name, handValue, key, where) => console.log(`  ${row.condition.padEnd(10)} ${name.padEnd(10)} ${fmt(handValue).padStart(8)} ${fmt(row.fea.sharp[key]).padStart(11)} ${fmt(row.fea.fillet[key]).padStart(12)}   ${where}`);
+    line('SH', row.hand.SH, 'SHouter', 'hub large end, outer surface');
+    line('SR', row.hand.SR, 'SRback', 'ring at hub, back face');
+    line('SR', row.hand.SR, 'SRface', 'ring at hub, gasket face');
+    line('ST', row.hand.ST, 'STface', 'bore hoop at the gasket face');
+    line('ST', row.hand.ST, 'STback', 'bore hoop at the ring back');
+    console.log(`  ${row.condition.padEnd(10)} ${'rotation'.padEnd(10)} ${fmt(row.hand.rotationDeg, 3).padStart(8)} ${fmt(row.fea.sharp.rotationDeg, 3).padStart(11)} ${fmt(row.fea.fillet.rotationDeg, 3).padStart(12)}   ring rotation (hand: J x KR)`);
+  }
+  return { wallDivisions: WALL, gasketBand: loads.gasketBand, loads: { W: loads.boltLoadSeating, Wo: loads.boltLoadOperating, P: loads.pressure }, rows };
+}
+
+if (jsonPath) writeFileSync(jsonPath, `${JSON.stringify(report, null, 2)}\n`);
+console.log(`\n${failures === 0 ? 'PASS' : 'FAIL'}  flange Appendix 2 hand calculation check (${failures} failure${failures === 1 ? '' : 's'})`);
+process.exit(failures === 0 ? 0 : 1);

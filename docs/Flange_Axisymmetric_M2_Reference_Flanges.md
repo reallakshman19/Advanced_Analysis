@@ -268,13 +268,101 @@ through-wall Lame error is 0.97%.
 400+ raised face and a hub wider than the raised face: nodal displacements within
 0.006% of max |u|, linearized stresses within 0.07% of the case's largest.
 
+## Appendix 2 hand calculation (empirical method)
+
+`src/core/flange-axisymmetric/appendix2-hand-calc.js` is an integral weld neck flange
+hand calculation: Appendix 2 loads and moment arms, the VIII-2 4.16 curve fits for F, V
+and f, the 4.16 external moment term Moe, the SH, SR, ST and SA stresses and the rigidity
+index J for operating and gasket seating. Its status is
+`TRANSCRIBED_FROM_OWNER_WORKBOOK_NOT_VERIFIED_AGAINST_CONTROLLED_EDITION`: the equations
+and curve-fit coefficients were transcribed from the formulas in the owner's flange
+leakage workbook, not from a controlled ASME edition, and must be confirmed against the
+owner's copy before design use.
+
+Where the workbook makes a choice that a plain reading of the method does not, the choice
+is an option, and the default is the plain reading:
+
+| Option | Default | Workbook |
+|---|---|---|
+| pi/4 in H and HD | pi/4 | 0.785 |
+| pi in Hp | pi | 3.14 |
+| effective gasket width b for b0 > 6 mm | 2.5 sqrt(b0) | 0.5 sqrt(b0 / 25.4) x 25.4 |
+| multiplier on Sb for the operating bolt check and Am | 1 | 2 |
+| multiplier on J | 1 | 1.013 |
+
+Two workbook choices are kept because they define the method rather than a constant: XH
+is capped at 2, and the external loads enter Am and Moe but not Wo or the operating bolt
+stress. The seating bolt stress is Wg / Ab while the seating moment uses W, as in the
+workbook. The ring thickness t includes the raised face for Class 150 and 300, and the
+hub length is h = Y - t.
+
+Bolt root areas (UNC and the workbook's TEMA table) and the spiral wound gasket factors
+m and y can be taken from the workbook as a separate input set
+(`workbookSourcedInputs`, status `FROM_OWNER_WORKBOOK_NOT_VERIFIED_AGAINST_CONTROLLED_EDITION`).
+The placeholder input set is unchanged. The workbook labels its thread series TEMA on the
+calculation sheet but uses the UNC root area in its formula, so both series are offered.
+
+`node scripts/flange-appendix2-hand-calc-check.mjs` (PASS, about 20 s) checks that the hand
+calculation's Appendix 2 loads equal the FEA load estimate on both reference flanges,
+checks HG = Hp, f >= 1, Bsc >= 1 and XH <= 2, and prints the hand calculation against
+the FEA on the same loads (bolt load W at bolt-up, Wo in operation, gasket reaction on a
+band of width b at diameter G, no external loads). With `--workbook-case <file>` it also
+reproduces a workbook case: with the workbook options it matches all 56 listed values of
+the owner's 18 inch case to 2e-15. That case is kept outside this repository.
+
+Hand calculation against FEA, placeholder inputs, plain options, 8 elements across the
+hub (MPa and degrees; App 2 gives magnitudes, the FEA gives signed values):
+
+| Flange | Case | SH hand / FEA sharp / FEA fillet | SR hand / FEA back face sharp / fillet | Rotation hand / FEA sharp / fillet |
+|---|---|---|---|---|
+| NPS 4 CL150 | seating | 141.4 / 109.3 / 94.0 | 130.7 / 109.4 / 71.0 | 0.061 / 0.112 / 0.106 |
+| NPS 4 CL150 | operating | 55.9 / 45.0 / 39.5 | 51.6 / 36.4 / 22.1 | 0.024 / 0.043 / 0.041 |
+| NPS 12 CL300 | seating | 104.1 / 98.1 / 91.0 | 91.5 / 76.1 / 47.3 | 0.088 / 0.119 / 0.114 |
+| NPS 12 CL300 | operating | 90.9 / 85.5 / 79.8 | 79.9 / 53.4 / 30.6 | 0.076 / 0.114 / 0.110 |
+
+The hand calculation is above the FEA for SH and SR, and its ring rotation J x KR is 25 to
+45 percent below the FEA ring rotation. The FEA rotation is converged with mesh, and the
+bolt-hole band explains only about 5 percent of it (solid ring against smeared band). ST
+is not comparable directly: App 2 gives a tangential stress magnitude, while the FEA bore
+hoop stress is compressive at the gasket face and small at the ring back.
+
+### In the LAFEA workbench
+
+The hand calculation is offered as an accessory panel of the LAFEA workbench,
+"Flange Appendix 2 hand calculation" (`src/workspace/flange-appendix2/`), through the same
+public accessory-panel seam (`lafea-workbench-accessory-panel/v1`) that the template
+panel uses. It is UI composition only: it reads no workbench state, imports no document
+and changes no solver, template, registry or release state. Mount it with
+`mountLafeaFlangeAppendix2Workbench(root)`, or pass
+`FLANGE_APPENDIX2_ACCESSORY_PANEL_DESCRIPTOR` in `accessoryPanels`. The standalone LAFEA
+app entry (`src/lafea-app/main.js`) does not mount it yet, because that entry is held to
+mounting the standalone controller without options by the stage 16 composition check.
+
+The panel takes a pinned weld neck RF flange, the bore, P, Fa and Me, the input set
+(placeholders or workbook-sourced), the thread series, the gasket type and the method
+choices, and accepts typed values for the bolt root area, m, y, Sa, Sb, Sfa, Sfo, Eamb
+and Eop. Every input is listed with its source: pinned B16.5 / B16.20 row, PLACEHOLDER,
+owner workbook, or entered. While any placeholder is in use the results carry a
+PLACEHOLDER label.
+
+`node scripts/flange-appendix2-ui-check.mjs` (PASS, about 1 s) mounts the panel through
+the real workbench controller (only the DOM-heavy view is stubbed), sets the fields for
+NPS 18 Class 300 with a 434.94 mm bore, P = 5.11 MPa and the workbook-sourced bolt and
+gasket data, and checks that every shown stress, bolt stress, J and rotation equals the
+direct hand calculation, that the placeholder and workbook labels are shown, that typed
+values replace them, and that destroying the workbench removes the panel's listeners.
+With `--workbook-case <file>` it also enters the owner's case through the form.
+
 ## Open items for the owner
 
 1. Replace every placeholder above: the ASME values from the controlled copy and the
    design basis, the hub fillet radius from the drawing or purchase specification, and
    the torque, nut factor and scatter from the bolting procedure.
 2. Confirm the Appendix 2 load equations against the controlled edition.
-3. The Appendix 2 stress comparison itself (SH, SR, ST, J) is the next milestone.
+3. Confirm the hand calculation's equations and curve-fit coefficients against the
+   controlled edition, and say which workbook choices (table above) to keep.
 4. Supply the bore (pipe schedule) for the flanges you want analysed: the source has no
    usable bore for 72 of the 128 standard flanges, and for the rest it is the long neck
    ID, not necessarily your pipe.
+5. Say whether the hand calculation panel should go into the standalone LAFEA app; that
+   needs a change to the stage 16 composition check.

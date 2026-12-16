@@ -1,0 +1,227 @@
+#!/usr/bin/env node
+/**
+ * Drives the flange Appendix 2 hand calculation through its UI path: the
+ * accessory panel is mounted by the real LafeaWorkbenchController (only the
+ * DOM-heavy workbench view is stubbed, as in the accessory lifecycle check),
+ * form fields are changed through their change events, and the numbers shown
+ * in the rendered tables are checked against a direct call of the hand
+ * calculation for NPS 18 Class 300.
+ *
+ * Optional: --workbook-case <path> also enters the owner's workbook case
+ * (kept outside the repository) through the form and prints how the panel's
+ * results on the pinned metric geometry differ from the workbook's values.
+ */
+
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { LafeaWorkbenchController } from '../src/workspace/lafea-workbench-controller.js';
+import { validateLafeaAccessoryPanelDescriptor } from '../src/workspace/lafea-workbench-accessory-panels.js';
+import {
+  FLANGE_APPENDIX2_ACCESSORY_PANEL_DESCRIPTOR,
+  FLANGE_APPENDIX2_PANEL_ID,
+} from '../src/workspace/flange-appendix2/flange-appendix2-accessory-panel.js';
+import { createFlangeAppendix2WorkbenchRegistration } from '../src/workspace/flange-appendix2/workbench-registration.js';
+import {
+  HAND_CALC_DEFAULT_OPTIONS,
+  WORKBOOK_HAND_CALC_OPTIONS,
+  appendix2HandCalc,
+  flangeProfileFromPinnedRows,
+  handCalcInputFromProfile,
+  workbookSourcedInputs,
+} from '../src/core/flange-axisymmetric/index.js';
+
+class FakeDocument {
+  constructor() {
+    this.head = new FakeElement('head', this);
+    this.body = new FakeElement('body', this);
+  }
+
+  createElement(tagName) { return new FakeElement(tagName, this); }
+  querySelector() { return null; }
+}
+
+class FakeElement {
+  constructor(tagName, ownerDocument) {
+    this.tagName = String(tagName).toUpperCase();
+    this.ownerDocument = ownerDocument;
+    this.dataset = {};
+    this.children = [];
+    this.attributes = {};
+    this.style = {};
+    this.classList = { add() {}, remove() {} };
+    this.hidden = false;
+    this.textContent = '';
+    this.value = '';
+    this.parent = null;
+    this.listeners = new Map();
+  }
+
+  append(...nodes) { for (const node of nodes) { node.parent = this; this.children.push(node); } }
+  replaceChildren(...nodes) { this.children = []; this.append(...nodes); }
+  remove() { if (this.parent) this.parent.children = this.parent.children.filter((node) => node !== this); this.parent = null; }
+  setAttribute(name, value) { this.attributes[name] = String(value); }
+  addEventListener(type, handler) { if (!this.listeners.has(type)) this.listeners.set(type, new Set()); this.listeners.get(type).add(handler); }
+  removeEventListener(type, handler) { this.listeners.get(type)?.delete(handler); }
+  dispatch(type) { for (const handler of [...(this.listeners.get(type) ?? [])]) handler({ type, target: this }); }
+  listenerCount() { let n = 0; for (const set of this.listeners.values()) n += set.size; return n; }
+}
+
+function all(node, predicate, out = []) {
+  if (predicate(node)) out.push(node);
+  for (const child of node.children ?? []) all(child, predicate, out);
+  return out;
+}
+const one = (node, predicate, label) => {
+  const found = all(node, predicate);
+  assert.equal(found.length, 1, `expected exactly one ${label}, found ${found.length}`);
+  return found[0];
+};
+const byRole = (node, role) => one(node, (n) => n.dataset.role === role, role);
+const field = (panel, name) => one(panel, (n) => n.dataset.field === name, `field ${name}`);
+const setField = (panel, name, value) => { const node = field(panel, name); node.value = String(value); node.dispatch('change'); };
+const textOf = (node) => [node.textContent, ...node.children.map(textOf)].join(' ');
+
+function shownCheck(panel, condition, id) {
+  const tableNode = byRole(panel, `flange-appendix2-checks-${condition}`);
+  const row = one(tableNode, (n) => n.tagName === 'TR' && n.dataset.row === id, `${condition} row ${id}`);
+  const valueCell = one(row, (n) => n.dataset.value !== undefined, 'value cell');
+  const passCell = one(row, (n) => n.dataset.pass !== undefined, 'pass cell');
+  return { value: Number(valueCell.dataset.value), pass: passCell.dataset.pass === 'true' };
+}
+const shownRotation = (panel, condition) => {
+  const block = one(panel, (n) => n.dataset.role === 'flange-appendix2-condition' && n.dataset.condition === condition, `condition ${condition}`);
+  return Number(byRole(block, 'flange-appendix2-rotation').dataset.value);
+};
+const sourcesShown = (panel) => all(byRole(panel, 'flange-appendix2-inputs'), (n) => n.dataset.source !== undefined).map((n) => n.dataset.source);
+
+const args = process.argv.slice(2);
+const caseIndex = args.indexOf('--workbook-case');
+const workbookCasePath = caseIndex >= 0 ? args[caseIndex + 1] : null;
+
+// The descriptor meets the public accessory-panel contract, and the registration helper carries it.
+validateLafeaAccessoryPanelDescriptor(FLANGE_APPENDIX2_ACCESSORY_PANEL_DESCRIPTOR);
+const registration = createFlangeAppendix2WorkbenchRegistration();
+assert.equal(registration.mountOptions.accessoryPanels.length, 1);
+assert.equal(registration.mountOptions.accessoryPanels[0].panelId, FLANGE_APPENDIX2_PANEL_ID);
+assert.throws(() => createFlangeAppendix2WorkbenchRegistration({ workbenchOptions: { accessoryPanels: [] } }));
+
+const documentRef = new FakeDocument();
+const root = new FakeElement('main', documentRef);
+const controller = new LafeaWorkbenchController(root, {
+  initialStage: 'LAFEA.3',
+  accessoryPanels: registration.mountOptions.accessoryPanels,
+  benchmarkPanelFactory: () => ({ render() {}, destroy() {} }),
+});
+controller.view.render = () => {};
+controller.view.destroy = () => { root.replaceChildren(); };
+controller.init();
+
+const panel = byRole(root, 'flange-appendix2-panel');
+const results = [];
+
+// 1. On mount: the default flange with placeholder inputs, marked as such.
+{
+  const badge = byRole(panel, 'flange-appendix2-badge');
+  assert.equal(badge.dataset.placeholders, 'true');
+  assert.match(badge.textContent, /PLACEHOLDER/);
+  assert.ok(sourcesShown(panel).includes('PLACEHOLDER'));
+  for (const condition of ['operating', 'seating']) {
+    const block = one(panel, (n) => n.dataset.role === 'flange-appendix2-condition' && n.dataset.condition === condition, condition);
+    assert.match(textOf(block), /PLACEHOLDER inputs/);
+  }
+  results.push({ step: 'default mount shows placeholders', status: 'PASS' });
+}
+
+// 2. NPS 18 Class 300 without a bore: the source column gives no pipe wall, so the panel shows the error.
+setField(panel, 'referenceId', 'WN-RF-NPS18-CL300');
+{
+  const error = byRole(panel, 'flange-appendix2-error');
+  assert.match(error.textContent, /bore/);
+  results.push({ step: 'NPS18 CL300 without bore shows an input error', status: 'PASS' });
+}
+
+// 3. NPS 18 Class 300 with a bore and a pressure entered, workbook-sourced bolt and gasket data, plain method.
+const BORE = 434.94; // 18 in pipe, 11.13 mm wall (Schedule 30)
+const P = 5.11; // the Class 300 placeholder pressure used for the NPS 12 reference flange
+setField(panel, 'bore', BORE);
+setField(panel, 'P', P);
+setField(panel, 'inputSet', 'WORKBOOK_SOURCED');
+{
+  const profile = flangeProfileFromPinnedRows('WN-RF-NPS18-CL300', { bore: BORE });
+  const direct = appendix2HandCalc(handCalcInputFromProfile(profile, workbookSourcedInputs({ threadSeries: 'UNC' }), { P }), HAND_CALC_DEFAULT_OPTIONS);
+  let worst = 0;
+  for (const condition of ['operating', 'seating']) {
+    for (const id of ['SH', 'SR', 'ST', 'SA', 'boltStress', 'J']) {
+      const shown = shownCheck(panel, condition, id);
+      const expected = direct.checks[condition][id];
+      worst = Math.max(worst, Math.abs(shown.value - expected.actual) / Math.abs(expected.actual));
+      assert.equal(shown.pass, expected.pass, `${condition} ${id} pass flag`);
+    }
+    assert.ok(Math.abs(shownRotation(panel, condition) - direct[condition].J * 0.3) < 1e-12);
+  }
+  assert.ok(worst < 1e-12, `UI values differ from the direct hand calculation (worst ${worst})`);
+  const sources = sourcesShown(panel);
+  assert.ok(sources.includes('WORKBOOK'), 'workbook-sourced inputs are labelled');
+  assert.ok(sources.includes('PLACEHOLDER'), 'allowables and modulus stay labelled as placeholders');
+  assert.equal(byRole(panel, 'flange-appendix2-badge').dataset.placeholders, 'true');
+  results.push({
+    step: 'NPS18 CL300 through the panel equals the direct hand calculation',
+    status: 'PASS',
+    worstRelativeDifference: worst,
+    shown: Object.fromEntries(['operating', 'seating'].map((c) => [c, {
+      SH: shownCheck(panel, c, 'SH').value, SR: shownCheck(panel, c, 'SR').value, ST: shownCheck(panel, c, 'ST').value,
+      SA: shownCheck(panel, c, 'SA').value, boltStress: shownCheck(panel, c, 'boltStress').value,
+      J: shownCheck(panel, c, 'J').value, rotationDeg: shownRotation(panel, c),
+    }])),
+  });
+}
+
+// 4. Owner entries replace placeholders, and the label changes with them.
+for (const [key, value] of [['Sa', 172], ['Sb', 172], ['Sfa', 138], ['Sfo', 138], ['Eamb', 200000], ['Eop', 200000]]) setField(panel, `override:${key}`, value);
+{
+  const sources = sourcesShown(panel);
+  assert.ok(!sources.includes('PLACEHOLDER'), 'no placeholder left once every placeholder input is entered');
+  assert.equal(byRole(panel, 'flange-appendix2-badge').dataset.placeholders, 'false');
+  results.push({ step: 'owner entries replace the placeholder labels', status: 'PASS' });
+}
+
+// 5. Optional: the owner's workbook case entered through the form (private data, printed only).
+if (workbookCasePath) {
+  const wbCase = JSON.parse(fs.readFileSync(workbookCasePath, 'utf8'));
+  const { design, allowables, modulus } = wbCase.input;
+  setField(panel, 'P', design.P);
+  setField(panel, 'Fa', design.Fa);
+  setField(panel, 'Me', design.Me);
+  setField(panel, 'methodChoices', 'WORKBOOK');
+  for (const key of ['Sa', 'Sb', 'Sfa', 'Sfo']) setField(panel, `override:${key}`, allowables[key]);
+  for (const key of ['Eamb', 'Eop']) setField(panel, `override:${key}`, modulus[key]);
+  const profile = flangeProfileFromPinnedRows('WN-RF-NPS18-CL300', { bore: BORE });
+  const input = handCalcInputFromProfile(profile, workbookSourcedInputs({ threadSeries: 'UNC' }), design);
+  Object.assign(input.allowables, allowables);
+  Object.assign(input.modulus, { Eop: modulus.Eop, Eamb: modulus.Eamb });
+  const direct = appendix2HandCalc(input, WORKBOOK_HAND_CALC_OPTIONS);
+  const comparison = {};
+  for (const condition of ['operating', 'seating']) {
+    for (const id of ['SH', 'SR', 'ST', 'SA', 'boltStress', 'J']) {
+      const shown = shownCheck(panel, condition, id).value;
+      assert.ok(Math.abs(shown - direct.checks[condition][id].actual) <= 1e-12 * Math.abs(shown));
+      const workbook = wbCase.expected[`${condition}.${id}`];
+      comparison[`${condition}.${id}`] = { panel: shown, workbook, differencePercent: workbook ? (100 * (shown - workbook)) / workbook : null };
+    }
+  }
+  results.push({
+    step: 'workbook case through the panel (pinned metric geometry vs the workbook inch geometry)',
+    status: 'PASS',
+    note: 'Panel equals the direct calculation; differences from the workbook come from the geometry only.',
+    comparison,
+  });
+}
+
+// 6. Destroy: the panel removes its listeners and its section.
+const listenersBefore = all(panel, (n) => n.listenerCount?.() > 0).length;
+assert.ok(listenersBefore > 0);
+controller.destroy();
+assert.equal(all(panel, (n) => n.listenerCount?.() > 0).length, 0);
+results.push({ step: 'destroy removes listeners', status: 'PASS' });
+
+console.log(JSON.stringify({ check: 'flange-appendix2-ui', status: 'PASS', results }, null, 2));
