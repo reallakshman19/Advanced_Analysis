@@ -3,6 +3,12 @@
  * Optional independent-solver cross-check of the NPS 4 Class 150 reference
  * flange model against CalculiX CAX8, bolt-up and operating.
  *
+ * --flange <pinned id> [--schedule STD|160] runs another pinned flange
+ * instead, with the pinned pipe schedule's ID as a test bore and the sweep's
+ * scale-free test loads (P = 1 MPa, W = 2 P pi (gasket OD / 2)^2), for
+ * example --flange WN-RF-NPS4-CL900 to cover a Class 400+ raised face and a
+ * hub wider than the raised face.
+ *
  * The same mesh, materials (including the smeared bolt-hole band) and
  * support are written to a CalculiX deck. Every load is written as a
  * distributed face pressure (*DLOAD), so CalculiX integrates the loads
@@ -23,10 +29,14 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { analyseReferenceFlange, boundaryEdges, cellEdge, extractFlangeResults } from '../src/core/flange-axisymmetric/index.js';
+import {
+  BORE_SOURCES, analyseFlange, boundaryEdges, cellEdge, extractFlangeResults, flangeProfileFromPinnedRows, pinnedPipeRows,
+} from '../src/core/flange-axisymmetric/index.js';
 
 const CCX = process.env.CCX || 'ccx';
-const REFERENCE = 'WN-RF-NPS4-CL150';
+const argument = (name) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : undefined);
+const REFERENCE = argument('--flange') ?? 'WN-RF-NPS4-CL150';
+const SCHEDULE = argument('--schedule') ?? 'STD';
 const WALL_DIVISIONS = 8;
 const FACE_OF_SIDE = { bottom: 1, right: 2, top: 3, left: 4 };
 const OUTWARD = { bottom: [0, -1], right: [1, 0], top: [0, 1], left: [-1, 0] };
@@ -38,7 +48,20 @@ if (probe.error) {
 }
 const version = `${probe.stdout}${probe.stderr}`.match(/Version\s+([\d.]+)/)?.[1] ?? 'unknown';
 
-const run = analyseReferenceFlange(REFERENCE, { wallDivisions: WALL_DIVISIONS });
+function runOptions() {
+  if (!argument('--flange')) return { wallDivisions: WALL_DIVISIONS };
+  const nps = REFERENCE.match(/NPS(.+)-CL/)[1];
+  const pipe = pinnedPipeRows().find((row) => row.nps === nps && row.schedule === SCHEDULE);
+  if (!pipe) throw new Error(`No pinned Schedule ${SCHEDULE} pipe row for NPS ${nps}.`);
+  const profile = flangeProfileFromPinnedRows(REFERENCE, { bore: pipe.idMm, boreBasis: BORE_SOURCES.PIPE_SCHEDULE_TEST_BORE });
+  const W = 2 * Math.PI * (profile.gasket.sealingElementOd / 2) ** 2;
+  console.log(`${REFERENCE} with Schedule ${SCHEDULE} test bore ${pipe.idMm} mm and test loads P = 1 MPa, W = ${W.toFixed(0)} N.`);
+  return {
+    wallDivisions: WALL_DIVISIONS, bore: pipe.idMm, boreBasis: BORE_SOURCES.PIPE_SCHEDULE_TEST_BORE,
+    loads: { pressure: 1, boltLoadSeating: W, boltLoadOperating: W },
+  };
+}
+const run = analyseFlange(REFERENCE, runOptions());
 const { mesh, built } = run;
 const R = mesh.radii;
 const t = built.tractions;
@@ -126,10 +149,13 @@ const COMPONENTS = ['sigmaR', 'sigmaZ', 'sigmaTheta'];
 function sections() {
   const { idx } = mesh;
   const range = (n, f) => Array.from({ length: n }, (_, k) => f(k));
+  // As in extractFlangeResults: where the hub at the ring is at or outside the
+  // raised face edge, the ring section starts at the raised face top.
+  const jRing = idx.iHub < idx.iRf ? 0 : idx.jRf;
   return [
     { label: 'SH large end (sigma_z)', component: 'sigmaZ', alongR: true, start: R.bore, end: R.hubAtRing, edges: range(idx.iHub, (i) => cellEdge(mesh, i, idx.jTf, 'bottom')) },
     { label: 'SH small end (sigma_z)', component: 'sigmaZ', alongR: true, start: R.bore, end: R.hubAtWeld, edges: range(idx.iHub, (i) => cellEdge(mesh, i, idx.jY - 1, 'top')) },
-    { label: 'SR at hub OD (sigma_r)', component: 'sigmaR', alongR: false, start: 0, end: mesh.levels.zTf, edges: range(idx.jTf, (j) => cellEdge(mesh, idx.iHub, j, 'left')) },
+    { label: 'SR at hub OD (sigma_r)', component: 'sigmaR', alongR: false, start: jRing === 0 ? 0 : mesh.levels.zRf, end: mesh.levels.zTf, edges: range(idx.jTf - jRing, (j) => cellEdge(mesh, idx.iHub, jRing + j, 'left')) },
     { label: 'ST at bore (sigma_theta)', component: 'sigmaTheta', alongR: false, start: 0, end: mesh.levels.zTf, edges: range(idx.jTf, (j) => cellEdge(mesh, 0, j, 'left')) },
   ];
 }

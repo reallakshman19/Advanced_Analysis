@@ -51,8 +51,8 @@ export function buildFlangeMesh(profile, { wallDivisions = 4, holeTreatment = 'S
   const R = radii(profile);
   const h = (R.hubAtRing - R.bore) / wallDivisions;
   const zRf = profile.raisedFaceHeight;
-  const zTf = profile.flangeThickness;
-  const zY = profile.lengthThroughHub;
+  const zTf = profile.ringBackLevel;
+  const zY = profile.hubEndLevel;
   const pipeWall = R.hubAtWeld - R.bore;
   const pipeLength = 4 * Math.sqrt(((R.hubAtWeld + R.bore) / 2) * pipeWall);
   const zEnd = zY + pipeLength;
@@ -63,6 +63,8 @@ export function buildFlangeMesh(profile, { wallDivisions = 4, holeTreatment = 'S
     if (breaks.every((value) => Math.abs(value - extra) > 0.25 * h)) breaks.push(extra);
   }
   breaks.sort((a, b) => a - b);
+  // The hub at the ring can coincide with the raised face edge; keep one break.
+  for (let k = breaks.length - 1; k > 0; k -= 1) if (breaks[k] - breaks[k - 1] < 1e-9) breaks.splice(k, 1);
   const rCells = subdivide(breaks, h);
   const zCells = subdivide([0, zRf, zTf, zY, zEnd], h);
   const iOf = (value) => rCells.findIndex((r) => Math.abs(r - value) < 1e-9);

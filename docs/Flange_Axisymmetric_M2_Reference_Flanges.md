@@ -13,7 +13,9 @@ Geometry comes from a pinned copy of PipeComponentData at commit
 `7f40546aa539a42718da0b788257e0e74e906a92`
 (`src/core/flange-axisymmetric/pipecomponentdata-pinned-rows.json`): the normalized
 B16.5 weld neck rows, the raw CSV row for the bore and bolt-hole size, and the B16.20
-spiral wound gasket row.
+spiral wound gasket row. The pinned file now holds every standard B16.5 weld neck RF
+flange that has a spiral wound gasket (see "Standard weld neck flanges" below); it is
+regenerated read-only by `scripts/flange-axisymmetric-pin-pipecomponentdata.mjs`.
 
 | Reference | OD | tf | X | A | Y | Bore | RF dia | Bolt circle | Bolts | Hole | Sealing element |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -141,6 +143,64 @@ give 96 MPa outer surface for NPS 4 bolt-up at 8 elements across the hub, agains
 along the corner line. Both solvers agree on each method; the method matters, and
 modelling the fillet is the cleaner fix.
 
+## Standard weld neck flanges with spiral wound gaskets
+
+Scope set by the owner: B16.5 weld neck RF flanges with B16.20 spiral wound gaskets
+first; slip-on, blind, lap joint, RTJ, flat gaskets and non-standard flanges later.
+The bolt-hole treatment and the hub fillet stay as they were (both still open, items 3
+and 4 below). The two reference flanges' numbers are unchanged: the reference check
+gives the same 381 values to the last digit before and after this change.
+
+Pinned: 128 flanges, Class 150 to 2500, NPS 1/2 to 24 (19 sizes per class, 14 for
+Class 2500, which the source stops at NPS 12). Not pinned: NPS 3-1/2 in every class
+(no spiral wound gasket row for Class 150 to 600; a PARTIAL flange row for Class 900
+and above). For Class 600 NPS 2 to 10, two other normalized files hold a different
+length through hub Y; the pinned row from `flanges.json` matches the raw CSV, and the
+adapter now checks every normalized value against the raw CSV.
+
+What the adapter now handles:
+
+- Class 400 and above, where the 7 mm raised face is not included in tf and Y: the ring
+  back face sits at RF height + tf and the hub weld end at RF height + Y.
+- Hubs at least as wide as the raised face (80 of the 128, at Class 300 to 2500; at
+  Class 900 and above almost every size): the radial ring section at the hub then
+  starts at the raised face top.
+- A bore supplied with the input. B16.5 leaves the weld neck bore to the purchaser, and
+  the source's only bore column is the long neck ID. It is missing for Class 150 NPS 14
+  to 24, all of Class 400, 1500 and 2500 (57 flanges), equals the pipe OD for NPS 14 to
+  20 at Class 300, 600 and 900 (12 flanges), and leaves a 0.2 mm wall at NPS 24 Class
+  300, 600 and 900 (3 flanges). The adapter rejects these with the reason and takes a
+  bore from the caller; a minimum 1 mm pipe wall check catches the last case.
+
+`node scripts/flange-axisymmetric-standard-sweep.mjs` (PASS, about 70 s) runs every
+pinned flange with the source bore where it is usable and with two test bores from the
+pinned Schedule STD and Schedule 160 pipe rows, which bracket thin and thick hubs. These
+bores are test inputs, not a statement of which pipe is used. Loads are scale-free test
+loads, not the placeholders: P = 1 MPa and W = 2 P pi (gasket OD / 2)^2 for bolt-up and
+operating. 312 cases at 2 and 4 elements across the hub, gated on:
+
+- pipe OD matches the flange A within 0.5 mm (NPS 18 Class 150 lists A = 457.2 against a
+  457 mm pipe);
+- solver accepts every model, every load case sums to zero axial force (1e-9 of W) and
+  the support reaction is round-off (1e-8 of W);
+- pipe end through-wall average stresses match closed-end Lame within 1% (worst 0.97%,
+  NPS 16 Class 150 with the STD bore, where the flange's effect has not fully died out
+  4 sqrt(R t) along the pipe);
+- bolt-up turns the ring and the gasket face the same way as the reference flanges.
+
+The change in ring and face rotation between the two meshes is reported, not gated, at
+2 and 4 elements: 2 elements across the hub is too coarse for the face rotation of NPS
+1-1/2 and smaller Class 900 to 2500 flanges, whose raised face sits under the hub
+(up to 17% of the ring rotation). `--levels 4,8` gates it at 5% of the ring rotation
+(about 12 minutes): PASS, 312 cases, 0 failures. The worst rotation change from 4 to 8
+elements is 2.0% for Class 150 to 900 and 4.1% for Class 1500 and 2500; the worst
+through-wall Lame error is 0.96%.
+
+`node scripts/flange-axisymmetric-calculix-crosscheck.mjs --flange WN-RF-NPS4-CL900`
+(PASS, CalculiX 2.21, Schedule STD test bore, 727 CAX8 elements) covers both new
+geometry paths: nodal displacements within 0.006% of max |u|, linearized stresses
+within 0.07% of the case's largest.
+
 ## Open items for the owner
 
 1. Replace every placeholder above from the controlled ASME copy and the design basis.
@@ -151,3 +211,6 @@ modelling the fillet is the cleaner fix.
    CL150 and nothing for NPS 12 CL300) and which SH reading (hub-side or averaged) to
    compare with Appendix 2.
 5. The Appendix 2 stress comparison itself (SH, SR, ST, J) is the next milestone.
+6. Supply the bore (pipe schedule) for the flanges you want analysed: the source has no
+   usable bore for 72 of the 128 standard flanges, and for the rest it is the long neck
+   ID, not necessarily your pipe.

@@ -90,13 +90,17 @@ export function extractFlangeResults(mesh, model, loadCaseResult) {
     hubSmallEdges.push(cellEdge(mesh, i, idx.jY - 1, 'top'));
   }
   const ringAtHubEdges = []; const boreEdges = [];
+  // Where the hub at the ring is at or outside the raised face edge (small
+  // high-class flanges), the section at r = X/2 starts at the raised face top.
+  const jRingStart = idx.iHub < idx.iRf ? 0 : idx.jRf;
+  const zRingStart = jRingStart === 0 ? 0 : levels.zRf;
   for (let j = 0; j < idx.jTf; j += 1) {
-    ringAtHubEdges.push(cellEdge(mesh, idx.iHub, j, 'left'));
+    if (j >= jRingStart) ringAtHubEdges.push(cellEdge(mesh, idx.iHub, j, 'left'));
     boreEdges.push(cellEdge(mesh, 0, j, 'left'));
   }
   const hubLarge = linearize(sectionPoints(hubLargeEdges, true), 'sigmaZ', R.bore, R.hubAtRing);
   const hubSmall = linearize(sectionPoints(hubSmallEdges, true), 'sigmaZ', R.bore, R.hubAtWeld);
-  const ringAtHub = linearize(sectionPoints(ringAtHubEdges, false), 'sigmaR', 0, levels.zTf);
+  const ringAtHub = { ...linearize(sectionPoints(ringAtHubEdges, false), 'sigmaR', zRingStart, levels.zTf), sectionStartZ: zRingStart };
   const borePoints = sectionPoints(boreEdges, false);
   const boreHoop = linearize(borePoints, 'sigmaTheta', 0, levels.zTf);
   // Surface hoop stress at the two ends of the bore line, evaluated in the end elements.

@@ -17,11 +17,45 @@ import pinned from './pipecomponentdata-pinned-rows.json' with { type: 'json' };
 
 export const FLANGE_PROFILE_SCHEMA = 'flange-axisymmetric-profile/v1';
 
-/** B16.5 includes the 2 mm raised face in tf and Y for Class 150 and 300 only. */
+/**
+ * B16.5 includes the 2 mm raised face in tf and Y for Class 150 and 300.
+ * For Class 400 and above the 7 mm raised face is not included, so the ring
+ * back face sits at RF height + tf and the hub weld end at RF height + Y.
+ */
 const RF_INCLUDED_CLASSES = new Set(['150', '300']);
+const RF_ADDED_CLASSES = new Set(['400', '600', '900', '1500', '2500']);
 
+/** Normalized row field and the raw CSV column that must hold the same value. */
+const RAW_CROSS_CHECK = Object.freeze([
+  ['flangeOdMm', /^2:/], ['flangeThicknessMm', /^3:/], ['hubXMm', /^4:/], ['weldDiaMm', /^5:/], ['wnLengthMm', /^8:/],
+  ['rfDiaMm', /^10:/], ['rfHeightMm', /^11:/], ['pcdMm', /^18:/], ['boltCount', /^19:/], ['boltSizeUnc', /^20:/],
+]);
+
+/** Bore sources, recorded on the profile. */
+export const BORE_SOURCES = Object.freeze({
+  SOURCE_LONG_NECK_ID: 'SOURCE_LONG_NECK_ID_COLUMN',
+  OWNER_INPUT: 'OWNER_INPUT',
+  PIPE_SCHEDULE_TEST_BORE: 'PIPE_SCHEDULE_TEST_BORE',
+});
+
+/** The two flanges analysed in full (convergence, CalculiX cross-check). */
 export function pinnedReferenceIds() {
-  return pinned.references.map((row) => row.referenceId);
+  return [...pinned.referenceIds];
+}
+
+/** Every pinned standard B16.5 weld neck RF flange with a spiral wound gasket. */
+export function pinnedStandardIds() {
+  return pinned.rows.map((row) => row.referenceId);
+}
+
+/** Pinned Schedule STD and 160 pipe rows (test bores for the robustness sweep only). */
+export function pinnedPipeRows() {
+  return pinned.pipes.map((row) => ({ ...row }));
+}
+
+/** Class and size pairs left out of the pinned set, with the reason. */
+export function pinnedExclusions() {
+  return pinned.excluded.map((row) => ({ ...row }));
 }
 
 export function pinnedSource() {
@@ -29,25 +63,54 @@ export function pinnedSource() {
 }
 
 /**
- * Builds the profile for one pinned reference flange. Throws when a value the
- * profile needs is missing or the geometry ordering the mesh relies on fails.
+ * Builds the profile for one pinned flange. Throws when a value the profile
+ * needs is missing, the normalized row and the raw CSV disagree, or the
+ * geometry ordering the mesh relies on fails.
+ *
+ * options.bore: the bore (mm) to use instead of the source's long neck ID
+ * column. B16.5 leaves the weld neck bore to the purchaser (it matches the
+ * pipe schedule), and the source has no bore at all for Class 1500 and 2500.
+ * options.boreBasis: how that bore was chosen, recorded on the profile
+ * (default OWNER_INPUT; the sweep uses PIPE_SCHEDULE_TEST_BORE).
  */
-export function flangeProfileFromPinnedRows(referenceId) {
-  const ref = pinned.references.find((row) => row.referenceId === referenceId);
-  if (!ref) throw new Error(`Unknown pinned reference ${referenceId}.`);
+export function flangeProfileFromPinnedRows(referenceId, { bore: boreInput, boreBasis = BORE_SOURCES.OWNER_INPUT } = {}) {
+  const ref = pinned.rows.find((row) => row.referenceId === referenceId);
+  if (!ref) throw new Error(`Unknown pinned flange ${referenceId}.`);
   const f = ref.flange;
   const raw = ref.flangeRawCsv.columns;
   const g = ref.gasket.dimensions;
   if (f.subtype !== 'WN' || f.facing !== 'RF') throw new Error(`${referenceId}: only weld neck raised face is supported.`);
-  if (!RF_INCLUDED_CLASSES.has(f.classRating)) {
-    throw new Error(`${referenceId}: Class ${f.classRating} raised-face convention (RF not in tf) is not handled yet.`);
+  const rfIncluded = RF_INCLUDED_CLASSES.has(f.classRating);
+  if (!rfIncluded && !RF_ADDED_CLASSES.has(f.classRating)) throw new Error(`${referenceId}: Class ${f.classRating} is not a B16.5 class.`);
+  for (const [field, column] of RAW_CROSS_CHECK) {
+    const key = Object.keys(raw).find((k) => column.test(k));
+    if (String(raw[key]).trim() !== String(f[field])) {
+      throw new Error(`${referenceId}: normalized ${field} ${f[field]} differs from raw CSV ${key} ${raw[key]}.`);
+    }
   }
   const boreKey = Object.keys(raw).find((key) => /long neck id/.test(key));
   const holeKey = Object.keys(raw).find((key) => /hole size for calc/.test(key));
-  const bore = number(raw[boreKey], `${referenceId} raw bore`);
+  let bore;
+  let boreSource;
+  if (boreInput !== undefined) {
+    if (!Object.values(BORE_SOURCES).includes(boreBasis) || boreBasis === BORE_SOURCES.SOURCE_LONG_NECK_ID) {
+      throw new Error(`${referenceId}: unknown bore basis ${boreBasis}.`);
+    }
+    bore = number(boreInput, `${referenceId} bore input`);
+    boreSource = boreBasis;
+  } else {
+    if (!Number.isFinite(Number(raw[boreKey]))) {
+      throw new Error(`${referenceId}: the source has no bore for this flange; supply one with { bore }.`);
+    }
+    bore = number(raw[boreKey], `${referenceId} raw bore`);
+    boreSource = BORE_SOURCES.SOURCE_LONG_NECK_ID;
+  }
   const holeDia = number(raw[holeKey], `${referenceId} raw hole size for calc`);
   const filletKey = Object.keys(raw).find((key) => /hub rad/.test(key));
   const filletRaw = Number(raw[filletKey]);
+  const rfHeight = number(f.rfHeightMm, 'rfHeightMm');
+  const tf = number(f.flangeThicknessMm, 'flangeThicknessMm');
+  const Y = number(f.wnLengthMm, 'wnLengthMm');
 
   const profile = {
     schema: FLANGE_PROFILE_SCHEMA,
@@ -58,13 +121,18 @@ export function flangeProfileFromPinnedRows(referenceId) {
     classRating: f.classRating,
     // Geometry (mm). Diameters as in B16.5 / B16.20, converted to radii by the mesh.
     flangeOd: number(f.flangeOdMm, 'flangeOdMm'),
-    flangeThickness: number(f.flangeThicknessMm, 'flangeThicknessMm'),
+    flangeThickness: tf,
     raisedFaceDia: number(f.rfDiaMm, 'rfDiaMm'),
-    raisedFaceHeight: number(f.rfHeightMm, 'rfHeightMm'),
+    raisedFaceHeight: rfHeight,
+    raisedFaceIncludedInTf: rfIncluded,
     hubDiaAtRing: number(f.hubXMm, 'hubXMm'),
     hubDiaAtWeld: number(f.weldDiaMm, 'weldDiaMm'),
-    lengthThroughHub: number(f.wnLengthMm, 'wnLengthMm'),
+    lengthThroughHub: Y,
+    // Axial levels from the raised-face contact plane (z = 0).
+    ringBackLevel: rfIncluded ? tf : rfHeight + tf,
+    hubEndLevel: rfIncluded ? Y : rfHeight + Y,
     bore,
+    boreSource,
     boltCircleDia: number(f.pcdMm, 'pcdMm'),
     boltCount: number(f.boltCount, 'boltCount'),
     boltSize: f.boltSizeUnc,
@@ -79,8 +147,12 @@ export function flangeProfileFromPinnedRows(referenceId) {
       thickness: g.thicknessMm ?? null,
     },
     conventions: [
-      'B16.5 Class 150/300: the 2 mm raised face is included in tf and Y, so the ring proper is tf - RF height thick.',
-      'Pipe outside diameter = hub diameter at weld (A); pipe bore = flange bore B from the raw CSV.',
+      rfIncluded
+        ? 'B16.5 Class 150/300: the 2 mm raised face is included in tf and Y, so the ring proper is tf - RF height thick.'
+        : 'B16.5 Class 400 and above: the raised face is not included in tf and Y, so the ring proper is tf thick and sits on top of the raised face.',
+      boreSource !== BORE_SOURCES.SOURCE_LONG_NECK_ID
+        ? `Pipe outside diameter = hub diameter at weld (A); pipe bore = the bore supplied with the input (${boreSource}).`
+        : 'Pipe outside diameter = hub diameter at weld (A); pipe bore = the raw CSV long neck ID column (B16.5 leaves the weld neck bore to the purchaser).',
       'Hub taper is straight from X at the ring back face to A at the weld end; the hub-to-ring fillet is not modelled.',
       'Only the spiral wound sealing element (landing ID to OD) carries gasket load; inner and outer rings carry none.',
     ],
@@ -89,16 +161,29 @@ export function flangeProfileFromPinnedRows(referenceId) {
   return Object.freeze(profile);
 }
 
+/** Below this pipe wall at the weld end the bore is taken to be wrong, not thin pipe. */
+const MIN_PIPE_WALL_MM = 1;
+
 function checkOrdering(p) {
   const r = radii(p);
-  const order = [
-    ['bore', r.bore], ['hub at ring', r.hubAtRing], ['raised face', r.raisedFace],
-    ['bolt hole inner edge', r.holeInner], ['bolt hole outer edge', r.holeOuter], ['flange OD', r.outer],
+  // The hub at the ring may be wider or narrower than the raised face; both
+  // must clear the bolt holes.
+  const chains = [
+    [['bore', r.bore], ['hub at ring', r.hubAtRing], ['bolt hole inner edge', r.holeInner]],
+    [['bore', r.bore], ['raised face', r.raisedFace], ['bolt hole inner edge', r.holeInner]],
+    [['bolt hole inner edge', r.holeInner], ['bolt hole outer edge', r.holeOuter], ['flange OD', r.outer]],
   ];
-  for (let i = 1; i < order.length; i += 1) {
-    if (!(order[i][1] > order[i - 1][1])) throw new Error(`${p.referenceId}: ${order[i][0]} radius must exceed ${order[i - 1][0]} radius.`);
+  for (const order of chains) {
+    for (let i = 1; i < order.length; i += 1) {
+      if (!(order[i][1] > order[i - 1][1])) throw new Error(`${p.referenceId}: ${order[i][0]} radius must exceed ${order[i - 1][0]} radius.`);
+    }
   }
+  if (!(p.boltCount * p.boltHoleDia < Math.PI * p.boltCircleDia)) throw new Error(`${p.referenceId}: bolt holes overlap on the bolt circle.`);
   if (!(r.hubAtWeld > r.bore && r.hubAtWeld <= r.hubAtRing)) throw new Error(`${p.referenceId}: hub must taper outwards towards the ring.`);
+  const pipeWall = r.hubAtWeld - r.bore;
+  if (!(pipeWall >= MIN_PIPE_WALL_MM)) {
+    throw new Error(`${p.referenceId}: bore ${p.bore} mm leaves a ${pipeWall.toFixed(2)} mm pipe wall at the weld end (minimum ${MIN_PIPE_WALL_MM} mm).`);
+  }
   if (!(r.gasketInner > r.bore && r.gasketOuter > r.gasketInner && r.gasketOuter <= r.raisedFace)) {
     throw new Error(`${p.referenceId}: gasket sealing element must sit on the raised face, outside the bore.`);
   }

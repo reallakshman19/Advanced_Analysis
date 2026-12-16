@@ -16,9 +16,21 @@ export * from './flange-results.js';
  * Builds, solves and extracts one reference flange at one mesh density.
  * Throws when the solver does not accept the model.
  */
-export function analyseReferenceFlange(referenceId, { wallDivisions = 4, holeTreatment = 'SMEARED_MODULUS_BAND', inputs = PLACEHOLDER_INPUTS } = {}) {
-  const profile = flangeProfileFromPinnedRows(referenceId);
-  const loads = appendix2LoadEstimate(profile, inputs);
+export function analyseReferenceFlange(referenceId, options = {}) {
+  return analyseFlange(referenceId, options);
+}
+
+/**
+ * Same as analyseReferenceFlange for any pinned flange. Optional bore and
+ * boreBasis go to the profile adapter; optional loads
+ * ({ pressure, boltLoadSeating, boltLoadOperating }) replace the Appendix 2
+ * placeholder estimate, which exists only for the two reference flanges.
+ */
+export function analyseFlange(referenceId, {
+  wallDivisions = 4, holeTreatment = 'SMEARED_MODULUS_BAND', inputs = PLACEHOLDER_INPUTS, bore, boreBasis, loads: loadsInput,
+} = {}) {
+  const profile = flangeProfileFromPinnedRows(referenceId, bore === undefined ? {} : { bore, boreBasis });
+  const loads = loadsInput ?? appendix2LoadEstimate(profile, inputs);
   const mesh = buildFlangeMesh(profile, { wallDivisions, holeTreatment });
   const built = buildFlangeModel(mesh, loads, inputs.material);
   const result = calculateAxisymmetricContinuum(built.model);
