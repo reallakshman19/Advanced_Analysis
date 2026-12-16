@@ -229,8 +229,13 @@ export function rigidityRotationDeg(J, { KR = HAND_CALC_DEFAULT_OPTIONS.KR, rigi
  * weld end and at the ring from the profile bore, and h = Y - tf.
  * inputs is PLACEHOLDER_INPUTS or the same shape; design gives P (MPa) and
  * the optional external axial force Fa (N) and moment Me (N m).
+ *
+ * options.excludeRaisedFace (owner choice 2026-12-16, off by default): when
+ * true and tf includes the raised face (Class 150 and 300), t = tf - RF
+ * height. h stays Y - tf, so the hub keeps its length. For Class 400 and
+ * above tf already leaves the raised face out, so t is tf either way.
  */
-export function handCalcInputFromProfile(profile, inputs, { P, Fa = 0, Me = 0 }) {
+export function handCalcInputFromProfile(profile, inputs, { P, Fa = 0, Me = 0 }, { excludeRaisedFace = false } = {}) {
   const rootArea = inputs.boltRootArea[profile.boltSize];
   if (!Number.isFinite(rootArea)) throw new Error(`${profile.referenceId}: no bolt root area for bolt size ${profile.boltSize}.`);
   const E = inputs.material.elasticModulus;
@@ -239,7 +244,7 @@ export function handCalcInputFromProfile(profile, inputs, { P, Fa = 0, Me = 0 })
       A: profile.flangeOd,
       B: profile.bore,
       C: profile.boltCircleDia,
-      t: profile.flangeThickness,
+      t: ringThicknessForHandCalc(profile, { excludeRaisedFace }),
       g0: (profile.hubDiaAtWeld - profile.bore) / 2,
       g1: (profile.hubDiaAtRing - profile.bore) / 2,
       h: profile.lengthThroughHub - profile.flangeThickness,
@@ -257,6 +262,17 @@ export function handCalcInputFromProfile(profile, inputs, { P, Fa = 0, Me = 0 })
     allowables: { Sfo: inputs.flangeAllowable.Sfo, Sfa: inputs.flangeAllowable.Sfa, Sb: inputs.boltAllowable.Sb, Sa: inputs.boltAllowable.Sa },
     modulus: { Eop: E, Eamb: E },
   };
+}
+
+/**
+ * Ring thickness t for the hand calculation: the B16.5 tf, less the raised
+ * face height when excludeRaisedFace is set and tf includes the raised face.
+ */
+export function ringThicknessForHandCalc(profile, { excludeRaisedFace = false } = {}) {
+  if (typeof excludeRaisedFace !== 'boolean') throw new Error('excludeRaisedFace must be true or false.');
+  return excludeRaisedFace && profile.raisedFaceIncludedInTf
+    ? profile.flangeThickness - profile.raisedFaceHeight
+    : profile.flangeThickness;
 }
 
 /**

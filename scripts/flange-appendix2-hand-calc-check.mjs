@@ -44,6 +44,7 @@ import {
   feaRingTwistRigidity,
   governingRigidity,
   rigidityRotationDeg,
+  ringThicknessForHandCalc,
 } from '../src/core/flange-axisymmetric/index.js';
 
 const args = process.argv.slice(2);
@@ -212,6 +213,19 @@ function compareWithFea(id, profile, hand, elasticModulus, bore) {
   gate('rigidity: thick hub, no FEA: FEA_NEEDED when hand passes, FAIL when it does not', thickNoFea.thickHub && thickNoFea.operating.state === 'FEA_NEEDED' && thickNoFea.seating.state === 'FAIL');
   const failByFea = governingRigidity(fake(40, 50, 0.9, 0.4), { operating: { J: 1.05 }, seating: { J: 0.5 } });
   gate('rigidity: FEA J above 1 fails a hand pass', failByFea.operating.state === 'FAIL' && !failByFea.operating.pass);
+}
+
+// Raised face option (owner choice 2026-12-16, off by default): Class 150/300 tf includes the 2 mm
+// raised face, so leaving it out gives tf - 2; Class 400 and above already leave it out of tf.
+{
+  const cl300 = flangeProfileFromPinnedRows('WN-RF-NPS18-CL300', { bore: 434.94 });
+  const cl600 = flangeProfileFromPinnedRows('WN-RF-NPS18-CL600', { bore: 434.94 });
+  gate('raised face: off by default keeps t = tf', ringThicknessForHandCalc(cl300) === cl300.flangeThickness);
+  gate('raised face: on gives t = tf - 2 mm for Class 300', cl300.raisedFaceIncludedInTf && ringThicknessForHandCalc(cl300, { excludeRaisedFace: true }) === cl300.flangeThickness - 2);
+  gate('raised face: on leaves Class 600 t = tf (tf already leaves it out)', !cl600.raisedFaceIncludedInTf && ringThicknessForHandCalc(cl600, { excludeRaisedFace: true }) === cl600.flangeThickness);
+  let rejected = false;
+  try { ringThicknessForHandCalc(cl300, { excludeRaisedFace: 'yes' }); } catch { rejected = true; }
+  gate('raised face: a non-boolean setting is rejected', rejected);
 }
 
 if (jsonPath) writeFileSync(jsonPath, `${JSON.stringify(report, null, 2)}\n`);

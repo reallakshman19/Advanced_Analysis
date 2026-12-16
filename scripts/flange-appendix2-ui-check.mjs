@@ -148,6 +148,11 @@ const results = [];
   assert.equal(select.value, 'TEMA');
   results.push({ step: 'default bolt thread series is 8UN above 1 inch', status: 'PASS' });
 }
+{
+  const select = one(panel, (n) => n.dataset.field === 'excludeRaisedFace', 'raised face field');
+  assert.equal(select.value, 'OFF', 'the raised face stays in t by default');
+  results.push({ step: 'raised face option is off by default', status: 'PASS' });
+}
 
 // 2. NPS 18 Class 300 without a bore: the source column gives no pipe wall, so the panel shows the error.
 setField(panel, 'referenceId', 'WN-RF-NPS18-CL300');
@@ -237,6 +242,60 @@ setField(panel, 'bore', '');
 setField(panel, 'referenceId', 'WN-RF-NPS18-CL300');
 setField(panel, 'bore', BORE);
 setField(panel, 'feaRigidity', 'OFF');
+
+// 3d. Raised face option on NPS 18 Class 300: off keeps t = tf, on uses t = tf - 2 mm with h unchanged.
+{
+  const profile = flangeProfileFromPinnedRows('WN-RF-NPS18-CL300', { bore: BORE });
+  const inputs = workbookSourcedInputs({ threadSeries: 'TEMA' });
+  const shownFor = (setting) => {
+    setField(panel, 'excludeRaisedFace', setting);
+    const out = {};
+    for (const condition of ['operating', 'seating']) {
+      out[condition] = Object.fromEntries(['SH', 'SR', 'ST', 'SA', 'boltStress', 'J'].map((id) => [id, shownCheck(panel, condition, id)]));
+    }
+    return out;
+  };
+  const off = shownFor('OFF');
+  const offInputs = textOf(byRole(panel, 'flange-appendix2-inputs'));
+  const on = shownFor('ON');
+  const onInputs = textOf(byRole(panel, 'flange-appendix2-inputs'));
+  const onNotices = textOf(byRole(panel, 'flange-appendix2-notices'));
+  const inputOff = handCalcInputFromProfile(profile, inputs, { P });
+  const inputOn = handCalcInputFromProfile(profile, inputs, { P }, { excludeRaisedFace: true });
+  assert.equal(inputOff.geometry.t, profile.flangeThickness);
+  assert.equal(inputOn.geometry.t, profile.flangeThickness - profile.raisedFaceHeight);
+  assert.equal(profile.raisedFaceHeight, 2);
+  assert.equal(inputOn.geometry.h, inputOff.geometry.h, 'the hub length is unchanged');
+  const directOff = appendix2HandCalc(inputOff, HAND_CALC_DEFAULT_OPTIONS);
+  const directOn = appendix2HandCalc(inputOn, HAND_CALC_DEFAULT_OPTIONS);
+  let worst = 0;
+  for (const [shown, direct] of [[off, directOff], [on, directOn]]) {
+    for (const condition of ['operating', 'seating']) {
+      for (const id of ['SH', 'SR', 'ST', 'SA', 'boltStress', 'J']) {
+        const expected = direct.checks[condition][id];
+        worst = Math.max(worst, Math.abs(shown[condition][id].value - expected.actual) / Math.abs(expected.actual));
+        assert.equal(shown[condition][id].pass, expected.pass, `${condition} ${id} pass flag`);
+      }
+    }
+  }
+  assert.ok(worst < 1e-12, `raised face option: panel differs from the direct hand calculation (worst ${worst})`);
+  for (const condition of ['operating', 'seating']) {
+    assert.ok(on[condition].SR.value > off[condition].SR.value, `${condition}: a thinner ring raises SR`);
+    for (const id of ['SH', 'SR', 'ST', 'SA', 'J']) assert.ok(on[condition][id].pass, `${condition} ${id} still passes with the raised face out`);
+  }
+  assert.match(offInputs, /includes the raised face/);
+  assert.match(onInputs, /less the 2 mm raised face/);
+  assert.match(onNotices, /Raised face left out of the ring thickness/);
+  const change = (id, condition) => on[condition][id].value / off[condition][id].value - 1;
+  results.push({
+    step: 'NPS18 CL300 raised face option, off and on, matches the direct hand calculation',
+    status: 'PASS',
+    worstRelativeDifference: worst,
+    t: { off: inputOff.geometry.t, on: inputOn.geometry.t },
+    changeOnVsOff: Object.fromEntries(['operating', 'seating'].map((c) => [c, Object.fromEntries(['SH', 'SR', 'ST', 'SA', 'J'].map((id) => [id, change(id, c)]))])),
+  });
+  setField(panel, 'excludeRaisedFace', 'OFF');
+}
 
 // 4. Owner entries replace placeholders, and the label changes with them.
 for (const [key, value] of [['Sa', 172], ['Sb', 172], ['Sfa', 138], ['Sfo', 138], ['Eamb', 200000], ['Eop', 200000]]) setField(panel, `override:${key}`, value);

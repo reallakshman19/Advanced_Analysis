@@ -293,8 +293,11 @@ is an option, and the default is the plain reading:
 Two workbook choices are kept because they define the method rather than a constant: XH
 is capped at 2, and the external loads enter Am and Moe but not Wo or the operating bolt
 stress. The seating bolt stress is Wg / Ab while the seating moment uses W, as in the
-workbook. The ring thickness t includes the raised face for Class 150 and 300, and the
-hub length is h = Y - t.
+workbook. By default the ring thickness t is the B16.5 tf, which includes the raised face
+for Class 150 and 300, and the hub length is h = Y - tf. An option (owner choice
+2026-12-16, off by default) leaves the raised face out: t = tf - 2 mm for Class 150 and 300,
+with h unchanged; Class 400 and above are not affected, because their tf already leaves the
+raised face out.
 
 Bolt root areas (UNC and the workbook's TEMA table) and the spiral wound gasket factors
 m and y can be taken from the workbook as a separate input set
@@ -382,7 +385,7 @@ Equation by equation (confidence is in the comparison, not in the edition):
 | Moe = 4 Me [I / (0.3846 Ip + I)] [hD / (C - 2 hD)] + Fa hD, with I and Ip | Match VIII-2 4.16 external loads (not part of VIII-1 App 2). Kab and Kcd are the rectangle torsion constants (Kcd is half of a 2C x D rectangle). | Medium-high |
 | Fa + 4 Me / G added to Wm1 for Am only | A workbook choice, not App 2. It is the H part of an equivalent pressure and leaves out the gasket part. | Medium-low: confirm the intended method |
 | Gasket m, y for spiral wound | Match Table 2-5.1 (carbon filler 2.5 / 69 MPa; stainless, Monel and nickel 3.0 / 69 MPa). That table is non-mandatory. | High |
-| Ring thickness t includes the 2 mm raised face (Class 150 and 300) | Not settled by the published text checked here. Leaving it out (h unchanged) raises SR by about 8.5%, SA by about 6% and SH, ST and J by 1 to 3% on NPS 18 Class 300; every check still passes. | Confirm convention |
+| Ring thickness t includes the 2 mm raised face (Class 150 and 300) | Not settled by the published text checked here. Leaving it out (h unchanged) raises SR by about 8.5%, SA by about 6% and SH, ST and J by 1 to 3% on NPS 18 Class 300; every check still passes. The panel's raised face option (off by default) gives either reading. | Confirm convention |
 
 Only the controlled edition can settle: allowable stresses and moduli (Section II
 Part D), figure readings for tapered hubs, the stated range of the curve fits, any change
@@ -432,6 +435,24 @@ also run it for every flange, or show the hand J only. The J row then names both
 each condition shows the FEA ring twist under the hand rotation, and a thick hub checked
 by hand only shows "Pass by hand, FEA not run". The FEA takes about half a second.
 
+"Leave the raised face out of ring thickness t" is off by default. Turned on, the hand
+calculation uses t = tf - raised face height for Class 150 and 300, the input list names t
+as "B16.5 tf less the 2 mm raised face" and a notice says so. On NPS 18 Class 300 with the
+workbook-sourced inputs and P = 5.11 MPa (t 58.8 to 56.8 mm):
+
+| Quantity (MPa unless noted), operating / seating | Off (t = tf) | On (t = tf - 2) | Change |
+|---|---|---|---|
+| SR | 101.8 / 119.5 | 110.4 / 129.6 | +8.4% |
+| SA | 94.8 / 111.2 | 100.2 / 117.6 | +5.7% |
+| SH | 87.8 / 103.0 | 90.0 / 105.6 | +2.6% |
+| ST | 48.1 / 56.4 | 48.7 / 57.1 | +1.3% |
+| Hand J, operating / seating | 0.304 / 0.357 | 0.312 / 0.366 | +2.6% |
+| FEA J, operating / seating | 0.445 / 0.452 | 0.445 / 0.452 | none |
+
+The same changes hold for both conditions and every check still passes. The FEA J does not
+move: the FEA models the real ring, and its flexibility ratio scales the hand J it is
+compared with, so the hand t cancels out.
+
 `node scripts/flange-appendix2-ui-check.mjs` (PASS, a few seconds) mounts the panel through
 the real workbench controller (only the DOM-heavy view is stubbed), sets the fields for
 NPS 18 Class 300 with a 434.94 mm bore, P = 5.11 MPa and the workbook-sourced bolt and
@@ -443,6 +464,9 @@ calculation, and on the pinned metric geometry it gives stresses 1.6 to 7 percen
 3 percent above the workbook's own values, from the geometry difference alone.
 With the rigidity check on its default it also checks that the shown J is the larger of
 the hand J and an independent FEA run, and that the FEA J governs on that thick hub.
+It checks that the raised face option is off by default, and that with it off and on every
+shown stress, bolt stress and J equals the direct hand calculation with t = tf and
+t = tf - 2 mm, that SR rises and every check still passes.
 
 ## Ring rotation: FEA against the Appendix 2 rigidity index
 
@@ -544,8 +568,8 @@ end force add rotation that the hand calculation's moment does not carry the sam
 2. Confirm the Appendix 2 load equations against the controlled edition. An independent
    check without it is done (see "Independent equation check"); no equation error found.
 3. Confirm against the controlled edition what that check could not settle: figure
-   readings and the curve fits' range, the raised face in t (about 8.5% on SR), how external loads enter
-   Am, Bsc in J, and which workbook choices (table above) to keep.
+   readings and the curve fits' range, the raised face in t (about 8.5% on SR; the panel now has an option for it, off by default),
+   how external loads enter Am, Bsc in J, and which workbook choices (table above) to keep.
 4. Supply the bore (pipe schedule) for the flanges you want analysed: the source has no
    usable bore for 72 of the 128 standard flanges, and for the rest it is the long neck
    ID, not necessarily your pipe.

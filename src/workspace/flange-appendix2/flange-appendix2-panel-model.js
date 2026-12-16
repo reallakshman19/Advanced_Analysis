@@ -53,10 +53,12 @@ export const METHOD_CHOICES = Object.freeze(['PLAIN', 'WORKBOOK']);
  * (g1 / t above 1/3, where J can read low), ALWAYS, or OFF.
  */
 export const FEA_RIGIDITY_CHOICES = Object.freeze(['AUTO', 'ALWAYS', 'OFF']);
+/** Leave the raised face out of the ring thickness t (owner choice 2026-12-16: off by default). */
+export const EXCLUDE_RAISED_FACE_CHOICES = Object.freeze(['OFF', 'ON']);
 export const OVERRIDE_KEYS = Object.freeze(['boltRootArea', 'm', 'y', 'Sa', 'Sb', 'Sfa', 'Sfo', 'Eop', 'Eamb']);
 
 const FORM_KEYS = Object.freeze([
-  'referenceId', 'bore', 'P', 'Fa', 'Me', 'inputSet', 'threadSeries', 'gasketType', 'methodChoices', 'feaRigidity', 'overrides',
+  'referenceId', 'bore', 'P', 'Fa', 'Me', 'inputSet', 'threadSeries', 'gasketType', 'methodChoices', 'feaRigidity', 'excludeRaisedFace', 'overrides',
 ]);
 
 /** Weld neck raised face flanges the panel offers. */
@@ -77,6 +79,7 @@ export function defaultFlangeAppendix2Form() {
     gasketType: 'SPIRAL_WOUND_CARBON_FILLED',
     methodChoices: 'PLAIN',
     feaRigidity: 'AUTO',
+    excludeRaisedFace: 'OFF',
     overrides: Object.freeze({}),
   });
 }
@@ -105,6 +108,7 @@ export function createFlangeAppendix2PanelModel(formValue = {}) {
 function computeModel(form) {
   if (!INPUT_SETS.includes(form.inputSet)) throw new Error(`Unknown input set ${form.inputSet}.`);
   if (!FEA_RIGIDITY_CHOICES.includes(form.feaRigidity)) throw new Error(`Unknown FEA rigidity choice ${form.feaRigidity}.`);
+  if (!EXCLUDE_RAISED_FACE_CHOICES.includes(form.excludeRaisedFace)) throw new Error(`Unknown raised face choice ${form.excludeRaisedFace}.`);
   if (!METHOD_CHOICES.includes(form.methodChoices)) throw new Error(`Unknown method choices ${form.methodChoices}.`);
   if (!WORKBOOK_THREAD_SERIES.includes(form.threadSeries)) throw new Error(`Unknown thread series ${form.threadSeries}.`);
   if (!WORKBOOK_GASKET_FACTORS[form.gasketType]) throw new Error(`Unknown gasket type ${form.gasketType}.`);
@@ -151,7 +155,9 @@ function computeModel(form) {
   if (rootAreaEntry === null && !Number.isFinite(inputs.boltRootArea[profile.boltSize])) {
     throw new Error(`No ${workbookSet ? 'workbook' : 'placeholder'} bolt root area for bolt size ${profile.boltSize}; enter one, or use the workbook-sourced input set.`);
   }
-  const input = handCalcInputFromProfile(profile, rootAreaInputs, { P, Fa, Me });
+  const excludeRaisedFace = form.excludeRaisedFace === 'ON';
+  const input = handCalcInputFromProfile(profile, rootAreaInputs, { P, Fa, Me }, { excludeRaisedFace });
+  const raisedFaceRemoved = excludeRaisedFace && profile.raisedFaceIncludedInTf;
 
   const provenance = [];
   const record = (quantity, value, unit, source, note = '') => {
@@ -164,7 +170,11 @@ function computeModel(form) {
   record('Bore B', gm.B, 'mm', boreEntry === null ? INPUT_SOURCES.PINNED_STANDARD : INPUT_SOURCES.OWNER_ENTRY,
     boreEntry === null ? 'Source long neck ID column' : '');
   record('Bolt circle C', gm.C, 'mm', INPUT_SOURCES.PINNED_STANDARD);
-  record('Ring thickness t (includes the raised face for Class 150/300)', gm.t, 'mm', INPUT_SOURCES.PINNED_STANDARD);
+  record(raisedFaceRemoved
+    ? `Ring thickness t (B16.5 tf ${round(profile.flangeThickness)} less the ${round(profile.raisedFaceHeight)} mm raised face)`
+    : `Ring thickness t (B16.5 tf; ${profile.raisedFaceIncludedInTf ? 'includes' : 'leaves out'} the raised face)`,
+  gm.t, 'mm', INPUT_SOURCES.PINNED_STANDARD,
+  excludeRaisedFace && !profile.raisedFaceIncludedInTf ? 'Raised face option on, but this class leaves it out of tf already' : '');
   record('Hub g0 / g1', `${round(gm.g0)} / ${round(gm.g1)}`, 'mm', INPUT_SOURCES.PINNED_STANDARD, 'From the bore and the hub diameters');
   record('Hub length h', gm.h, 'mm', INPUT_SOURCES.PINNED_STANDARD);
   record(`Bolts (${gm.boltCount} x ${profile.boltSize})`, gm.boltDia, 'mm', INPUT_SOURCES.PINNED_STANDARD);
@@ -226,6 +236,7 @@ function computeModel(form) {
   if (placeholderQuantities.length) notices.push(`PLACEHOLDER inputs in use (not code values): ${placeholderQuantities.join('; ')}.`);
   if (workbookQuantities.length) notices.push(`Inputs from the owner workbook, not checked against controlled ASME: ${workbookQuantities.join('; ')}.`);
   if (form.methodChoices === 'WORKBOOK') notices.push('Workbook method choices: 0.785 for pi/4, 3.14 in Hp, inch form of b, operating bolt allowable x2, J x1.013.');
+  if (raisedFaceRemoved) notices.push(`Raised face left out of the ring thickness: t = ${round(gm.t)} mm instead of tf ${round(profile.flangeThickness)} mm; the hub length h is unchanged.`);
   if (hand.factors.XHcapped) notices.push('XH was above 2 and is capped at 2, as in the workbook.');
   if (!hand.boltSpacing.withinMax) notices.push('Bolt spacing exceeds the maximum spacing.');
   const g1t = round(rigidity.hubThicknessRatio);

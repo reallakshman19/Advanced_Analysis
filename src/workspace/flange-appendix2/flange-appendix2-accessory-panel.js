@@ -11,6 +11,7 @@
 
 import { LAFEA_WORKBENCH_ACCESSORY_PANEL_SCHEMA } from '../lafea-workbench-accessory-panels.js';
 import {
+  EXCLUDE_RAISED_FACE_CHOICES,
   FEA_RIGIDITY_CHOICES,
   INPUT_SETS,
   INPUT_SOURCES,
@@ -42,6 +43,10 @@ const FEA_RIGIDITY_LABELS = Object.freeze({
   AUTO: 'FEA ring twist beside J for thick hubs (g1/t above 1/3), larger governs',
   ALWAYS: 'FEA ring twist beside J for every flange, larger governs',
   OFF: 'Hand J only',
+});
+const RAISED_FACE_LABELS = Object.freeze({
+  OFF: 'Off: t is the B16.5 tf (includes the 2 mm raised face for Class 150/300)',
+  ON: 'On: leave the raised face out of t (t = tf - raised face height)',
 });
 const OVERRIDE_LABELS = Object.freeze({
   boltRootArea: 'Bolt root area per bolt (mm2)',
@@ -131,6 +136,7 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {} } = {}
       Object.fromEntries(Object.entries(WORKBOOK_GASKET_FACTORS).map(([key, value]) => [key, value.label]))),
     select('methodChoices', 'Method choices', METHOD_CHOICES, METHOD_LABELS),
     select('feaRigidity', 'Rigidity check', FEA_RIGIDITY_CHOICES, FEA_RIGIDITY_LABELS),
+    select('excludeRaisedFace', 'Leave the raised face out of ring thickness t', EXCLUDE_RAISED_FACE_CHOICES, RAISED_FACE_LABELS),
     el('fieldset', {}, [el('legend', { text: 'Optional entries (leave blank to use the input set)' }), ...OVERRIDE_KEYS.map(overrideInput)]),
   ]);
 
