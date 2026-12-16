@@ -18,7 +18,10 @@ const manifest = JSON.parse(readFileSync(join(packageRoot, 'SOURCE_MANIFEST.json
 const problems = [];
 const listed = new Set(manifest.files.map((f) => f.file));
 
-const NEW_FILES = new Set(['src/errors.js', 'src/model.js', 'src/index.js', 'parity/lfea/capture-lfea-parity.mjs']);
+const NEW_FILES = new Set([
+  'src/errors.js', 'src/model.js', 'src/index.js', 'parity/lfea/capture-lfea-parity.mjs',
+  'src/nonlinear/lu.js', 'src/nonlinear/checkpoint-codec.js', 'src/nonlinear/operators.js',
+]);
 function walk(dir, out = []) {
   for (const name of readdirSync(dir)) {
     const full = join(dir, name);

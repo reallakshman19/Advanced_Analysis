@@ -1,8 +1,8 @@
 {
   "name": "fea-core",
   "private": true,
-  "version": "0.1.0",
-  "description": "Shared linear FEA core for advanced_analysis tools, kept apart from LFEA, LAFEA and the 3D modeller. Phase 1: linear static solve with per-node DOF sets, SI units.",
+  "version": "0.2.0",
+  "description": "Shared FEA core for advanced_analysis tools, kept apart from LFEA, LAFEA and the 3D modeller. Linear static solve and a nonlinear static driver with contact and friction kernels; per-node DOF sets, SI units.",
   "type": "module",
   "main": "./src/index.js",
   "exports": {

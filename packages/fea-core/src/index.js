@@ -21,3 +21,10 @@ export {
   frame3dElement,
   planeFrameXYElement,
 } from './elements/frame3d.js';
+export { FRICTION_ALGORITHM, FRICTION_STATES, frictionReturn, penaltyCoulomb1D } from './kernels/friction-return.js';
+export { annularSeat } from './kernels/annular-seat.js';
+export { ringModeStiffness, ringContactResponse } from './kernels/ring-modes.js';
+export { corotationalBeam2D } from './kernels/corotational-beam.js';
+export { luSolve } from './nonlinear/lu.js';
+export { NONLINEAR_ENGINE, NONLINEAR_DEFAULTS, RUN_STATUS, solveNonlinearStatic, prepareNonlinearModel, createCheckpoint, readCheckpoint } from './nonlinear/driver.js';
+export { stableStringify, fnv1a } from './nonlinear/checkpoint-codec.js';

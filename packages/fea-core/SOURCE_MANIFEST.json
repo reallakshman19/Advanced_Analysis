@@ -263,6 +263,124 @@
         }
       ],
       "note": "Written by parity/lfea/capture-lfea-parity.mjs from the live LFEA solver; CI regenerates it and fails on any difference."
+    },
+    {
+      "file": "src/kernels/friction-return.js",
+      "treatment": "ADAPTED",
+      "sources": [
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "c1db8c89df0f717bbe82d65a8cd04dc8d03f0511",
+          "pullRequest": 460,
+          "path": "converters/engineering-calculations/supports/pu-a1-r10.html",
+          "gitBlob": "c9504b926ee08fdafeea517538d1477097079e30",
+          "lines": "1332 (coulomb), fixedCapFriction"
+        }
+      ],
+      "note": "The one friction algorithm in fea-core: elastic predictor and radial return with the cap fixed per evaluation and a consistent tangent, the arithmetic of PU-A1 fixedCapFriction (1 to 3 tangential directions). penaltyCoulomb1D keeps coulomb()'s arithmetic in SI names. CL-A1's vector return and the CAESAR stick-spring/constant-force method are the same law and are not copied."
+    },
+    {
+      "file": "src/kernels/annular-seat.js",
+      "treatment": "ADAPTED",
+      "sources": [
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "c1db8c89df0f717bbe82d65a8cd04dc8d03f0511",
+          "pullRequest": 460,
+          "path": "converters/engineering-calculations/supports/pu-a1-r10.html",
+          "gitBlob": "c9504b926ee08fdafeea517538d1477097079e30",
+          "lines": "1443 (transverseSeat)"
+        }
+      ],
+      "note": "Arithmetic of transverseSeat unchanged; inputs renamed to SI quantities and missing or non-finite inputs refused instead of defaulted."
+    },
+    {
+      "file": "src/kernels/ring-modes.js",
+      "treatment": "ADAPTED",
+      "sources": [
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "c1db8c89df0f717bbe82d65a8cd04dc8d03f0511",
+          "pullRequest": 460,
+          "path": "converters/engineering-calculations/supports/pu-a1-r10.html",
+          "gitBlob": "c9504b926ee08fdafeea517538d1477097079e30",
+          "lines": "1595 (carrierAudit), 1693 (ringFeedback)"
+        }
+      ],
+      "note": "Mode stiffness and contact response arithmetic kept (cos and sin terms per harmonic). Ring record takes SI quantities; pressures and harmonic count are required, not defaulted."
+    },
+    {
+      "file": "src/kernels/corotational-beam.js",
+      "treatment": "ADAPTED",
+      "sources": [
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "c1db8c89df0f717bbe82d65a8cd04dc8d03f0511",
+          "pullRequest": 460,
+          "path": "converters/engineering-calculations/supports/pu-a1-r10.html",
+          "gitBlob": "c9504b926ee08fdafeea517538d1477097079e30",
+          "lines": "1325 (beam)"
+        }
+      ],
+      "note": "Planar corotational beam arithmetic of beam() kept, in SI names; returns end forces, axial force, shear, end moments, energy and extreme-fibre stress."
+    },
+    {
+      "file": "src/nonlinear/driver.js",
+      "treatment": "ADAPTED",
+      "sources": [
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "c1db8c89df0f717bbe82d65a8cd04dc8d03f0511",
+          "pullRequest": 460,
+          "path": "converters/engineering-calculations/supports/pu-a1-r10.html",
+          "gitBlob": "c9504b926ee08fdafeea517538d1477097079e30",
+          "lines": "1766 (tangent), 1769 (solveActive), ~1772 (solve), run() path stepping"
+        }
+      ],
+      "note": "PU-A1 rules kept: Newton with step halving on a normalised force and moment residual, active-set loop with cycle detection and a change budget, load stepping with halving cutbacks, a minimum step, growth by 1.5 and event refinement. New: analytic tangents from the operators instead of PU-A1's forward-difference columns, dense LU, per-node DOF sets, a committed state that rejected trials never touch, equilibrium reported at every accepted step, and checksummed checkpoints for restart."
+    },
+    {
+      "file": "parity/pu-a1/pu-a1-r10-driver-harness.js",
+      "treatment": "COPIED_TEST_ONLY",
+      "sources": [
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "c1db8c89df0f717bbe82d65a8cd04dc8d03f0511",
+          "pullRequest": 460,
+          "path": "converters/engineering-calculations/supports/pu-a1-r10.html",
+          "gitBlob": "c9504b926ee08fdafeea517538d1477097079e30",
+          "lines": "1332 (coulomb, copied unchanged); 1766-1772 and run() rewritten as a harness"
+        }
+      ],
+      "note": "Test oracle, not part of fea-core. coulomb() copied unchanged; beamK and linear come from pu-a1-r10-oracle.js. The forward-difference tangent, solveActive, solve and path logic are re-typed from pu-a1-r10.html for a plain beam-and-contact model, so the driver can be compared step by step."
+    },
+    {
+      "file": "parity/pu-a1/kernel-saved-results.json",
+      "treatment": "COPIED_TEST_ONLY",
+      "sources": [
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "c1db8c89df0f717bbe82d65a8cd04dc8d03f0511",
+          "pullRequest": 460,
+          "path": "converters/engineering-calculations/supports/pu-a1-external/mechanism-verification-results.json",
+          "gitBlob": "347684358c10bd8eef0fd00206fce15dc1d6a1bc"
+        },
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "c1db8c89df0f717bbe82d65a8cd04dc8d03f0511",
+          "pullRequest": 460,
+          "path": "converters/engineering-calculations/common-fea/contact-verification-receipt.json",
+          "gitBlob": "5b44c3e17ad167d6e94e228b43ddaf4399edc2b5"
+        },
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "c1db8c89df0f717bbe82d65a8cd04dc8d03f0511",
+          "pullRequest": 460,
+          "path": "converters/engineering-calculations/common-fea/friction-contract-local.json",
+          "gitBlob": "b69face1d11079eb122d7451edf5fd291615b9c4"
+        }
+      ],
+      "note": "RING, SEAT, CORNELL and STEEL rows and their 45 checks, the 12 Coulomb and 5 seat receipt cases, and the 12 friction rows, with values unchanged and unused fields dropped. PR460 is a draft and not merged."
     }
   ]
 }
