@@ -146,6 +146,11 @@ so CI reads the stored oracle and does not rerun the capture.
   words; when the inputs are missing, the run keeps the rigid seat and gives
   R10's warning, as R10 does. Step records carry the seat feedback in PU-A1
   units.
+- **Terminal biaxial screen event** (from PR460 head 4c66f4f): with a
+  progressive seat, the app's screens hook gets the seat profiles
+  (`seatProfiles`, moment and contact share per leg, PU-A1 units), and a
+  `sectionAudit.terminalBending` utilization above 1 is an event for step
+  refinement, as in R10.
 
 ### What the seat parity covers
 

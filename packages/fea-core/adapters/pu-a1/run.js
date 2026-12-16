@@ -31,7 +31,7 @@ import { buildUboltProblem } from './ubolt-model.js';
  * @param {string|null} [options.pauseAfter]  'Gravity', 'Rotation' or 'Unload'
  * @param {object|null} [options.resume]  checkpoint returned by an earlier paused run
  */
-export const UBOLT_ADAPTER = Object.freeze({ id: 'fea-core-adapter-pu-a1-ubolt', version: '1.1.0', source: 'PU-A1 R10 RG-01 (3D_Converters PR460 pu-a1-r10.html; coupled and progressive seat from head beb1680)' });
+export const UBOLT_ADAPTER = Object.freeze({ id: 'fea-core-adapter-pu-a1-ubolt', version: '1.2.0', source: 'PU-A1 R10 RG-01 (3D_Converters PR460 pu-a1-r10.html; coupled and progressive seat from head beb1680; terminal biaxial screen event from head 4c66f4f)' });
 
 const INSTALL = ['Installation', 'Tighten left', 'Tighten right'];
 const SERVICE = ['Payload', 'Torque', 'Rotation', 'Unload', 'Reverse'];
@@ -60,7 +60,14 @@ function appView(s, ctx) {
     memberRest: ctx.memberRest.map(pt),
     ends: ctx.ends.slice(),
     mesh: meshView(ctx.mesh),
+    seatProfiles: seatProfilesView(s.seatFeedback),
   };
+}
+
+/** Progressive seat profiles as R10 passes them to sectionChecks (mm units); null otherwise. */
+function seatProfilesView(f) {
+  if (!f?.active || !f.progressive) return null;
+  return f.profiles.map((z) => ({ moment_Nmm: mm(z.moment), contactFraction: z.contactFraction }));
 }
 
 /** The rod mesh in PU-A1 units, as R10 mesh() returns it. */
@@ -89,6 +96,7 @@ function eventReasons(s, stageName, c, flexible, cfg) {
     s.maxStress > cfg.materials.Sm ? 'U-bolt elastic stress criterion exceeded' : null,
     flexible && s.memberStress > cfg.materials.memberSm ? 'M1 elastic stress criterion exceeded' : null,
     [sa?.crown, sa?.thread, sa?.shank].some((v) => v?.utilization > 1) ? 'U-bolt section stress screen exceeded' : null,
+    sa?.terminalBending?.some((v) => v?.utilization > 1) ? 'Conditional terminal biaxial stress screen exceeded' : null,
     flexible && sa?.net?.utilization > 1 ? 'M1 drilled net section screen exceeded' : null,
     flexible && sa?.flange?.some((v) => v.utilization > 1) ? 'Local flange-strip screen exceeded' : null,
     flexible && sa?.hardware?.some((v) => v.rows.some((r) => r.utilization > 1)) ? 'Hardware nominal screen exceeded' : null,

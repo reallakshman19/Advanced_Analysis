@@ -462,9 +462,17 @@
           "path": "converters/engineering-calculations/supports/pu-a1-r10.html",
           "gitBlob": "639d46461193c3e5ef082e3e472d85bca2c43e72",
           "lines": "1924 (seat warning, first in the list)"
+        },
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "4c66f4fd7981589004ee42b27c667dcbe639f5cc",
+          "pullRequest": 460,
+          "path": "converters/engineering-calculations/supports/pu-a1-r10.html",
+          "gitBlob": "2ed90fbdaefdae6a7ce2f65b6a473e9a993a7f82",
+          "lines": "1354 (terminal biaxial screen event), 1868 (progressive seat profiles passed to sectionChecks)"
         }
       ],
-      "note": "Runs a PU-A1 case on fea-core's staged path driver and reports steps and summary with R10's field names and PU-A1 units. Without the screens hook the run says the design screens were not assessed. Seat feedback per step and R10's seat warning from PR460 head beb1680."
+      "note": "Runs a PU-A1 case on fea-core's staged path driver and reports steps and summary with R10's field names and PU-A1 units. Without the screens hook the run says the design screens were not assessed. Seat feedback per step and R10's seat warning from PR460 head beb1680. The conditional terminal biaxial screen event, and the seat profiles the app's screens need for it, from PR460 head 4c66f4f."
     },
     {
       "file": "parity/pu-a1/full-model/pu-a1-r10-screens.js",

@@ -218,3 +218,24 @@ test('PU-A1 seat: R10\'s refusals come back with R10\'s words', () => {
   delete reference.materials.seatCoupling;
   assert.equal(uboltSeatCompliance(toSI(reference)), null);
 });
+
+test('PU-A1 seat: the app\'s screens get the progressive seat profiles, and a terminal biaxial screen over 1 refines the path', () => {
+  const c = caseById('progressive-level');
+  const moments = [];
+  const plain = runUBolt(c, { screens: (v) => {
+    assert.equal(v.seatProfiles.length, 2);
+    for (const p of v.seatProfiles) {
+      assert.ok(Number.isFinite(p.moment_Nmm) && p.contactFraction >= 0 && p.contactFraction <= 1);
+      moments.push(Math.abs(p.moment_Nmm));
+    }
+    return screensFor(c)(v);
+  } });
+  const limit = Math.max(...moments) / 2;
+  assert.ok(limit > 0);
+  // R10 4c66f4f: sectionAudit.terminalBending utilization above 1 is an event.
+  const screened = runUBolt(c, { screens: (v) => ({ ...screensFor(c)(v), sectionAudit: { ...screensFor(c)(v).sectionAudit, terminalBending: v.seatProfiles.map((p) => ({ utilization: Math.abs(p.moment_Nmm) > limit ? 2 : 0.5 })) } }) });
+  assert.equal(screened.status, plain.status);
+  assert.ok(screened.steps.length > plain.steps.length, `${screened.steps.length} steps with the screen, ${plain.steps.length} without`);
+  const coupled = caseById('coupled-balanced');
+  runUBolt(coupled, { screens: (v) => { assert.equal(v.seatProfiles, null); return screensFor(coupled)(v); } });
+});
