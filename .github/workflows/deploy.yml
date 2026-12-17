@@ -47,8 +47,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build Vite application
-        run: npm run build
+      # Builds the main app for the Pages path (/Advanced_Analysis/) and adds
+      # the flange design page (flange.html) with its worker to the same site.
+      - name: Build the site with the flange page
+        run: npm run build:site
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
