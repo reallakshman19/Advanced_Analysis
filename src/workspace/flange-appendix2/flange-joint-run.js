@@ -43,6 +43,7 @@ export function jointRunInputFromPanelModel(model) {
     schema: FLANGE_JOINT_RUN_SCHEMA,
     referenceId: model.referenceId,
     bore,
+    dimensions: Object.freeze({ ...(model.dimensionEdits ?? {}) }),
     elasticModulus: input.modulus.Eamb,
     poissonRatio: PLACEHOLDER_INPUTS.material.poissonRatio,
     preload: handCalc.loads.W,
@@ -59,7 +60,10 @@ export function jointRunInputFromPanelModel(model) {
 export function runFlangeJointForPanel(runInput) {
   if (runInput?.schema !== FLANGE_JOINT_RUN_SCHEMA) throw new Error('Not a flange panel joint run input.');
   const started = Date.now();
-  const profile = flangeProfileFromPinnedRows(runInput.referenceId, runInput.bore === null ? {} : { bore: runInput.bore });
+  const profile = flangeProfileFromPinnedRows(runInput.referenceId, {
+    ...(runInput.bore === null ? {} : { bore: runInput.bore }),
+    dimensions: runInput.dimensions ?? {},
+  });
   const joint = analyseFlangeJoint(profile, {
     material: { ...PLACEHOLDER_INPUTS.material, elasticModulus: runInput.elasticModulus, poissonRatio: runInput.poissonRatio },
     preload: runInput.preload,
@@ -88,6 +92,8 @@ export function runFlangeJointForPanel(runInput) {
     schema: FLANGE_JOINT_RUN_SCHEMA,
     status: joint.status,
     referenceId: joint.referenceId,
+    geometrySource: profile.geometrySource,
+    editedDimensions: profile.editedDimensions.map((e) => ({ ...e })),
     gasketCurveStatus: joint.gasketCurveStatus,
     gasketCurveNote: PLACEHOLDER_SPIRAL_WOUND_GASKET.note,
     preload: joint.preload,

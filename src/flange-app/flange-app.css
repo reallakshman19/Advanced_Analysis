@@ -13,3 +13,33 @@ th, td { border: 1px solid color-mix(in srgb, currentColor 25%, transparent); pa
 [data-role='flange-joint-plots'] { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
 [data-role='flange-joint-status'][data-status='RUNNING'] { font-style: italic; }
 [data-role='flange-joint-status'][data-status='ERROR'] { color: #b42318; }
+
+/* Flange input sketch (shared sketch kit, styles adapted from the WRC module's wrc.css). */
+:root {
+  --ui-text: #1d2733; --ui-text-soft: #2c3a4c; --ui-muted: #6b7a8f; --ui-control-line: #c8d6ea;
+  --ui-accent: #2f6fd6; --ui-warn: #b98418; --ui-warn-text: #9a5b00; --ui-panel: #ffffff; --ui-line: #c9d3e0;
+  --ui-bad-bg: #fde8e8; --ui-bad-text: #8a1c1c;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ui-text: #dbe5f4; --ui-text-soft: #c9d6ea; --ui-muted: #8ea2c0; --ui-control-line: #2b4a78;
+    --ui-accent: #4c8dff; --ui-warn: #c99a2e; --ui-warn-text: #e0b955; --ui-panel: #07101f; --ui-line: #263a5a;
+    --ui-bad-bg: #3a1010; --ui-bad-text: #ffb4b4;
+  }
+}
+.vsketch { margin: 0 0 12px; padding: 8px 10px; border: 1px solid var(--ui-line); border-radius: 8px; background: var(--ui-panel); color: var(--ui-text); }
+.vsketch__tools { display: flex; gap: 8px; margin-bottom: 6px; }
+.vsketch__tools button { font: inherit; font-size: 0.85rem; padding: 2px 10px; }
+.vsketch__frame { position: relative; overflow-x: auto; }
+.vsketch__views { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: flex-end; color: var(--ui-muted); }
+.vsketch__view { max-width: 100%; height: auto; font-family: inherit; }
+.vsketch__caption { margin: 4px 0 0; color: var(--ui-muted); font-size: 0.8rem; }
+.vsketch__caption[data-state='ERROR'] { color: var(--ui-bad-text); }
+.vsketch__edit { cursor: text; outline: none; }
+.vsketch__edit:hover rect, .vsketch__edit:focus-visible rect { stroke-width: 1.8; stroke: var(--ui-accent); }
+.vsketch__edit:hover text, .vsketch__edit:focus-visible text { text-decoration: underline; }
+.vsketch__editbox { position: absolute; z-index: 2; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 4px; padding: 3px 5px; border: 1px solid var(--ui-accent); border-radius: 4px; background: var(--ui-panel); box-shadow: 0 2px 10px rgb(0 0 0 / 35%); }
+.vsketch__editbox input { width: 7.5em; font: inherit; font-size: 13px; }
+.vsketch__editbox em { color: var(--ui-muted); font-style: normal; font-size: 12px; }
+.vsketch__editbox small { position: absolute; top: 100%; left: 0; margin-top: 3px; padding: 2px 6px; white-space: nowrap; border-radius: 3px; background: var(--ui-bad-bg); color: var(--ui-bad-text); font-size: 12px; }
+[data-role='flange-dimensions'] input::placeholder { opacity: 0.6; }

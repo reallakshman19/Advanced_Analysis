@@ -104,10 +104,12 @@ const shownRotation = (panel, condition) => {
 const sourcesShown = (panel) => all(byRole(panel, 'flange-appendix2-inputs'), (n) => n.dataset.source !== undefined).map((n) => n.dataset.source);
 // The panel's model rebuilt from the values now in its form fields (full precision, unlike the rendered text).
 const formFromFields = (panel) => {
-  const form = { overrides: {} };
+  const form = { overrides: {}, dimensions: {} };
   for (const node of all(panel, (n) => n.dataset.field !== undefined)) {
     const name = node.dataset.field;
-    if (name.startsWith('override:')) { if (node.value !== '') form.overrides[name.slice(9)] = node.value; } else form[name] = node.value;
+    if (name.startsWith('override:')) { if (node.value !== '') form.overrides[name.slice(9)] = node.value; } else if (name.startsWith('dimension:')) {
+      if (node.value !== '') form.dimensions[name.slice(10)] = node.value;
+    } else form[name] = node.value;
   }
   return form;
 };
