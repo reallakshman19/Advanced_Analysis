@@ -16,6 +16,7 @@
     "benchmark:tabs": "node scripts/run-advanced-tab-benchmarks.mjs",
     "build": "node scripts/advanced-shell-contract-check.mjs && vite build && node scripts/bundle-chunk-check.mjs",
     "build:pages": "node scripts/advanced-shell-contract-check.mjs && vite build --config vite.pages.config.js && node scripts/bundle-chunk-check.mjs docs/site",
+    "build:site": "node scripts/advanced-shell-contract-check.mjs && vite build --base /Advanced_Analysis/ && node scripts/bundle-chunk-check.mjs && vite build --config vite.flange.config.js && node scripts/site-add-flange.mjs",
     "check:advanced-shell": "node scripts/advanced-shell-contract-check.mjs",
     "check:master-data-containment": "node scripts/master-data-containment-check.mjs",
     "check:core-fea": "node scripts/run-core-fea-checks.mjs",
