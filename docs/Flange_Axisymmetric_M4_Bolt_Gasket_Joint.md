@@ -182,6 +182,31 @@ The repo's required bolt area does not change, because gasket seating governs Am
   152.6 mm; even the full 197 mm stud length moves the operating bolt load by under 0.2%. Not
   coded.
 
+## Flange design page, end to end (owner's yes, 2026-12-17)
+
+`flange.html` (entry `src/flange-app/main.js`) puts the flange panel on its own page. Every
+form change rebuilds the hand calculation at once and reruns the bolted joint FEA in a module
+Web Worker (`flange-joint-worker.js`), newest inputs first, so the page does not freeze during
+the few seconds a run takes. The panel shows the joint results (bolt load, gasket reaction and
+stress, face opening, ring twist, joint J beside the hand J, highest von Mises stress) and four
+plots: the mesh, von Mises stress on the deformed shape for bolt-up and operating, gasket stress
+across the face, and bolt load through the load steps.
+
+Chain: form -> pinned B16.5 profile and hand calculation -> run input (preload = Appendix 2 W,
+P, bolt root area, ambient E, Fa, Me and G) -> worker -> `analyseFlangeJoint` (mesh, bolt bar,
+nonlinear gasket, Fa + 4|Me|/G at the pipe end) -> results and plots on the page.
+The joint J is shown beside the panel's checks and does not change any pass or fail row.
+
+The page is separate from `lafea.html`, because the LAFEA production composition checks fix
+that page's entry and controller. Build: `npm run build:flange` (`vite.flange.config.js`).
+
+`npm run check:flange-panel-e2e` (9 gates, all PASS, about 40 s) drives the page through its form
+fields: page wiring, newest inputs win, the page result equals a direct `analyseFlangeJoint`
+call, the table and four plots are on the page, Fa and Me and pressure reach the FEA, the worker
+message path gives the same result, off and bad input run nothing, and the panel's checks are
+unchanged. NPS 18 Class 300, workbook set, P 2.7 MPa: operating ring twist 0.1200 deg without
+external loads and 0.1234 deg with the workbook Fa and Me; gasket reaction 970,599 to 797,269 N.
+
 ## Open items for the owner
 
 1. Gasket data: published EN 13555 data moves results under 1.5% (see the web check), so the
@@ -191,4 +216,6 @@ The repo's required bolt area does not change, because gasket seating governs Am
    and whether the FEA J in the panel should use the joint's operating bolt load instead of Wo.
 4. CalculiX in CI: the cross-check prints NOT_RUN where ccx is not installed, so it is not part
    of repo CI; adding CalculiX to a CI job is a workflow change for you to decide.
-5. Not yet in the Appendix 2 panel: the joint model is a library function and a check script.
+5. The flange design page has not been opened in a browser yet: that needs the project's npm
+   packages installed. The end-to-end check drives the same page code in Node.
+6. Whether the joint J should govern the rigidity check (today it is shown beside it).

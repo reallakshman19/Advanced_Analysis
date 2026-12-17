@@ -359,6 +359,20 @@ function interfaceLoadCase(flex, solved, loadCaseId, loadFactor) {
 }
 
 /**
+ * Plotting field of one solved step: nodal displacements [nodeId, ur, uz]
+ * (pipe-end support frame) and element-average von Mises stress (MPa).
+ */
+function stepField(loadCase) {
+  return {
+    displacements: loadCase.nodalDisplacements.map((row) => [row.nodeId, row.ur, row.uz]),
+    elementVonMises: loadCase.elementResults.map((row) => [
+      row.elementId,
+      row.gaussPointResults.reduce((sum, gp) => sum + gp.vonMises, 0) / row.gaussPointResults.length,
+    ]),
+  };
+}
+
+/**
  * Equivalent axial force of an external axial force Fa (N) and bending moment
  * Me (N m) on the joint: Fa + 4 |Me| / G, the term ASME VIII-2 4.16 adds to
  * the operating bolt load (G gasket reaction diameter, mm).
@@ -384,11 +398,13 @@ export function equivalentAxialForce({ axialForce = 0, momentNm = 0, gasketReact
  *              4.16 bolt load uses; an axisymmetric model cannot carry the
  *              moment itself, so applying it all round is conservative for
  *              the gasket and overstates the mean bolt load change.
+ *   includeFields (default false): add each step's nodal displacements and
+ *              element-average von Mises stress (field) for plotting.
  */
 export function analyseFlangeJoint(profile, {
   wallDivisions = 4, gasketDivisions = 8, holeTreatment = 'SMEARED_MODULUS_BAND', hubFilletRadius = 0, material,
   preload, pressure, bolt, gasketModel = 'NONLINEAR', gasketCurve = PLACEHOLDER_SPIRAL_WOUND_GASKET, linearModulus,
-  boltUpSteps = 4, pressureSteps = 5, pressurePenetration = true, externalLoads = null,
+  boltUpSteps = 4, pressureSteps = 5, pressurePenetration = true, externalLoads = null, includeFields = false,
 } = {}) {
   if (!GASKET_MODELS.includes(gasketModel)) throw new Error(`Unknown gasket model ${gasketModel}.`);
   if (gasketModel === 'LINEAR' && !(linearModulus > 0)) throw new Error('A LINEAR gasket needs linearModulus (MPa per mm of compression).');
@@ -464,6 +480,7 @@ export function analyseFlangeJoint(profile, {
       interfaceConsistencyMm: consistency,
       supportReaction: lc.supportReactions,
       results: extractFlangeResults(flex.mesh, { materials: flex.baseModel.materials }, lc),
+      ...(includeFields ? { field: stepField(lc) } : {}),
     };
   };
   return {

@@ -15,6 +15,7 @@ import {
   FEA_RIGIDITY_CHOICES,
   INPUT_SETS,
   INPUT_SOURCES,
+  JOINT_FEA_FORM_CHOICES,
   METHOD_CHOICES,
   OVERRIDE_KEYS,
   createFlangeAppendix2PanelModel,
@@ -22,6 +23,8 @@ import {
   flangeAppendix2FlangeChoices,
 } from './flange-appendix2-panel-model.js';
 import { WORKBOOK_BOLT_MATERIALS, WORKBOOK_FLANGE_MATERIALS, WORKBOOK_GASKET_FACTORS } from '../../core/flange-axisymmetric/index.js';
+import { createFlangeJointRunner, jointRunInputFromPanelModel } from './flange-joint-run.js';
+import { boltPlot, gasketPlot, meshPlot, stressPlot } from './flange-joint-plots.js';
 
 export const FLANGE_APPENDIX2_PANEL_ID = 'FLANGE_APPENDIX2_HAND_CALC';
 export const FLANGE_APPENDIX2_PANEL_LABEL = 'Flange Appendix 2 hand calculation';
@@ -44,6 +47,10 @@ const FEA_RIGIDITY_LABELS = Object.freeze({
   ALWAYS: 'FEA ring twist beside J for every flange, larger governs',
   OFF: 'Hand J only',
 });
+const JOINT_FEA_LABELS = Object.freeze({
+  AUTO: 'Run after each change (bolts, nonlinear gasket, Fa and Me in the model; a few seconds, in the background)',
+  OFF: 'Off',
+});
 const RAISED_FACE_LABELS = Object.freeze({
   OFF: 'Off: t is the B16.5 tf (includes the 2 mm raised face for Class 150/300)',
   ON: 'On: leave the raised face out of t (t = tf - raised face height)',
@@ -64,7 +71,7 @@ const OVERRIDE_LABELS = Object.freeze({
  * Mount the panel into a host element. Returns a small controller; the
  * accessory descriptor below wraps it to the { destroy } contract.
  */
-export function mountFlangeAppendix2Panel(hostElement, { initialForm = {} } = {}) {
+export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, jointRunner = null } = {}) {
   if (!hostElement || typeof hostElement !== 'object' || !hostElement.ownerDocument?.createElement) {
     throw new TypeError('Flange Appendix 2 panel needs a host element with an owner document.');
   }
@@ -141,11 +148,13 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {} } = {}
     select('methodChoices', 'Method choices', METHOD_CHOICES, METHOD_LABELS),
     select('feaRigidity', 'Rigidity check', FEA_RIGIDITY_CHOICES, FEA_RIGIDITY_LABELS),
     select('excludeRaisedFace', 'Leave the raised face out of ring thickness t', EXCLUDE_RAISED_FACE_CHOICES, RAISED_FACE_LABELS),
+    select('jointFea', 'Bolted joint FEA', JOINT_FEA_FORM_CHOICES, JOINT_FEA_LABELS),
     el('fieldset', {}, [el('legend', { text: 'Optional entries (leave blank to use the input set)' }), ...OVERRIDE_KEYS.map(overrideInput)]),
   ]);
 
   const output = el('div', { dataset: { role: 'flange-appendix2-output' }, attrs: { 'aria-live': 'polite' } });
-  section.append(heading, intro, formNode, output);
+  const jointOutput = el('div', { dataset: { role: 'flange-joint-output' }, attrs: { 'aria-live': 'polite' } });
+  section.append(heading, intro, formNode, output, jointOutput);
   hostElement.append(section);
 
   function table(role, headers, rows) {
@@ -206,18 +215,112 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {} } = {}
     );
   }
 
+  // Bolted joint FEA: one run at a time in the background, newest inputs win.
+  const runner = jointRunner ?? createFlangeJointRunner();
+  const ownsRunner = jointRunner === null;
+  let joint = { status: 'IDLE', input: null, result: null, error: null, serial: 0 };
+  let settleWaiters = [];
+  const settle = () => {
+    const waiters = settleWaiters;
+    settleWaiters = [];
+    for (const resolve of waiters) resolve(joint);
+  };
+
+  function startJoint() {
+    const input = model.ok ? jointRunInputFromPanelModel(model) : null;
+    const serial = joint.serial + 1;
+    if (!input) {
+      joint = { status: model.ok ? 'OFF' : 'NO_INPUT', input: null, result: null, error: null, serial };
+      renderJoint();
+      settle();
+      return;
+    }
+    joint = { status: 'RUNNING', input, result: joint.result, error: null, serial };
+    renderJoint();
+    runner.run(input).then((reply) => {
+      if (destroyed || reply.superseded || joint.serial !== serial) return;
+      joint = reply.ok
+        ? { status: 'DONE', input, result: reply.result, error: null, serial }
+        : { status: 'ERROR', input, result: null, error: reply.error, serial };
+      renderJoint();
+      settle();
+    });
+  }
+
+  function renderJoint() {
+    const heading2 = el('h4', { text: 'Bolted joint FEA: preloaded bolts, nonlinear gasket with face separation, external loads in the model' });
+    if (joint.status === 'OFF') {
+      jointOutput.replaceChildren(heading2, el('p', { dataset: { role: 'flange-joint-status', status: 'OFF' }, text: 'The bolted joint FEA is off.' }));
+      return;
+    }
+    if (joint.status === 'NO_INPUT') {
+      jointOutput.replaceChildren(heading2, el('p', { dataset: { role: 'flange-joint-status', status: 'NO_INPUT' }, text: 'Fix the input above to run the bolted joint FEA.' }));
+      return;
+    }
+    if (joint.status === 'ERROR') {
+      jointOutput.replaceChildren(heading2, el('p', { dataset: { role: 'flange-joint-status', status: 'ERROR' }, attrs: { role: 'alert' }, text: `The bolted joint FEA could not run: ${joint.error}` }));
+      return;
+    }
+    if (joint.status === 'RUNNING') {
+      const running = el('p', { dataset: { role: 'flange-joint-status', status: 'RUNNING' }, text: `Running the bolted joint FEA for ${joint.input.referenceId} at P ${joint.input.pressure} MPa${joint.input.externalLoads ? ' with Fa and Me' : ''}...` });
+      jointOutput.replaceChildren(heading2, running);
+      return;
+    }
+    if (joint.status !== 'DONE') {
+      jointOutput.replaceChildren(heading2);
+      return;
+    }
+    const r = joint.result;
+    const b = r.BOLT_UP; const o = r.OPERATING;
+    const change = (o.boltForce - b.boltForce) / b.boltForce;
+    const rows = [
+      ['Total bolt load', b.boltForce, o.boltForce, 'N'],
+      ['Bolt stress (root area)', b.boltStress, o.boltStress, 'MPa'],
+      ['Gasket reaction', b.gasketReaction, o.gasketReaction, 'N'],
+      ['Gasket stress, lowest across the face', b.minGasketStress, o.minGasketStress, 'MPa'],
+      ['Gasket stress, highest across the face', b.maxGasketStress, o.maxGasketStress, 'MPa'],
+      ['Gasket face open (share of area)', b.openFraction, o.openFraction, ''],
+      ['Ring twist', b.ringTwistDeg, o.ringTwistDeg, 'deg'],
+      ['J from the joint FEA (twist / 0.3 deg x KR)', b.J, o.J, ''],
+      ['J from the hand calculation, for comparison', r.handSeatingJ, r.handOperatingJ, ''],
+      ['Highest von Mises stress (element average)', b.maxVonMises, o.maxVonMises, 'MPa'],
+    ];
+    const summary = table('flange-joint-summary', ['Quantity', 'Bolt-up', 'Operating', 'Unit'], rows.map(([label, bv, ov, unit]) => ({
+      rowId: label,
+      values: [{ text: label }, { text: formatValue(bv), dataset: { value: String(bv) } }, { text: formatValue(ov), dataset: { value: String(ov) } }, { text: unit }],
+    })));
+    const notes = el('ul', { dataset: { role: 'flange-joint-notices' } }, [
+      `Bolt load at bolt-up is the Appendix 2 design bolt load W (${formatValue(r.preload)} N); operating changes it by ${(change * 100).toFixed(2)}%.`,
+      r.equivalentAxialForce
+        ? `External loads in the FEA: Fa + 4|Me|/G = ${formatValue(r.equivalentAxialForce)} N at the pipe end, ramped with pressure. The axisymmetric model applies the tension-side value all round, which is conservative for the gasket.`
+        : 'No external force or moment entered.',
+      `Gasket curve and bolt length are PLACEHOLDERS (${r.gasketCurveNote}); published data moved these results by under 1.5%.`,
+      'The joint J is shown beside the checks above; it does not change their pass or fail.',
+      `Mesh ${r.mesh.elements.length} Q8 elements; solved in ${(r.elapsedMs / 1000).toFixed(1)} s.`,
+    ].map((text) => el('li', { text })));
+    const plots = el('div', { dataset: { role: 'flange-joint-plots' } }, [meshPlot(doc, r), stressPlot(doc, r), gasketPlot(doc, r), boltPlot(doc, r)]);
+    jointOutput.replaceChildren(
+      heading2,
+      el('p', { dataset: { role: 'flange-joint-status', status: 'DONE' }, text: `${r.referenceId}, P ${r.pressure} MPa${r.equivalentAxialForce ? `, Fa ${formatValue(r.externalLoads.axialForce)} N, Me ${formatValue(r.externalLoads.momentNm)} N m` : ''}.` }),
+      summary, notes, plots,
+    );
+  }
+
   function update(patch) {
     form = { ...form, ...patch };
     model = createFlangeAppendix2PanelModel(form);
     render();
+    startJoint();
     return model;
   }
 
+  let destroyed = false;
   update({});
 
-  let destroyed = false;
   return Object.freeze({
     getModel: () => model,
+    getJointState: () => joint,
+    whenJointSettled: () => (joint.status === 'RUNNING' ? new Promise((resolve) => { settleWaiters.push(resolve); }) : Promise.resolve(joint)),
     setForm: (patch) => {
       const next = update(patch);
       for (const [field, node] of Object.entries(fields)) {
@@ -232,6 +335,8 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {} } = {}
       if (destroyed) return;
       destroyed = true;
       for (const off of listeners) off();
+      if (ownsRunner) runner.destroy();
+      settle();
       section.remove?.();
     },
   });
