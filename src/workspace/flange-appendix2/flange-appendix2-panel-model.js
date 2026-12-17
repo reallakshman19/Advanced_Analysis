@@ -1,0 +1,365 @@
+/**
+ * View model for the flange Appendix 2 hand calculation panel.
+ *
+ * Pure function of the panel's form state: it builds the flange profile from
+ * the pinned B16.5 / B16.20 rows, takes every other input from the same input
+ * sets the axisymmetric adapter uses (placeholders, or the workbook-sourced
+ * set) unless the owner typed a value, runs the hand calculation, and labels
+ * where each input came from. It changes no solver, registry or release
+ * state; the panel only displays what this returns.
+ */
+
+import {
+  APPENDIX_2_HAND_CALC_STATUS,
+  HAND_CALC_DEFAULT_OPTIONS,
+  PLACEHOLDER_INPUTS,
+  PLACEHOLDER_STATUS,
+  WORKBOOK_GASKET_FACTORS,
+  WORKBOOK_HAND_CALC_OPTIONS,
+  WORKBOOK_SOURCED_STATUS,
+  WORKBOOK_THREAD_SERIES,
+  WORKBOOK_FLANGE_MATERIALS,
+  WORKBOOK_BOLT_MATERIALS,
+  THICK_HUB_G1_OVER_T,
+  appendix2HandCalc,
+  feaRingTwistRigidity,
+  flangeProfileFromPinnedRows,
+  governingRigidity,
+  handCalcInputFromProfile,
+  materialPropertiesFromWorkbook,
+  pinnedStandardIds,
+  rigidityRotationDeg,
+  workbookSourcedInputs,
+} from '../../core/flange-axisymmetric/index.js';
+
+export const FLANGE_APPENDIX2_PANEL_MODEL_SCHEMA = 'flange-appendix2-panel-model/v1';
+export const FLANGE_APPENDIX2_PANEL_STATUS = 'EMPIRICAL_HAND_CALCULATION_UI_ONLY';
+
+export const INPUT_SOURCES = Object.freeze({
+  PINNED_STANDARD: 'PINNED_STANDARD',
+  PLACEHOLDER: 'PLACEHOLDER',
+  WORKBOOK: 'WORKBOOK',
+  OWNER_ENTRY: 'OWNER_ENTRY',
+});
+
+export const INPUT_SOURCE_LABELS = Object.freeze({
+  PINNED_STANDARD: 'B16.5 / B16.20 pinned row',
+  PLACEHOLDER: 'PLACEHOLDER, not a code value',
+  WORKBOOK: 'From owner workbook, not checked against controlled ASME',
+  OWNER_ENTRY: 'Entered here',
+});
+
+export const INPUT_SETS = Object.freeze(['PLACEHOLDER', 'WORKBOOK_SOURCED']);
+export const METHOD_CHOICES = Object.freeze(['PLAIN', 'WORKBOOK']);
+/**
+ * When to run the FEA ring twist beside J: AUTO for thick hubs only
+ * (g1 / t above 1/3, where J can read low), ALWAYS, or OFF.
+ */
+export const FEA_RIGIDITY_CHOICES = Object.freeze(['AUTO', 'ALWAYS', 'OFF']);
+/** Leave the raised face out of the ring thickness t (owner choice 2026-12-16: off by default). */
+export const EXCLUDE_RAISED_FACE_CHOICES = Object.freeze(['OFF', 'ON']);
+export const OVERRIDE_KEYS = Object.freeze(['boltRootArea', 'm', 'y', 'Sa', 'Sb', 'Sfa', 'Sfo', 'Eop', 'Eamb']);
+
+const FORM_KEYS = Object.freeze([
+  'referenceId', 'bore', 'P', 'Fa', 'Me', 'inputSet', 'threadSeries', 'gasketType', 'methodChoices', 'feaRigidity', 'excludeRaisedFace',
+  'flangeMaterial', 'boltMaterial', 'designTemp', 'ambientTemp', 'overrides',
+]);
+
+/** Weld neck raised face flanges the panel offers. */
+export function flangeAppendix2FlangeChoices() {
+  return pinnedStandardIds().filter((id) => id.startsWith('WN-RF-'));
+}
+
+/** Default form state: the first offered flange, placeholder inputs, plain method choices. */
+export function defaultFlangeAppendix2Form() {
+  return Object.freeze({
+    referenceId: 'WN-RF-NPS12-CL300',
+    bore: '',
+    P: '',
+    Fa: 0,
+    Me: 0,
+    inputSet: 'PLACEHOLDER',
+    threadSeries: 'TEMA',
+    gasketType: 'SPIRAL_WOUND_CARBON_FILLED',
+    methodChoices: 'PLAIN',
+    feaRigidity: 'AUTO',
+    excludeRaisedFace: 'OFF',
+    flangeMaterial: 'ASTM A–105',
+    boltMaterial: 'ASTM A–193  GR B7M',
+    designTemp: 120, // the owner's stated design temperature for the 18 inch case (owner choice 2026-12-16)
+    ambientTemp: 21,
+    overrides: Object.freeze({}),
+  });
+}
+
+/**
+ * Build the panel's view model from a form state. Never throws for bad
+ * input: an input error comes back as { ok: false, error }.
+ */
+export function createFlangeAppendix2PanelModel(formValue = {}) {
+  const form = { ...defaultFlangeAppendix2Form(), ...formValue };
+  try {
+    const unknown = Object.keys(formValue).filter((key) => !FORM_KEYS.includes(key));
+    if (unknown.length) throw new Error(`Unknown form fields: ${unknown.sort().join(', ')}.`);
+    return computeModel(form);
+  } catch (error) {
+    return Object.freeze({
+      schema: FLANGE_APPENDIX2_PANEL_MODEL_SCHEMA,
+      status: FLANGE_APPENDIX2_PANEL_STATUS,
+      ok: false,
+      form,
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+}
+
+function computeModel(form) {
+  if (!INPUT_SETS.includes(form.inputSet)) throw new Error(`Unknown input set ${form.inputSet}.`);
+  if (!FEA_RIGIDITY_CHOICES.includes(form.feaRigidity)) throw new Error(`Unknown FEA rigidity choice ${form.feaRigidity}.`);
+  if (!EXCLUDE_RAISED_FACE_CHOICES.includes(form.excludeRaisedFace)) throw new Error(`Unknown raised face choice ${form.excludeRaisedFace}.`);
+  if (!WORKBOOK_FLANGE_MATERIALS.includes(form.flangeMaterial)) throw new Error(`Unknown workbook flange material ${form.flangeMaterial}.`);
+  if (!WORKBOOK_BOLT_MATERIALS.includes(form.boltMaterial)) throw new Error(`Unknown workbook bolting material ${form.boltMaterial}.`);
+  if (!METHOD_CHOICES.includes(form.methodChoices)) throw new Error(`Unknown method choices ${form.methodChoices}.`);
+  if (!WORKBOOK_THREAD_SERIES.includes(form.threadSeries)) throw new Error(`Unknown thread series ${form.threadSeries}.`);
+  if (!WORKBOOK_GASKET_FACTORS[form.gasketType]) throw new Error(`Unknown gasket type ${form.gasketType}.`);
+  if (!flangeAppendix2FlangeChoices().includes(form.referenceId)) throw new Error(`Flange ${form.referenceId} is not an offered weld neck raised face flange.`);
+
+  const boreEntry = optionalNumber(form.bore, 'Bore');
+  let profile;
+  try {
+    profile = flangeProfileFromPinnedRows(form.referenceId, boreEntry === null ? {} : { bore: boreEntry });
+  } catch (error) {
+    if (boreEntry !== null) throw error;
+    throw new Error(`${error.message} Enter the bore: B16.5 leaves the weld neck bore to the pipe schedule, and the source's bore column does not fit this flange.`);
+  }
+
+  const workbookSet = form.inputSet === 'WORKBOOK_SOURCED';
+  const inputs = workbookSet
+    ? workbookSourcedInputs({ threadSeries: form.threadSeries, gasketType: form.gasketType })
+    : PLACEHOLDER_INPUTS;
+  const setSource = (entry) => (entry.status === WORKBOOK_SOURCED_STATUS ? INPUT_SOURCES.WORKBOOK : INPUT_SOURCES.PLACEHOLDER);
+
+  const pressureEntry = optionalNumber(form.P, 'Design pressure');
+  const placeholderPressure = PLACEHOLDER_INPUTS.designPressure[form.referenceId];
+  let P;
+  let pSource;
+  if (pressureEntry !== null) {
+    P = pressureEntry;
+    pSource = INPUT_SOURCES.OWNER_ENTRY;
+  } else if (Number.isFinite(placeholderPressure)) {
+    P = placeholderPressure;
+    pSource = INPUT_SOURCES.PLACEHOLDER;
+  } else {
+    throw new Error(`Enter a design pressure for ${form.referenceId}; there is no placeholder for this flange.`);
+  }
+  const Fa = optionalNumber(form.Fa, 'Axial force Fa') ?? 0;
+  const Me = optionalNumber(form.Me, 'External moment Me') ?? 0;
+
+  const overrides = form.overrides ?? {};
+  const unknownOverrides = Object.keys(overrides).filter((key) => !OVERRIDE_KEYS.includes(key));
+  if (unknownOverrides.length) throw new Error(`Unknown override fields: ${unknownOverrides.sort().join(', ')}.`);
+  const entry = (key, label) => optionalNumber(overrides[key], label);
+
+  const rootAreaEntry = entry('boltRootArea', 'Bolt root area');
+  const rootAreaInputs = rootAreaEntry === null ? inputs : { ...inputs, boltRootArea: { ...inputs.boltRootArea, [profile.boltSize]: rootAreaEntry } };
+  if (rootAreaEntry === null && !Number.isFinite(inputs.boltRootArea[profile.boltSize])) {
+    throw new Error(`No ${workbookSet ? 'workbook' : 'placeholder'} bolt root area for bolt size ${profile.boltSize}; enter one, or use the workbook-sourced input set.`);
+  }
+  const excludeRaisedFace = form.excludeRaisedFace === 'ON';
+  const input = handCalcInputFromProfile(profile, rootAreaInputs, { P, Fa, Me }, { excludeRaisedFace });
+  const raisedFaceRemoved = excludeRaisedFace && profile.raisedFaceIncludedInTf;
+
+  const provenance = [];
+  const record = (quantity, value, unit, source, note = '') => {
+    provenance.push(Object.freeze({ quantity, value, unit, source, sourceLabel: INPUT_SOURCE_LABELS[source], note }));
+  };
+
+  // Geometry from the pinned rows; the bore is the owner's entry or the source column.
+  const gm = input.geometry;
+  record('Flange OD A', gm.A, 'mm', INPUT_SOURCES.PINNED_STANDARD);
+  record('Bore B', gm.B, 'mm', boreEntry === null ? INPUT_SOURCES.PINNED_STANDARD : INPUT_SOURCES.OWNER_ENTRY,
+    boreEntry === null ? 'Source long neck ID column' : '');
+  record('Bolt circle C', gm.C, 'mm', INPUT_SOURCES.PINNED_STANDARD);
+  record(raisedFaceRemoved
+    ? `Ring thickness t (B16.5 tf ${round(profile.flangeThickness)} less the ${round(profile.raisedFaceHeight)} mm raised face)`
+    : `Ring thickness t (B16.5 tf; ${profile.raisedFaceIncludedInTf ? 'includes' : 'leaves out'} the raised face)`,
+  gm.t, 'mm', INPUT_SOURCES.PINNED_STANDARD,
+  excludeRaisedFace && !profile.raisedFaceIncludedInTf ? 'Raised face option on, but this class leaves it out of tf already' : '');
+  record('Hub g0 / g1', `${round(gm.g0)} / ${round(gm.g1)}`, 'mm', INPUT_SOURCES.PINNED_STANDARD, 'From the bore and the hub diameters');
+  record('Hub length h', gm.h, 'mm', INPUT_SOURCES.PINNED_STANDARD);
+  record(`Bolts (${gm.boltCount} x ${profile.boltSize})`, gm.boltDia, 'mm', INPUT_SOURCES.PINNED_STANDARD);
+  record('Gasket sealing element ID / OD', `${gm.gasketId} / ${gm.gasketOd}`, 'mm', INPUT_SOURCES.PINNED_STANDARD);
+
+  record('Bolt root area per bolt', input.geometry.boltRootArea, 'mm2',
+    rootAreaEntry === null ? setSource(inputs.boltRootArea) : INPUT_SOURCES.OWNER_ENTRY,
+    rootAreaEntry === null && workbookSet ? `${form.threadSeries} series` : '');
+
+  const gasket = { m: entry('m', 'Gasket factor m'), y: entry('y', 'Gasket seating stress y') };
+  for (const key of ['m', 'y']) {
+    if (gasket[key] !== null) input.gasket[key] = gasket[key];
+  }
+  record('Gasket factor m', input.gasket.m, '', gasket.m === null ? setSource(inputs.gasket) : INPUT_SOURCES.OWNER_ENTRY);
+  record('Gasket seating stress y', input.gasket.y, 'MPa', gasket.y === null ? setSource(inputs.gasket) : INPUT_SOURCES.OWNER_ENTRY);
+
+  // Workbook set: allowables and moduli from the workbook's material tables at
+  // the entered temperatures; a value the tables cannot give keeps its placeholder.
+  const designTemp = optionalNumber(form.designTemp, 'Design temperature');
+  const ambientTemp = optionalNumber(form.ambientTemp, 'Ambient temperature');
+  let material = null;
+  if (workbookSet) {
+    material = materialPropertiesFromWorkbook({
+      flangeMaterial: form.flangeMaterial,
+      boltMaterial: form.boltMaterial,
+      designTempC: designTemp ?? NaN,
+      ambientTempC: ambientTemp ?? NaN,
+      flangeThicknessMm: profile.flangeThickness,
+      boltDiameterIn: input.geometry.boltDia / 25.4,
+    });
+    record('Flange material (workbook table)', form.flangeMaterial, '', INPUT_SOURCES.OWNER_ENTRY);
+    record('Bolting material (workbook table)', form.boltMaterial, '', INPUT_SOURCES.OWNER_ENTRY);
+    record('Design temperature', designTemp ?? '', 'deg C', INPUT_SOURCES.OWNER_ENTRY, designTemp === null ? 'Not entered: design-temperature values stay placeholders' : '');
+    record('Ambient temperature', ambientTemp ?? '', 'deg C', INPUT_SOURCES.OWNER_ENTRY, ambientTemp === null ? 'Not entered: ambient values stay placeholders' : '');
+  }
+  const materialNotes = [];
+  const materialValue = (key, target, label, group) => {
+    const typed = entry(key, label);
+    const fromTable = material?.[key] ?? null;
+    let source;
+    if (typed !== null) {
+      target[key] = typed;
+      source = INPUT_SOURCES.OWNER_ENTRY;
+    } else if (fromTable && fromTable.value !== null) {
+      target[key] = fromTable.value;
+      source = INPUT_SOURCES.WORKBOOK;
+      materialNotes.push(`${key} ${fromTable.note}`);
+    } else {
+      source = setSource(group);
+      if (fromTable) materialNotes.push(`${key} stays a placeholder: ${fromTable.note}`);
+    }
+    record(label, target[key], 'MPa', source, typed === null && fromTable ? fromTable.note : '');
+  };
+  materialValue('Sb', input.allowables, 'Bolt allowable at design Sb', inputs.boltAllowable);
+  materialValue('Sa', input.allowables, 'Bolt allowable at ambient Sa', inputs.boltAllowable);
+  materialValue('Sfo', input.allowables, 'Flange allowable at design Sfo', inputs.flangeAllowable);
+  materialValue('Sfa', input.allowables, 'Flange allowable at ambient Sfa', inputs.flangeAllowable);
+  materialValue('Eop', input.modulus, 'Elastic modulus at design Eop', inputs.material);
+  materialValue('Eamb', input.modulus, 'Elastic modulus at ambient Eamb', inputs.material);
+  record('Design pressure P', P, 'MPa', pSource);
+  record('Axial force Fa', Fa, 'N', INPUT_SOURCES.OWNER_ENTRY);
+  record('External moment Me', Me, 'N m', INPUT_SOURCES.OWNER_ENTRY);
+
+  const options = form.methodChoices === 'WORKBOOK' ? WORKBOOK_HAND_CALC_OPTIONS : HAND_CALC_DEFAULT_OPTIONS;
+  const hand = appendix2HandCalc(input, options);
+
+  // Rigidity: the owner chose to show the FEA ring twist beside J for thick
+  // hubs and use the larger of the two.
+  const thickHubBeforeFea = governingRigidity(hand, null).thickHub;
+  const runFea = form.feaRigidity === 'ALWAYS' || (form.feaRigidity === 'AUTO' && thickHubBeforeFea);
+  let fea = null;
+  let feaError = null;
+  if (runFea) {
+    try {
+      fea = feaRingTwistRigidity(profile, input, options);
+    } catch (error) {
+      feaError = error instanceof Error ? error.message : String(error);
+    }
+  }
+  const rigidity = governingRigidity(hand, fea);
+
+  const placeholderQuantities = provenance.filter((row) => row.source === INPUT_SOURCES.PLACEHOLDER).map((row) => row.quantity);
+  const workbookQuantities = provenance.filter((row) => row.source === INPUT_SOURCES.WORKBOOK).map((row) => row.quantity);
+  const notices = [
+    `Method: Appendix 2 style integral flange hand calculation, ${APPENDIX_2_HAND_CALC_STATUS}. Confirm every equation against the controlled copy before using a result for design.`,
+  ];
+  if (placeholderQuantities.length) notices.push(`PLACEHOLDER inputs in use (not code values): ${placeholderQuantities.join('; ')}.`);
+  if (workbookQuantities.length) notices.push(`Inputs from the owner workbook, not checked against controlled ASME: ${workbookQuantities.join('; ')}.`);
+  if (form.methodChoices === 'WORKBOOK') notices.push('Workbook method choices: 0.785 for pi/4, 3.14 in Hp, inch form of b, operating bolt allowable x2, J x1.013.');
+  if (materialNotes.length) notices.push(`Workbook material tables (linear in deg F, 1 ksi = 6.89475728 MPa): ${materialNotes.join(' ')}`);
+  if (raisedFaceRemoved) notices.push(`Raised face left out of the ring thickness: t = ${round(gm.t)} mm instead of tf ${round(profile.flangeThickness)} mm; the hub length h is unchanged.`);
+  if (hand.factors.XHcapped) notices.push('XH was above 2 and is capped at 2, as in the workbook.');
+  if (!hand.boltSpacing.withinMax) notices.push('Bolt spacing exceeds the maximum spacing.');
+  const g1t = round(rigidity.hubThicknessRatio);
+  if (fea) {
+    notices.push(`Rigidity: hub g1/t = ${g1t}. J is the larger of the hand J and the FEA ring twist J (axisymmetric model, ${fea.mesh.elements} elements, smeared bolt-hole band, sharp hub corner).`);
+    if (fea.scaledForExternalLoads) notices.push('The FEA cannot carry Fa and Me, so its operating J scales the hand J by the FEA-to-hand flexibility ratio without them.');
+  } else if (feaError) {
+    notices.push(`Rigidity: the FEA ring twist could not be run (${feaError}). J is the hand value only.`);
+  } else if (rigidity.thickHub) {
+    notices.push(`Rigidity: hub g1/t = ${g1t}, above ${round(THICK_HUB_G1_OVER_T)}, so the hand J can read low. Run the FEA ring twist to complete the check.`);
+  }
+
+  const condition = (name, key) => {
+    const c = hand.checks[key];
+    const rows = [
+      ['Longitudinal hub stress SH', 'SH'],
+      ['Radial ring stress SR', 'SR'],
+      ['Tangential ring stress ST', 'ST'],
+      ['Combined SA', 'SA'],
+      ['Bolt stress', 'boltStress'],
+      ['Rigidity index J', 'J'],
+    ].map(([label, id]) => {
+      if (id !== 'J') {
+        return Object.freeze({ id, label, actual: c[id].actual, allowed: c[id].allowed, ratio: c[id].ratio, pass: c[id].pass, unit: 'MPa' });
+      }
+      const r = rigidity[key];
+      return Object.freeze({
+        id,
+        label: r.feaJ === null ? label : `${label} (larger of hand ${r.handJ.toFixed(3)} and FEA ${r.feaJ.toFixed(3)})`,
+        actual: r.J, allowed: r.allowed, ratio: r.ratio, pass: r.pass, unit: '',
+        handJ: r.handJ, feaJ: r.feaJ, governs: r.governs, state: r.state,
+      });
+    });
+    return Object.freeze({
+      id: key,
+      name,
+      moment: hand[key].M,
+      rotationDeg: rigidityRotationDeg(hand[key].J, options),
+      feaRotationDeg: fea ? fea[key].rotationDeg : null,
+      rigidityState: rigidity[key].state,
+      rows: Object.freeze(rows),
+      pass: rows.every((row) => row.pass),
+    });
+  };
+
+  return Object.freeze({
+    schema: FLANGE_APPENDIX2_PANEL_MODEL_SCHEMA,
+    status: FLANGE_APPENDIX2_PANEL_STATUS,
+    methodStatus: APPENDIX_2_HAND_CALC_STATUS,
+    ok: true,
+    form,
+    referenceId: form.referenceId,
+    usesPlaceholders: placeholderQuantities.length > 0,
+    usesWorkbookInputs: workbookQuantities.length > 0,
+    provenance: Object.freeze(provenance),
+    notices: Object.freeze(notices),
+    summary: Object.freeze([
+      Object.freeze({ label: 'Gasket reaction diameter G', value: hand.gasket.G, unit: 'mm' }),
+      Object.freeze({ label: 'Effective gasket width b', value: hand.gasket.b, unit: 'mm' }),
+      Object.freeze({ label: 'Operating bolt load Wo', value: hand.loads.Wo, unit: 'N' }),
+      Object.freeze({ label: 'Seating bolt load Wg', value: hand.loads.Wg, unit: 'N' }),
+      Object.freeze({ label: 'Design bolt load W', value: hand.loads.W, unit: 'N' }),
+      Object.freeze({ label: 'Required bolt area Am', value: hand.loads.Am, unit: 'mm2' }),
+      Object.freeze({ label: 'Bolt area provided Ab', value: hand.loads.Ab, unit: 'mm2' }),
+    ]),
+    conditions: Object.freeze([condition('Operating', 'operating'), condition('Gasket seating', 'seating')]),
+    boltAreaAdequate: hand.loads.boltAreaAdequate,
+    rigidity,
+    feaRigidity: fea,
+    feaRigidityError: feaError,
+    handCalc: hand,
+    input,
+    options,
+    placeholderStatus: PLACEHOLDER_STATUS,
+  });
+}
+
+function optionalNumber(value, label) {
+  if (value === undefined || value === null || value === '') return null;
+  const n = typeof value === 'number' ? value : Number(String(value).trim());
+  if (!Number.isFinite(n)) throw new Error(`${label} must be a number.`);
+  return n;
+}
+
+function round(value) {
+  return Math.round(value * 100) / 100;
+}
