@@ -9,7 +9,7 @@ on:
       - 'e2e/fixtures/lafea-stage17-browser-fixture.js'
       - 'scripts/lafea-*.mjs'
       - '.github/workflows/lafea-visible-workbench.yml'
-      - '.github/workflows/pages-vite-deploy.yml'
+      - '.github/workflows/deploy.yml'
   workflow_dispatch:
 permissions:
   contents: read
