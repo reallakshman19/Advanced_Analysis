@@ -17,6 +17,7 @@ export * from './appendix2-hand-calc.js';
 export * from './workbook-sourced-inputs.js';
 export * from './workbook-material-properties.js';
 export * from './appendix2-fea-rigidity.js';
+export * from './flange-joint.js';
 
 /**
  * Builds, solves and extracts one reference flange at one mesh density.
