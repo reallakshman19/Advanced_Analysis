@@ -48,7 +48,7 @@ exactly as before (gate 7).
 | Bolt stiffness area | root area (as in Appendix 2) | Tensile stress area or shank area if preferred |
 | Preload | Appendix 2 bolt-up load W | Torque or tension target from the bolting procedure |
 
-## Checks (all PASS on this branch)
+## Checks (`npm run check:flange-joint`, all PASS on this branch)
 
 1. Gasket law: loading points, unloading continuity, opening, reloading.
 2. Rigid flanges (modulus x 1e4) against the joint diagram, kb / (kb + kg) x P pi (gasket ID / 2)^2:
@@ -64,8 +64,35 @@ exactly as before (gate 7).
 
 Earlier checks rerun on this branch, all PASS: flange reference, Appendix 2 hand calc, equations,
 published benchmark, UI, axisymmetric solver (26/26), imports, `git diff --check`.
-Not run: CalculiX contact cross-check (CalculiX is not installed in this environment; see open
-item 4), lint (project packages not installed).
+Not run: lint (project packages not installed).
+
+## CalculiX contact cross-check (`npm run check:flange-joint-calculix`, all PASS)
+
+The same flange mesh is written as a CalculiX 2.21 deck: CAX8 elements, the gasket as
+node-to-surface contact of the flange face on a fixed stiff block at the gasket mid-plane with a
+tabular pressure-overclosure law p(h) = sigma(2 h) (the placeholder loading curve, so the joint is
+run with its NONLINEAR_ELASTIC gasket: CalculiX contact has no unloading branch), and the bolt as
+one sleeve element of stiffness n Ab Eb / (L / 2) tied by *EQUATION to the same weighted mean
+movement of the bolt-hole band. Step 1 pulls the sleeve with the preload; step 2 holds the
+sleeve end where step 1 left it and applies the pressure. Neither code has pressure penetration
+in this comparison, because CalculiX has none. Ring twist and stresses come from the CalculiX
+displacements through the same post-processing.
+
+| P (MPa) | | Joint | CalculiX | Difference |
+|---|---|---|---|---|
+| 2.7 (design) | operating bolt force (N) | 1,636,884 | 1,636,877 | 0.00% |
+| | bolt load change (N) | 187,555 | 187,548 | 0.00% |
+| | ring twist, bolt-up / operating (deg) | 0.1047 / 0.1344 | 0.1046 / 0.1343 | 0.01% |
+| | hub large end, outer surface (MPa) | 90.8 | 90.8 | |
+| 20 (only to open the gasket) | bolt load change (N) | 2,143,101 | 2,143,600 | 0.02% |
+| | gasket force (N) | 52,796 | 53,297 | 0.03% of preload |
+| | ring twist, operating (deg) | 0.3794 | 0.3794 | 0.00% |
+| | open gasket nodes | 5 of 17 | 5 of 17 | |
+
+CalculiX's own equilibrium (gasket force = bolt force less the pressure end load) closes within
+2 N. The cross-check confirms the condensed interface solve, the bolt coupling and the contact
+opening; it does not cover the gasket hysteresis or pressure penetration, which CalculiX contact
+does not model. The two codes share the mesh, so this is not a mesh study (check 6 is).
 
 ## NPS 18 Class 300, owner's workbook case (P 2.7 MPa, 120 deg C)
 
@@ -107,7 +134,6 @@ What this shows, on placeholder gasket data:
 2. Bolt stiffness: stud length, nut allowance and stiffness area.
 3. Preload and the rigidity check: assemble at W, at a torque target, or at a target bolt stress;
    and whether the FEA J in the panel should use the joint's operating bolt load instead of Wo.
-4. CalculiX contact cross-check: planned as CalculiX CAX8 with tabular pressure-overclosure
-   contact on a rigid mid-plane (the NONLINEAR_ELASTIC gasket) and a bolt sleeve tied to the bolt
-   band. It needs CalculiX installed in the working environment.
+4. CalculiX in CI: the cross-check prints NOT_RUN where ccx is not installed, so it is not part
+   of repo CI; adding CalculiX to a CI job is a workflow change for you to decide.
 5. Not yet in the Appendix 2 panel: the joint model is a library function and a check script.
