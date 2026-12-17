@@ -20,19 +20,21 @@
  *           (*BOUNDARY, FIXED), the pull is removed and the design pressure
  *           is applied on the bore, the face inside the gasket and the pipe
  *           end (end cap), as in the joint.
- * Both runs leave pressure penetration off, because CalculiX has none. Two
- * pressures: the design pressure, and 20 MPa, far above the rating, used
- * only because it opens about a quarter of the band of this elastic gasket
- * without penetration, so that separation is compared too.
+ * Both runs leave pressure penetration off, because CalculiX has none. Three
+ * cases: the design pressure; the design pressure with the workbook's
+ * external force and moment as the equivalent axial force Fa + 4Me/G at the
+ * pipe end; and 20 MPa, far above the rating, used only because it opens
+ * about a quarter of the band of this elastic gasket without penetration, so
+ * that separation is compared too.
  *
  * Results come back as nodal displacements; ring twist and stresses are
  * taken from them with the same extractFlangeResults the joint uses, the bolt
  * force from the sleeve stress, the gasket force from the block reaction.
  *
- * Gates (per pressure): operating bolt force within 0.5%, bolt load change
+ * Gates (per case): operating bolt force within 0.5%, bolt load change
  * within 5% of the change, gasket reaction within 0.5% of the preload, ring
  * twist (bolt-up and operating) within 2%, the CalculiX gasket force equal
- * to the bolt force less the pressure end load within 0.1% of the preload,
+ * to the bolt force less the end load (pressure and external) within 0.1% of the preload,
  * and the same number of open gasket nodes (+/- one; at least one open at
  * 20 MPa).
  *
@@ -290,13 +292,16 @@ function runCalculix(joint) {
 console.log(`CalculiX ${ccxVersion}; ${ID}, bore ${profile.bore} mm, preload ${F0.toFixed(0)} N, NONLINEAR_ELASTIC gasket, no pressure penetration`);
 // 20 MPa is far above the rating; it is there only to open part of the gasket (about a quarter of the band) without
 // pressure penetration, so that the two codes' separation can be compared.
-for (const P of [designP, 20]) {
-  const joint = analyseFlangeJoint(profile, { material, preload: F0, pressure: P, bolt: { rootArea }, gasketModel: 'NONLINEAR_ELASTIC', pressurePenetration: false });
+// The workbook's external force and moment go in as the equivalent axial force Fa + 4Me/G at the pipe end.
+const EXTERNAL = { axialForce: wbCase.input.design.Fa, momentNm: wbCase.input.design.Me, gasketReactionDiameter: hand.gasket.G };
+for (const [P, externalLoads] of [[designP, null], [designP, EXTERNAL], [20, null]]) {
+  const joint = analyseFlangeJoint(profile, { material, preload: F0, pressure: P, bolt: { rootArea }, gasketModel: 'NONLINEAR_ELASTIC', pressurePenetration: false, externalLoads });
   const [cBoltUp, cOp] = runCalculix(joint);
   const j = { boltUp: joint.BOLT_UP, op: joint.OPERATING };
-  const label = `P ${P.toFixed(1)} MPa`;
+  const Feq = joint.externalLoads?.equivalentAxialForce ?? 0;
+  const label = `P ${P.toFixed(1)} MPa${Feq ? `, external Fa + 4Me/G ${Feq.toFixed(0)} N` : ''}`;
   const jChange = j.op.boltForce - j.boltUp.boltForce; const cChange = cOp.boltForce - cBoltUp.boltForce;
-  const endLoad = P * Math.PI * R.gasketInner ** 2;
+  const endLoad = P * Math.PI * R.gasketInner ** 2 + Feq;
   console.log(`\n${label}             joint        CalculiX`);
   console.log(`  bolt-up bolt F      ${j.boltUp.boltForce.toFixed(0).padStart(10)}  ${cBoltUp.boltForce.toFixed(0).padStart(10)}`);
   console.log(`  operating bolt F    ${j.op.boltForce.toFixed(0).padStart(10)}  ${cOp.boltForce.toFixed(0).padStart(10)}`);

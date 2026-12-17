@@ -179,10 +179,12 @@ function solveOrThrow(model, label) {
  * Builds the half-model mesh, the gasket nodes and the condensed
  * flexibility. Unit load cases: one 1 N axial ring force per gasket node, one
  * unit bolt pull (1 N in total towards the gasket over the bolt-hole band),
- * and the external pressure loads at pressure P.
+ * and the external loads: pressure P plus, when given, an equivalent axial
+ * force spread over the pipe end with the pressure end load.
  */
 export function buildJointFlexibility(profile, {
   wallDivisions = 4, gasketDivisions = 8, holeTreatment = 'SMEARED_MODULUS_BAND', hubFilletRadius = 0, material, pressure,
+  equivalentAxialForce = 0,
 } = {}) {
   const R = radii(profile);
   const band = { inner: R.gasketInner, outer: R.gasketOuter };
@@ -203,7 +205,7 @@ export function buildJointFlexibility(profile, {
   const extWindows = [
     { boundary: 'BORE', from: 0, to: zEnd, tr: P, tz: 0 },
     { boundary: 'FACE', from: R.bore, to: band.inner, tr: 0, tz: P },
-    { boundary: 'PIPE_END', from: R.bore, to: R.hubAtWeld, tr: 0, tz: endCap / (Math.PI * (R.hubAtWeld ** 2 - R.bore ** 2)) },
+    { boundary: 'PIPE_END', from: R.bore, to: R.hubAtWeld, tr: 0, tz: (endCap + equivalentAxialForce) / (Math.PI * (R.hubAtWeld ** 2 - R.bore ** 2)) },
   ];
   const extForces = new Map();
   for (const window of extWindows) {
@@ -216,7 +218,7 @@ export function buildJointFlexibility(profile, {
   const loadCases = [
     ...gasketNodes.map((node) => ({ loadCaseId: `UNIT_GASKET_${node.nodeId}`, nodalRingForces: [{ loadId: 'F0', nodeId: node.nodeId, fr: 0, fz: 1 }] })),
     { loadCaseId: 'UNIT_BOLT_PULL', nodalRingForces: boltPattern.map((row, k) => ({ loadId: `F${k}`, nodeId: row.nodeId, fr: 0, fz: -row.weight })) },
-    { loadCaseId: 'EXTERNAL', nodalRingForces: P > 0 ? asLoads(extForces) : [{ loadId: 'F0', nodeId: gasketNodes[0].nodeId, fr: 0, fz: 0 }] },
+    { loadCaseId: 'EXTERNAL', nodalRingForces: P > 0 || equivalentAxialForce !== 0 ? asLoads(extForces) : [{ loadId: 'F0', nodeId: gasketNodes[0].nodeId, fr: 0, fz: 0 }] },
   ];
   const materials = [{ materialId: 'STEEL', elasticModulus: material.elasticModulus, poissonRatio: material.poissonRatio }];
   if (mesh.elements.some((e) => e.materialId === 'STEEL_HOLE_BAND')) {
@@ -250,7 +252,8 @@ export function buildJointFlexibility(profile, {
   return {
     profile, mesh, band, gasketNodes, boltPattern, boltBandArea: boltArea, baseModel, extForces, extWindows,
     pressure: P,
-    externalAxialForce: P * Math.PI * band.inner * band.inner,
+    externalAxialForce: P * Math.PI * band.inner * band.inner + equivalentAxialForce,
+    equivalentAxialForce,
     flexibility: {
       C, Cw,
       uPull: gasketNodes.map((node) => pull.get(node.nodeId)), wPull: boltMean(pull),
@@ -356,6 +359,16 @@ function interfaceLoadCase(flex, solved, loadCaseId, loadFactor) {
 }
 
 /**
+ * Equivalent axial force of an external axial force Fa (N) and bending moment
+ * Me (N m) on the joint: Fa + 4 |Me| / G, the term ASME VIII-2 4.16 adds to
+ * the operating bolt load (G gasket reaction diameter, mm).
+ */
+export function equivalentAxialForce({ axialForce = 0, momentNm = 0, gasketReactionDiameter } = {}) {
+  if (momentNm !== 0 && !(gasketReactionDiameter > 0)) throw new Error('externalLoads with a moment need gasketReactionDiameter (mm).');
+  return axialForce + (momentNm !== 0 ? (4 * Math.abs(momentNm) * 1000) / gasketReactionDiameter : 0);
+}
+
+/**
  * Bolt-up then operating analysis of one flange joint.
  * options: wallDivisions, gasketDivisions, holeTreatment, hubFilletRadius,
  *   material { elasticModulus, poissonRatio },
@@ -363,17 +376,25 @@ function interfaceLoadCase(flex, solved, loadCaseId, loadFactor) {
  *   pressure   design pressure (MPa),
  *   bolt       { rootArea, modulus?, effectiveLengthAllowance?, gasketThickness? },
  *   gasketModel, gasketCurve, linearModulus (MPa/mm, LINEAR only),
- *   boltUpSteps, pressureSteps, pressurePenetration (default true).
+ *   boltUpSteps, pressureSteps, pressurePenetration (default true),
+ *   externalLoads { axialForce N, momentNm N m, gasketReactionDiameter mm }
+ *              (optional): applied in the operating step, ramped with the
+ *              pressure, as the equivalent axial force Fa + 4 |Me| / G at
+ *              the pipe end. This is the tension-side value the ASME VIII-2
+ *              4.16 bolt load uses; an axisymmetric model cannot carry the
+ *              moment itself, so applying it all round is conservative for
+ *              the gasket and overstates the mean bolt load change.
  */
 export function analyseFlangeJoint(profile, {
   wallDivisions = 4, gasketDivisions = 8, holeTreatment = 'SMEARED_MODULUS_BAND', hubFilletRadius = 0, material,
   preload, pressure, bolt, gasketModel = 'NONLINEAR', gasketCurve = PLACEHOLDER_SPIRAL_WOUND_GASKET, linearModulus,
-  boltUpSteps = 4, pressureSteps = 5, pressurePenetration = true,
+  boltUpSteps = 4, pressureSteps = 5, pressurePenetration = true, externalLoads = null,
 } = {}) {
   if (!GASKET_MODELS.includes(gasketModel)) throw new Error(`Unknown gasket model ${gasketModel}.`);
   if (gasketModel === 'LINEAR' && !(linearModulus > 0)) throw new Error('A LINEAR gasket needs linearModulus (MPa per mm of compression).');
   if (!(preload > 0) || !(pressure >= 0)) throw new Error('preload must be positive and pressure not negative.');
-  const flex = buildJointFlexibility(profile, { wallDivisions, gasketDivisions, holeTreatment, hubFilletRadius, material, pressure });
+  const Feq = externalLoads ? equivalentAxialForce(externalLoads) : 0;
+  const flex = buildJointFlexibility(profile, { wallDivisions, gasketDivisions, holeTreatment, hubFilletRadius, material, pressure, equivalentAxialForce: Feq });
   const gasketThickness = bolt.gasketThickness ?? profile.gasket.thickness;
   const barStiffness = boltBarStiffness(profile, {
     rootArea: bolt.rootArea, modulus: bolt.modulus ?? material.elasticModulus, gasketThickness,
@@ -452,6 +473,7 @@ export function analyseFlangeJoint(profile, {
     gasketCurveStatus: gasketModel === 'LINEAR' ? null : gasketCurve.status,
     bolt: barStiffness,
     preload, pressure,
+    externalLoads: externalLoads ? { ...externalLoads, equivalentAxialForce: Feq } : null,
     preStretchHalf: preStretch,
     mesh: { wallDivisions, gasketDivisions, nodes: flex.mesh.nodes.length, elements: flex.mesh.elements.length, gasketNodes: n, holeTreatment, hubFilletRadius },
     radii: R,

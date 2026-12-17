@@ -22,11 +22,16 @@
  *   6 mesh: bolt load change and ring twist move by <= 3% of the operating
  *     values from 8 to 16 gasket cells and from 4 to 8 elements across the
  *     hub (printed, gated loosely);
- *   7 the default flange mesh is unchanged (node and element counts).
+ *   7 the default flange mesh is unchanged (node and element counts);
+ *   8 external loads alone (rigid flanges, no pressure): the bolt load change
+ *     equals the joint diagram value kb / (kb + kg) x (Fa + 4 Me / G);
+ *   9 superposition (linear gasket, no opening): pressure with external
+ *     loads equals pressure alone plus external loads alone.
  * Printed, not gated: the NPS 18 Class 300 workbook case at 120 deg C with
  * the linear load-controlled model (Appendix 2 loads), the same model at the
- * joint's bolt loads, the joint with a linear gasket, and the joint with the
- * nonlinear gasket.
+ * joint's bolt loads, the joint with a linear gasket, the joint with the
+ * nonlinear gasket, the joint with the workbook's external force and moment,
+ * and the Appendix 2 operating J with and without the moment term Moe.
  *
  * Usage: node scripts/flange-joint-check.mjs [--quick]  (--quick skips gate 6)
  */
@@ -45,6 +50,7 @@ import {
   gasketCompressionAt,
   gasketResponse,
   gasketUnloadingSlope,
+  equivalentAxialForce,
   handCalcInputFromProfile,
   radii,
   rigidityRotationDeg,
@@ -80,6 +86,8 @@ const bandArea = Math.PI * (R.gasketOuter ** 2 - R.gasketInner ** 2);
 const secant = (stress) => stress / gasketCompressionAt(CURVE, stress);
 const LINEAR_MODULUS = secant(F0 / bandArea);
 const base = { material, preload: F0, pressure: P, bolt: { rootArea } };
+const EXTERNAL = { axialForce: wbCase.input.design.Fa, momentNm: wbCase.input.design.Me, gasketReactionDiameter: hand.gasket.G };
+const FEQ = equivalentAxialForce(EXTERNAL);
 
 const checkStates = (label, joint) => {
   for (const step of ['BOLT_UP', 'OPERATING']) {
@@ -175,6 +183,36 @@ if (!QUICK) {
   gate('7 default flange mesh unchanged', mesh.nodes.length === 568 && mesh.elements.length === 161, `${mesh.nodes.length} nodes, ${mesh.elements.length} elements`);
 }
 
+// 8. External loads alone against the joint diagram (rigid flanges).
+{
+  const stiff = { ...material, elasticModulus: E * 1e4 };
+  for (const model of ['LINEAR', 'NONLINEAR']) {
+    const joint = analyseFlangeJoint(profile, { ...base, pressure: 0, externalLoads: EXTERNAL, material: stiff, gasketModel: model, linearModulus: LINEAR_MODULUS, bolt: { rootArea, modulus: E } });
+    const kb = joint.bolt.fullJoint;
+    const ku = model === 'LINEAR' ? LINEAR_MODULUS : gasketUnloadingSlope(CURVE, F0 / bandArea);
+    const expected = (kb / (kb + bandArea * ku)) * FEQ;
+    const change = joint.OPERATING.boltForce - joint.BOLT_UP.boltForce;
+    checkStates(`8 ${model} external loads`, joint);
+    gate(`8 rigid flanges, ${model} gasket, external loads only: joint diagram bolt load change`, rel(change, expected) < 5e-3,
+      `Fa + 4Me/G ${FEQ.toFixed(0)} N, change ${change.toFixed(0)} N vs ${expected.toFixed(0)} N (${pct(rel(change, expected))})`);
+  }
+}
+
+// 9. Superposition with a linear gasket.
+{
+  const lin = { ...base, gasketModel: 'LINEAR', linearModulus: LINEAR_MODULUS };
+  const both = analyseFlangeJoint(profile, { ...lin, externalLoads: EXTERNAL });
+  const pOnly = analyseFlangeJoint(profile, lin);
+  const eOnly = analyseFlangeJoint(profile, { ...lin, pressure: 0, externalLoads: EXTERNAL });
+  const d = (j) => j.OPERATING.boltForce - j.BOLT_UP.boltForce;
+  const twist = (j) => j.OPERATING.results.ringTwistDeg - j.BOLT_UP.results.ringTwistDeg;
+  const open = both.OPERATING.gasket.some((g) => g.state.startsWith('OPEN'));
+  const errF = Math.abs(d(both) - d(pOnly) - d(eOnly)) / F0;
+  const errT = Math.abs(twist(both) - twist(pOnly) - twist(eOnly)) / Math.abs(twist(both));
+  gate('9 superposition, linear gasket: pressure + external = pressure alone + external alone', !open && errF < 1e-9 && errT < 1e-6,
+    `bolt load change ${d(both).toFixed(0)} = ${d(pOnly).toFixed(0)} + ${d(eOnly).toFixed(0)} N, twist error ${errT.toExponential(1)}`);
+}
+
 // NPS 18 Class 300 comparison (printed).
 {
   const KR = 0.3;
@@ -189,11 +227,14 @@ if (!QUICK) {
   const code = loadControlled(feaLoadsFromHandCalc(hand));
   const nl = study.NONLINEAR; const lin = study.LINEAR;
   const sameBolts = loadControlled({ pressure: P, boltLoadSeating: F0, boltLoadOperating: nl.OPERATING.boltForce });
+  const ext = analyseFlangeJoint(profile, { ...base, externalLoads: EXTERNAL });
+  checkStates('NPS 18 external loads', ext);
   const rows = [
     ['Linear, Appendix 2 loads (W, Wo), gasket on G +/- b/2', F0, hand.loads.Wo, code.boltUp, code.operating],
     ['Linear, joint bolt loads, uniform gasket', F0, nl.OPERATING.boltForce, sameBolts.boltUp, sameBolts.operating],
     [`Joint, linear gasket ${LINEAR_MODULUS.toFixed(1)} MPa/mm`, lin.BOLT_UP.boltForce, lin.OPERATING.boltForce, lin.BOLT_UP.results, lin.OPERATING.results],
     ['Joint, nonlinear gasket', nl.BOLT_UP.boltForce, nl.OPERATING.boltForce, nl.BOLT_UP.results, nl.OPERATING.results],
+    [`Joint, nonlinear gasket, external Fa + 4Me/G ${FEQ.toFixed(0)} N`, ext.BOLT_UP.boltForce, ext.OPERATING.boltForce, ext.BOLT_UP.results, ext.OPERATING.results],
   ];
   console.log(`\n${ID}, bore ${profile.bore} mm, P ${P} MPa, E ${E.toFixed(0)} MPa, preload W ${F0.toFixed(0)} N (Appendix 2 bolt-up), Wo ${hand.loads.Wo.toFixed(0)} N`);
   console.log(`Bolt bar: L ${nl.bolt.effectiveLength.toFixed(1)} mm, n Ab ${nl.bolt.area.toFixed(0)} mm2, kb ${(nl.bolt.fullJoint / 1e6).toFixed(2)} kN/um... per joint ${nl.bolt.fullJoint.toExponential(3)} N/mm`);
@@ -201,13 +242,21 @@ if (!QUICK) {
   for (const [label, Fb, Fo, b, o] of rows) {
     console.log(`${label} | ${Fb.toFixed(0)} | ${Fo.toFixed(0)} | ${pct((Fo - Fb) / Fb)} | ${b.ringTwistDeg.toFixed(4)} | ${o.ringTwistDeg.toFixed(4)} | ${jOf(b.ringTwistDeg).toFixed(3)} | ${jOf(o.ringTwistDeg).toFixed(3)} | ${o.hubLargeEnd.outerSurface.toFixed(1)} | ${o.ringRadialAtHub.backSurface.toFixed(1)} | ${o.boreHoop.atFace.toFixed(1)}`);
   }
-  for (const [label, j] of [['linear gasket', lin], ['nonlinear gasket', nl]]) {
+  for (const [label, j] of [['linear gasket', lin], ['nonlinear gasket', nl], ['nonlinear gasket, external loads', ext]]) {
     for (const step of ['BOLT_UP', 'OPERATING']) {
       const s = j[step];
       const stresses = s.gasket.map((g) => g.stress);
-      console.log(`  ${label} ${step}: gasket ${Math.min(...stresses).toFixed(1)}..${Math.max(...stresses).toFixed(1)} MPa, reaction dia ${s.gasketReactionDiameter.toFixed(1)} mm (G ${hand.gasket.G.toFixed(1)}), open ${pct(s.openFraction)}, max compression ${s.maxCompression.toFixed(3)} mm, stop ${s.compressionStopReached ? 'REACHED' : 'not reached'}`);
+      console.log(`  ${label} ${step}: gasket ${Math.min(...stresses).toFixed(1)}..${Math.max(...stresses).toFixed(1)} MPa, reaction ${s.gasketReaction.toFixed(0)} N at dia ${s.gasketReactionDiameter.toFixed(1)} mm (G ${hand.gasket.G.toFixed(1)}), open ${pct(s.openFraction)}, max compression ${s.maxCompression.toFixed(3)} mm, stop ${s.compressionStopReached ? 'REACHED' : 'not reached'}`);
     }
   }
+}
+
+{
+  const withMoe = appendix2HandCalc(handCalcInputFromProfile(profile, inputs, { P, Fa: wbCase.input.design.Fa, Me: wbCase.input.design.Me }));
+  console.log(`\nAppendix 2 operating moment and J (repo profile), with the workbook's Fa ${wbCase.input.design.Fa} N and Me ${wbCase.input.design.Me} N m:`);
+  console.log(`  without external loads: Mop ${hand.moments.Mop.toFixed(0)} N mm, J op ${hand.operating.J.toFixed(3)}`);
+  console.log(`  with Moe ${withMoe.moments.Moe.toFixed(0)} N mm: Mop ${withMoe.moments.Mop.toFixed(0)} N mm, J op ${withMoe.operating.J.toFixed(3)} (${pct((withMoe.operating.J - hand.operating.J) / hand.operating.J)})`);
+  console.log(`  required bolt area with Fa + 4Me/G: Am ${withMoe.loads.Am.toFixed(0)} mm2 vs ${hand.loads.Am.toFixed(0)} without; Ab ${hand.loads.Ab.toFixed(0)} mm2`);
 }
 
 console.log(failures ? `\nFAIL  ${failures} gate(s) failed` : '\nPASS  all gates');

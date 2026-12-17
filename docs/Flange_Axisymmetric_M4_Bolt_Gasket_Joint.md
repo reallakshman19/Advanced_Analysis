@@ -2,7 +2,7 @@
 
 Status: evidence tooling on placeholder gasket and bolt data. Not a code check.
 Code: `src/core/flange-axisymmetric/flange-joint.js`. Check: `npm run check:flange-joint`
-(`scripts/flange-joint-check.mjs`, about 75 s; `--quick` skips the mesh gate, about 45 s).
+(`scripts/flange-joint-check.mjs`, about 95 s; `--quick` skips the mesh gate, about 60 s).
 
 ## What the model adds
 
@@ -25,7 +25,8 @@ lets the bolt and gasket find their own loads.
   pressure.
 - **Load sequence.** Bolt-up: the bolt force is raised to the preload in four increments, force
   controlled, as when tightening; then the bolt length is locked. Operating: pressure is raised
-  in five increments with the bolt as a spring.
+  in five increments with the bolt as a spring; external force and moment, when given, are
+  ramped with it as the equivalent axial force Fa + 4 |Me| / G at the pipe end.
 - **Gasket models.** NONLINEAR (above), NONLINEAR_ELASTIC (unloads down the loading curve, for
   the CalculiX contact cross-check), LINEAR (one modulus, bonded, the linear gasket of the
   plan).
@@ -61,6 +62,10 @@ exactly as before (gate 7).
 6. Mesh: 8 to 16 gasket cells moves the bolt load change by 3 N; 4 to 8 elements across the hub
    moves it by 63 N and the ring twist by 0.5%.
 7. The default flange mesh is unchanged.
+8. External loads alone, rigid flanges, against the joint diagram kb / (kb + kg) x (Fa + 4 Me / G):
+   linear gasket 0.00%, nonlinear 0.02%.
+9. Superposition with a linear gasket: pressure with external loads equals pressure alone plus
+   external loads alone (bolt load change exact, twist within 1e-14).
 
 Earlier checks rerun on this branch, all PASS: flange reference, Appendix 2 hand calc, equations,
 published benchmark, UI, axisymmetric solver (26/26), imports, `git diff --check`.
@@ -84,6 +89,9 @@ displacements through the same post-processing.
 | | bolt load change (N) | 187,555 | 187,548 | 0.00% |
 | | ring twist, bolt-up / operating (deg) | 0.1047 / 0.1344 | 0.1046 / 0.1343 | 0.01% |
 | | hub large end, outer surface (MPa) | 90.8 | 90.8 | |
+| 2.7 with external Fa + 4Me/G 197,172 N | operating bolt force (N) | 1,746,682 | 1,746,595 | 0.00% |
+| | bolt load change (N) | 297,353 | 297,266 | 0.03% |
+| | ring twist, operating (deg) | 0.1440 | 0.1440 | 0.02% |
 | 20 (only to open the gasket) | bolt load change (N) | 2,143,101 | 2,143,600 | 0.02% |
 | | gasket force (N) | 52,796 | 53,297 | 0.03% of preload |
 | | ring twist, operating (deg) | 0.3794 | 0.3794 | 0.00% |
@@ -106,6 +114,7 @@ FEA J of milestone 3 without external loads.
 | Linear, joint's bolt loads, uniform gasket | 1,449 | 1,408 | -2.8% | 0.1053 | 0.1183 | 0.351 | 0.394 |
 | Joint, linear bonded gasket (42.5 MPa/mm secant) | 1,449 | 1,746 | +20.5% | 0.1052 | 0.1426 | 0.351 | 0.475 |
 | Joint, nonlinear gasket | 1,449 | 1,408 | -2.8% | 0.1047 | 0.1172 | 0.349 | 0.391 |
+| Joint, nonlinear gasket, external Fa + 4Me/G (197 kN) | 1,449 | 1,432 | -1.2% | 0.1047 | 0.1205 | 0.349 | 0.402 |
 
 What this shows, on placeholder gasket data:
 
@@ -127,11 +136,57 @@ What this shows, on placeholder gasket data:
   gasket stress at bolt-up is 35 MPa, below the gasket factor y = 69 MPa: W is a minimum bolt
   load, not a typical assembly preload.
 
+## External force and moment (owner's yes, 2026-12-17)
+
+The workbook's external axial force Fa 14,391 N and bending moment Me 23,259 N m are applied in
+the operating step, ramped with the pressure, as the equivalent axial force
+
+    Feq = Fa + 4 |Me| / G = 14,391 + 182,781 = 197,172 N  (G 509.0 mm)
+
+spread over the pipe end with the pressure end load (`externalLoads` option of
+`analyseFlangeJoint`). This is the term ASME VIII-2 4.16 adds to the operating bolt load. An
+axisymmetric model cannot carry a moment, so the tension-side value is applied all round: this
+is conservative for the gasket and overstates the mean bolt load change.
+
+The Appendix 2 side keeps the workbook's form: Moe = 4 Me (I / (0.3846 Ip + I)) (hD / (C - 2 hD))
++ Fa hD added to Mop. The FEA J is taken from the ring twist, which already carries Feq, so Moe is
+not added to it a second time.
+
+| Result (NPS 18, P 2.7 MPa, nonlinear placeholder gasket) | Without | With external loads | Change |
+|---|---|---|---|
+| Operating bolt force (N) | 1,408,204 | 1,432,195 | +1.7% |
+| Operating gasket reaction (N) | 930,353 | 757,172 | -18.6% |
+| Lowest operating gasket stress (MPa) | 15.1 | 10.2 | |
+| Operating ring twist (deg) / FEA J | 0.1172 / 0.391 | 0.1205 / 0.402 | +2.8% |
+| Appendix 2 Mop (N mm, repo profile) | 52,300,512 | 64,265,965 (Moe 11,965,453) | +22.9% |
+| Appendix 2 operating J | 0.159 | 0.195 | +22.9% |
+
+The two J measures respond very differently. Appendix 2 builds the operating moment on Wo, the
+minimum bolt load, so Moe is a large share of it. In the joint, the retained preload sets the
+ring moment and the external load mainly unloads the gasket. No gasket node opens at the design
+pressure with the external loads, but the lowest gasket stress falls to 10 MPa on the tension
+side. Published EN 13555 data for a graphite spiral wound gasket (Flexitallic CGI) gives
+Qmin(L) of 20 MPa for its loosest tightness class at 40 bar, so with W as the preload the
+tension side would be below it; that is a leakage question for the owner, not a change here.
+The repo's required bolt area does not change, because gasket seating governs Am.
+
+## Web check of the placeholders (2026-12-17)
+
+- Gasket: EN 13555 sheets for graphite-filled spiral wound gaskets are published (Flexitallic CGI
+  graphite/321, KLINGER-Kempchen SpV2I, on gasketdata.org). A curve built from the Flexitallic
+  sheet (loading at 23 deg C, EG at 120 deg C) moved the operating bolt load 0.9%, the gasket
+  reaction 1.4% and the twist 0.8% against the placeholder. Under the owner's 5% threshold, so
+  not coded.
+- Bolt length: published B16.5 tables give a 7-3/4 in raised face stud for NPS 18 Class 300.
+  The workbook's 60.45 mm flange and 4.5 mm gasket make the effective length 157.2 mm instead of
+  152.6 mm; even the full 197 mm stud length moves the operating bolt load by under 0.2%. Not
+  coded.
+
 ## Open items for the owner
 
-1. Gasket data: the results depend mostly on the unloading slope. Supplier or EN 13555 data for
-   the gasket in use would replace the placeholder curve.
-2. Bolt stiffness: stud length, nut allowance and stiffness area.
+1. Gasket data: published EN 13555 data moves results under 1.5% (see the web check), so the
+   placeholder stays unless the supplier's data for the gasket in use differs a lot.
+2. Bolt stiffness: the published stud length moves results under 0.2%; no change planned.
 3. Preload and the rigidity check: assemble at W, at a torque target, or at a target bolt stress;
    and whether the FEA J in the panel should use the joint's operating bolt load instead of Wo.
 4. CalculiX in CI: the cross-check prints NOT_RUN where ccx is not installed, so it is not part
