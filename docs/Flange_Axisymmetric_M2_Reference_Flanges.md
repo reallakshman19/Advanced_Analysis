@@ -279,6 +279,12 @@ and curve-fit coefficients were transcribed from the formulas in the owner's fla
 leakage workbook, not from a controlled ASME edition, and must be confirmed against the
 owner's copy before design use.
 
+Benchmarked against published worked examples (Flange_Appendix2_Published_Benchmark.md,
+`npm run check:flange-appendix2-benchmark`): a Codeware COMPRESS sample report and a
+PV Elite example match within 1.6% on every stress and on J, a VES example within 1.4%
+operating and 5% seating (assumed gasket and bolt inputs), and four 1976 ORNL table
+values within 9% (low confidence).
+
 Where the workbook makes a choice that a plain reading of the method does not, the choice
 is an option, and the default is the plain reading:
 
