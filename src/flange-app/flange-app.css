@@ -1,0 +1,15 @@
+:root { color-scheme: light dark; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+body { margin: 0; }
+main[data-flange-app-root] { max-width: 1200px; margin: 0 auto; padding: 16px 20px 40px; line-height: 1.4; }
+[data-role='flange-app-header'] h1 { font-size: 1.4rem; margin: 0 0 4px; }
+[data-role='flange-app-header'] p { margin: 0 0 12px; opacity: 0.8; }
+[data-role='flange-appendix2-form'] { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px 16px; }
+[data-role='flange-appendix2-form'] label { display: flex; flex-direction: column; gap: 2px; font-size: 0.85rem; }
+[data-role='flange-appendix2-form'] fieldset { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px 12px; }
+[data-role='flange-appendix2-form'] select, [data-role='flange-appendix2-form'] input { font: inherit; padding: 3px 4px; }
+table { border-collapse: collapse; margin: 8px 0; font-size: 0.85rem; }
+th, td { border: 1px solid color-mix(in srgb, currentColor 25%, transparent); padding: 3px 8px; text-align: left; }
+[data-role='flange-joint-output'] { margin-top: 20px; padding-top: 8px; border-top: 2px solid color-mix(in srgb, currentColor 30%, transparent); }
+[data-role='flange-joint-plots'] { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+[data-role='flange-joint-status'][data-status='RUNNING'] { font-style: italic; }
+[data-role='flange-joint-status'][data-status='ERROR'] { color: #b42318; }

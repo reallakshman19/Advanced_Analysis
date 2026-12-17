@@ -31,6 +31,11 @@
  * when it is small next to the hub thickness.
  * hubFilletRadius = 0 gives the sharp corner of the earlier model.
  *
+ * Gasket band mesh (gasketMesh = { inner, outer, divisions }, optional, for
+ * the bolted joint model in flange-joint.js): the two radii are always mesh
+ * lines, even when close to another break, and the band between them gets
+ * `divisions` equal cells. Without it the mesh is exactly the earlier one.
+ *
  * Bolt holes: the ring is a solid of revolution. With
  * holeTreatment = 'SMEARED_MODULUS_BAND' (default) the ring band between the
  * bolt-hole inner and outer edges gets its elastic modulus scaled by the
@@ -100,7 +105,9 @@ const Q8_EDGES = Object.freeze({ bottom: [0, 4, 1], right: [1, 5, 2], top: [2, 6
  * @param {object} options  { wallDivisions: elements across the hub at the ring (>= 2), holeTreatment,
  *                          hubFilletRadius: mm, 0 for a sharp hub-to-ring corner }
  */
-export function buildFlangeMesh(profile, { wallDivisions = 4, holeTreatment = 'SMEARED_MODULUS_BAND', hubFilletRadius = 0 } = {}) {
+export function buildFlangeMesh(profile, {
+  wallDivisions = 4, holeTreatment = 'SMEARED_MODULUS_BAND', hubFilletRadius = 0, gasketMesh = null,
+} = {}) {
   if (!HOLE_TREATMENTS.includes(holeTreatment)) throw new Error(`Unknown hole treatment ${holeTreatment}.`);
   const fillet = hubFilletGeometry(profile, hubFilletRadius);
   const R = radii(profile);
@@ -117,15 +124,32 @@ export function buildFlangeMesh(profile, { wallDivisions = 4, holeTreatment = 'S
   const geometric = [R.bore, R.hubAtRing, R.raisedFace, R.holeInner, R.holeOuter, R.outer];
   if (fillet) geometric.push(fillet.splitRadius, fillet.footRadius);
   const breaks = [...geometric];
-  for (const extra of [R.gasketInner, R.gasketOuter]) {
-    if (breaks.every((value) => Math.abs(value - extra) > 0.25 * h)) breaks.push(extra);
+  if (gasketMesh) {
+    const { inner, outer, divisions } = gasketMesh;
+    if (!(inner > R.bore && outer > inner && outer <= R.raisedFace + 1e-9 && Number.isInteger(divisions) && divisions >= 1)) {
+      throw new Error(`${profile.referenceId}: gasket mesh band must lie on the raised face, outside the bore, with a whole number of divisions.`);
+    }
+    // The band edges replace any geometric break closer than 1e-6 mm.
+    for (const edge of [inner, outer]) {
+      for (let k = breaks.length - 1; k >= 0; k -= 1) if (Math.abs(breaks[k] - edge) < 1e-6 && breaks[k] !== R.bore) breaks.splice(k, 1);
+      breaks.push(edge);
+    }
+  } else {
+    for (const extra of [R.gasketInner, R.gasketOuter]) {
+      if (breaks.every((value) => Math.abs(value - extra) > 0.25 * h)) breaks.push(extra);
+    }
   }
   breaks.sort((a, b) => a - b);
   // The hub at the ring can coincide with the raised face edge; keep one break.
   for (let k = breaks.length - 1; k > 0; k -= 1) if (breaks[k] - breaks[k - 1] < 1e-9) breaks.splice(k, 1);
   const hFillet = fillet ? Math.min(h, fillet.radius / wallDivisions) : h;
   const inFilletZone = (a, b, lo, hi) => fillet && a >= lo - 1e-9 && b <= hi + 1e-9;
-  const rCells = subdivide(breaks, h, (a, b) => (inFilletZone(a, b, R.hubAtRing, fillet?.footRadius) ? hFillet : h));
+  const inGasketBand = (a, b) => gasketMesh && a >= gasketMesh.inner - 1e-9 && b <= gasketMesh.outer + 1e-9;
+  const gasketCell = gasketMesh ? (gasketMesh.outer - gasketMesh.inner) / gasketMesh.divisions : h;
+  const rCells = subdivide(breaks, h, (a, b) => {
+    if (inGasketBand(a, b)) return Math.min(gasketCell, inFilletZone(a, b, R.hubAtRing, fillet?.footRadius) ? hFillet : h);
+    return inFilletZone(a, b, R.hubAtRing, fillet?.footRadius) ? hFillet : h;
+  });
   const zCells = subdivide(fillet ? [0, zRf, zTf, fillet.topLevel, zY, zEnd] : [0, zRf, zTf, zY, zEnd], h,
     (a, b) => (inFilletZone(a, b, zTf, fillet?.topLevel) ? hFillet : h));
   const iOf = (value) => rCells.findIndex((r) => Math.abs(r - value) < 1e-9);
@@ -198,7 +222,7 @@ export function buildFlangeMesh(profile, { wallDivisions = 4, holeTreatment = 'S
   }
   const nodeMap = new Map(nodes.map((n) => [n.nodeId, n]));
   return {
-    profile, holeTreatment, wallDivisions, elementSize: h, hubFillet: fillet,
+    profile, holeTreatment, wallDivisions, elementSize: h, hubFillet: fillet, gasketMesh,
     holeBandModulusFactor: holeTreatment === 'SMEARED_MODULUS_BAND' ? reduction : 1,
     radii: R, levels: { zRf, zTf, zY, zEnd, pipeLength },
     rCells, zCells, idx, nodes, nodeMap, elements, cells,
