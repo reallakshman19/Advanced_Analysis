@@ -21,12 +21,14 @@ import {
   WORKBOOK_FLANGE_MATERIALS,
   WORKBOOK_BOLT_MATERIALS,
   THICK_HUB_G1_OVER_T,
+  EDITABLE_FLANGE_DIMENSIONS,
   appendix2HandCalc,
   feaRingTwistRigidity,
   flangeProfileFromPinnedRows,
   governingRigidity,
   handCalcInputFromProfile,
   materialPropertiesFromWorkbook,
+  pinnedFlangeDimensions,
   pinnedStandardIds,
   rigidityRotationDeg,
   workbookSourcedInputs,
@@ -61,10 +63,12 @@ export const EXCLUDE_RAISED_FACE_CHOICES = Object.freeze(['OFF', 'ON']);
 /** Run the bolted joint FEA (bolts, gasket, Fa and Me in the model) after each change, or not. */
 export const JOINT_FEA_FORM_CHOICES = Object.freeze(['AUTO', 'OFF']);
 export const OVERRIDE_KEYS = Object.freeze(['boltRootArea', 'm', 'y', 'Sa', 'Sb', 'Sfa', 'Sfo', 'Eop', 'Eamb']);
+/** Flange dimensions the owner may change from the pinned row (form.dimensions; blank keeps the row value). */
+export const DIMENSION_KEYS = Object.freeze(Object.keys(EDITABLE_FLANGE_DIMENSIONS));
 
 const FORM_KEYS = Object.freeze([
   'referenceId', 'bore', 'P', 'Fa', 'Me', 'inputSet', 'threadSeries', 'gasketType', 'methodChoices', 'feaRigidity', 'excludeRaisedFace', 'jointFea',
-  'flangeMaterial', 'boltMaterial', 'designTemp', 'ambientTemp', 'overrides',
+  'flangeMaterial', 'boltMaterial', 'designTemp', 'ambientTemp', 'overrides', 'dimensions',
 ]);
 
 /** Weld neck raised face flanges the panel offers. */
@@ -92,7 +96,23 @@ export function defaultFlangeAppendix2Form() {
     designTemp: 120, // the owner's stated design temperature for the 18 inch case (owner choice 2026-12-16)
     ambientTemp: 21,
     overrides: Object.freeze({}),
+    dimensions: Object.freeze({}),
   });
+}
+
+/**
+ * The owner's dimension entries as numbers, without blanks. Throws on an
+ * unknown key or an entry that is not a number.
+ */
+export function dimensionEditsFromForm(dimensions = {}) {
+  const unknown = Object.keys(dimensions ?? {}).filter((key) => !DIMENSION_KEYS.includes(key));
+  if (unknown.length) throw new Error(`Unknown flange dimensions: ${unknown.sort().join(', ')}.`);
+  const out = {};
+  for (const key of DIMENSION_KEYS) {
+    const value = optionalNumber(dimensions?.[key], EDITABLE_FLANGE_DIMENSIONS[key].name);
+    if (value !== null) out[key] = value;
+  }
+  return out;
 }
 
 /**
@@ -129,11 +149,14 @@ function computeModel(form) {
   if (!flangeAppendix2FlangeChoices().includes(form.referenceId)) throw new Error(`Flange ${form.referenceId} is not an offered weld neck raised face flange.`);
 
   const boreEntry = optionalNumber(form.bore, 'Bore');
+  const dimensionEdits = dimensionEditsFromForm(form.dimensions);
+  const rowDimensions = pinnedFlangeDimensions(form.referenceId);
   let profile;
   try {
-    profile = flangeProfileFromPinnedRows(form.referenceId, boreEntry === null ? {} : { bore: boreEntry });
+    profile = flangeProfileFromPinnedRows(form.referenceId, { ...(boreEntry === null ? {} : { bore: boreEntry }), dimensions: dimensionEdits });
   } catch (error) {
-    if (boreEntry !== null) throw error;
+    // The bore hint is for the row as pinned; with edited dimensions the error is the edit's.
+    if (boreEntry !== null || Object.keys(dimensionEdits).some((key) => dimensionEdits[key] !== rowDimensions[key])) throw error;
     throw new Error(`${error.message} Enter the bore: B16.5 leaves the weld neck bore to the pipe schedule, and the source's bore column does not fit this flange.`);
   }
 
@@ -180,19 +203,29 @@ function computeModel(form) {
 
   // Geometry from the pinned rows; the bore is the owner's entry or the source column.
   const gm = input.geometry;
-  record('Flange OD A', gm.A, 'mm', INPUT_SOURCES.PINNED_STANDARD);
+  const editedKeys = new Set(profile.editedDimensions.map((e) => e.key));
+  const geomSource = (...keys) => (keys.some((key) => editedKeys.has(key)) ? INPUT_SOURCES.OWNER_ENTRY : INPUT_SOURCES.PINNED_STANDARD);
+  const rowNote = (...keys) => keys.filter((key) => editedKeys.has(key)).map((key) => `B16.5 row ${EDITABLE_FLANGE_DIMENSIONS[key].symbol} ${rowDimensions[key]}`).join('; ');
+  record('Flange OD A', gm.A, 'mm', geomSource('flangeOd'), rowNote('flangeOd'));
   record('Bore B', gm.B, 'mm', boreEntry === null ? INPUT_SOURCES.PINNED_STANDARD : INPUT_SOURCES.OWNER_ENTRY,
     boreEntry === null ? 'Source long neck ID column' : '');
-  record('Bolt circle C', gm.C, 'mm', INPUT_SOURCES.PINNED_STANDARD);
+  record('Bolt circle C', gm.C, 'mm', geomSource('boltCircleDia'), rowNote('boltCircleDia'));
   record(raisedFaceRemoved
     ? `Ring thickness t (B16.5 tf ${round(profile.flangeThickness)} less the ${round(profile.raisedFaceHeight)} mm raised face)`
     : `Ring thickness t (B16.5 tf; ${profile.raisedFaceIncludedInTf ? 'includes' : 'leaves out'} the raised face)`,
-  gm.t, 'mm', INPUT_SOURCES.PINNED_STANDARD,
-  excludeRaisedFace && !profile.raisedFaceIncludedInTf ? 'Raised face option on, but this class leaves it out of tf already' : '');
-  record('Hub g0 / g1', `${round(gm.g0)} / ${round(gm.g1)}`, 'mm', INPUT_SOURCES.PINNED_STANDARD, 'From the bore and the hub diameters');
-  record('Hub length h', gm.h, 'mm', INPUT_SOURCES.PINNED_STANDARD);
-  record(`Bolts (${gm.boltCount} x ${profile.boltSize})`, gm.boltDia, 'mm', INPUT_SOURCES.PINNED_STANDARD);
-  record('Gasket sealing element ID / OD', `${gm.gasketId} / ${gm.gasketOd}`, 'mm', INPUT_SOURCES.PINNED_STANDARD);
+  gm.t, 'mm', geomSource('flangeThickness', ...(raisedFaceRemoved ? ['raisedFaceHeight'] : [])),
+  [excludeRaisedFace && !profile.raisedFaceIncludedInTf ? 'Raised face option on, but this class leaves it out of tf already' : '',
+    rowNote('flangeThickness', ...(raisedFaceRemoved ? ['raisedFaceHeight'] : []))].filter(Boolean).join('; '));
+  record('Hub g0 / g1', `${round(gm.g0)} / ${round(gm.g1)}`, 'mm', geomSource('hubDiaAtWeld', 'hubDiaAtRing'),
+    ['From the bore and the hub diameters', rowNote('hubDiaAtWeld', 'hubDiaAtRing')].filter(Boolean).join('; '));
+  record('Hub length h', gm.h, 'mm', geomSource('lengthThroughHub', 'flangeThickness'), rowNote('lengthThroughHub', 'flangeThickness'));
+  record(`Bolts (${gm.boltCount} x ${profile.boltSize})`, gm.boltDia, 'mm', geomSource('boltCount'),
+    [editedKeys.size ? `Bolt size stays the row's ${profile.boltSize}` : '', rowNote('boltCount')].filter(Boolean).join('; '));
+  record('Bolt hole diameter', profile.boltHoleDia, 'mm', geomSource('boltHoleDia'), rowNote('boltHoleDia'));
+  record('Raised face diameter R / height', `${profile.raisedFaceDia} / ${profile.raisedFaceHeight}`, 'mm',
+    geomSource('raisedFaceDia', 'raisedFaceHeight'), rowNote('raisedFaceDia', 'raisedFaceHeight'));
+  record('Gasket sealing element ID / OD', `${gm.gasketId} / ${gm.gasketOd}`, 'mm', geomSource('gasketSealingId', 'gasketSealingOd'),
+    rowNote('gasketSealingId', 'gasketSealingOd'));
 
   record('Bolt root area per bolt', input.geometry.boltRootArea, 'mm2',
     rootAreaEntry === null ? setSource(inputs.boltRootArea) : INPUT_SOURCES.OWNER_ENTRY,
@@ -275,6 +308,10 @@ function computeModel(form) {
   const notices = [
     `Method: Appendix 2 style integral flange hand calculation, ${APPENDIX_2_HAND_CALC_STATUS}. Confirm every equation against the controlled copy before using a result for design.`,
   ];
+  if (profile.editedDimensions.length) {
+    notices.push(`Geometry edited from the ${form.referenceId} row, so this is not a B16.5 flange: ${profile.editedDimensions
+      .map((e) => `${EDITABLE_FLANGE_DIMENSIONS[e.key].symbol} ${e.value} (row ${e.pinned})`).join(', ')} mm. The bolt size stays ${profile.boltSize}.`);
+  }
   if (placeholderQuantities.length) notices.push(`PLACEHOLDER inputs in use (not code values): ${placeholderQuantities.join('; ')}.`);
   if (workbookQuantities.length) notices.push(`Inputs from the owner workbook, not checked against controlled ASME: ${workbookQuantities.join('; ')}.`);
   if (form.methodChoices === 'WORKBOOK') notices.push('Workbook method choices: 0.785 for pi/4, 3.14 in Hp, inch form of b, operating bolt allowable x2, J x1.013.');
@@ -353,6 +390,9 @@ function computeModel(form) {
     handCalc: hand,
     input,
     options,
+    profile,
+    rowDimensions: Object.freeze({ ...rowDimensions }),
+    dimensionEdits: Object.freeze({ ...dimensionEdits }),
     placeholderStatus: PLACEHOLDER_STATUS,
   });
 }

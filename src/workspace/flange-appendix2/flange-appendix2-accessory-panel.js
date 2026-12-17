@@ -11,6 +11,7 @@
 
 import { LAFEA_WORKBENCH_ACCESSORY_PANEL_SCHEMA } from '../lafea-workbench-accessory-panels.js';
 import {
+  DIMENSION_KEYS,
   EXCLUDE_RAISED_FACE_CHOICES,
   FEA_RIGIDITY_CHOICES,
   INPUT_SETS,
@@ -25,6 +26,10 @@ import {
 import { WORKBOOK_BOLT_MATERIALS, WORKBOOK_FLANGE_MATERIALS, WORKBOOK_GASKET_FACTORS } from '../../core/flange-axisymmetric/index.js';
 import { createFlangeJointRunner, jointRunInputFromPanelModel } from './flange-joint-run.js';
 import { boltPlot, gasketPlot, meshPlot, stressPlot } from './flange-joint-plots.js';
+import { FLANGE_SKETCH_FIELDS, FLANGE_SKETCH_VIEW, createFlangeSketchAdapter, flangeSketchScene } from './flange-sketch.js';
+import { renderScene } from '../sketch-kit/render-svg.js';
+import { bindUndoKeys, mountSketch } from '../sketch-kit/interact.js';
+import { createHistory } from '../sketch-kit/history.js';
 
 export const FLANGE_APPENDIX2_PANEL_ID = 'FLANGE_APPENDIX2_HAND_CALC';
 export const FLANGE_APPENDIX2_PANEL_LABEL = 'Flange Appendix 2 hand calculation';
@@ -88,8 +93,13 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
     return node;
   };
 
-  let form = { ...defaultFlangeAppendix2Form(), ...initialForm, overrides: { ...(initialForm.overrides ?? {}) } };
+  let form = {
+    ...defaultFlangeAppendix2Form(), ...initialForm,
+    overrides: { ...(initialForm.overrides ?? {}) }, dimensions: { ...(initialForm.dimensions ?? {}) },
+  };
   let model = null;
+  let lastGood = null; // the last model that built, so the drawing stays while an entry is wrong
+  const history = createHistory(JSON.stringify(form));
   const listeners = [];
   const listen = (node, type, handler) => {
     node.addEventListener(type, handler);
@@ -130,6 +140,19 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
     });
     return el('label', {}, [el('span', { text: OVERRIDE_LABELS[key] }), node]);
   };
+  const dimensionInput = (key) => {
+    const def = FLANGE_SKETCH_FIELDS[key];
+    const node = el('input', { type: 'text', dataset: { field: `dimension:${key}` }, attrs: { inputmode: 'decimal', placeholder: 'B16.5 row' } });
+    node.value = form.dimensions[key] === undefined ? '' : String(form.dimensions[key]);
+    fields[`dimension:${key}`] = node;
+    listen(node, 'change', () => update({ dimensions: withDimension(form.dimensions, key, node.value) }));
+    return el('label', {}, [el('span', { text: `${def.name} (${def.symbol}${def.kind === 'count' ? '' : ', mm'})` }), node]);
+  };
+  const button = (role, text, onClick) => {
+    const node = el('button', { type: 'button', dataset: { role }, text });
+    listen(node, 'click', onClick);
+    return node;
+  };
 
   const formNode = el('div', { dataset: { role: 'flange-appendix2-form' } }, [
     select('referenceId', 'Flange (pinned B16.5 weld neck, raised face)', flangeAppendix2FlangeChoices()),
@@ -149,12 +172,36 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
     select('feaRigidity', 'Rigidity check', FEA_RIGIDITY_CHOICES, FEA_RIGIDITY_LABELS),
     select('excludeRaisedFace', 'Leave the raised face out of ring thickness t', EXCLUDE_RAISED_FACE_CHOICES, RAISED_FACE_LABELS),
     select('jointFea', 'Bolted joint FEA', JOINT_FEA_FORM_CHOICES, JOINT_FEA_LABELS),
+    el('fieldset', { dataset: { role: 'flange-dimensions' } }, [
+      el('legend', { text: 'Flange dimensions: blank keeps the B16.5 row value; you can also edit them on the drawing' }),
+      ...DIMENSION_KEYS.map(dimensionInput),
+    ]),
     el('fieldset', {}, [el('legend', { text: 'Optional entries (leave blank to use the input set)' }), ...OVERRIDE_KEYS.map(overrideInput)]),
   ]);
 
+  // Input drawing: the flange half-section with every dimension editable on it.
+  const undoButton = button('flange-undo', 'Undo', () => undoStep());
+  const redoButton = button('flange-redo', 'Redo', () => redoStep());
+  const resetButton = button('flange-dimensions-reset', 'Back to the B16.5 row', () => {
+    if (Object.keys(form.dimensions).length) commitForm({ dimensions: {} });
+  });
+  const sketchSlot = el('div', { dataset: { role: 'flange-sketch-slot' }, className: 'vsketch__views' });
+  const sketchFrame = el('div', { dataset: { role: 'flange-sketch-frame' }, className: 'vsketch__frame' }, [sketchSlot]);
+  const sketchNote = el('p', { dataset: { role: 'flange-sketch-note' }, className: 'vsketch__caption' });
+  const sketchNode = el('figure', { dataset: { role: 'flange-sketch' }, className: 'vsketch' }, [
+    el('div', { dataset: { role: 'flange-sketch-tools' }, className: 'vsketch__tools' }, [undoButton, redoButton, resetButton]),
+    sketchFrame,
+    sketchNote,
+  ]);
+  const adapter = createFlangeSketchAdapter({ onCommit: (field, text) => commitFromSketch(field, text) });
+  const sketchUi = mountSketch(sketchSlot, adapter, () => sketchModel(), { frame: sketchFrame, history, unitOf: (field) => (FLANGE_SKETCH_FIELDS[field]?.kind === 'count' ? '' : 'mm') });
+  const unbindUndoKeys = typeof doc.addEventListener === 'function'
+    ? bindUndoKeys(doc, section, { undo: () => undoStep(), redo: () => redoStep() })
+    : () => {};
+
   const output = el('div', { dataset: { role: 'flange-appendix2-output' }, attrs: { 'aria-live': 'polite' } });
   const jointOutput = el('div', { dataset: { role: 'flange-joint-output' }, attrs: { 'aria-live': 'polite' } });
-  section.append(heading, intro, formNode, output, jointOutput);
+  section.append(heading, intro, sketchNode, formNode, output, jointOutput);
   hostElement.append(section);
 
   function table(role, headers, rows) {
@@ -306,12 +353,80 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
     );
   }
 
-  function update(patch) {
-    form = { ...form, ...patch };
+  function sketchModel() {
+    const good = model?.ok ? model : lastGood;
+    if (!good) return { profile: null, form };
+    return {
+      profile: good.profile,
+      editedKeys: good.profile.editedDimensions.map((e) => e.key),
+      boreEdited: !(good.form.bore === '' || good.form.bore === null || good.form.bore === undefined),
+      form,
+    };
+  }
+
+  function renderSketch() {
+    const sm = sketchModel();
+    const scene = flangeSketchScene(sm);
+    sketchUi.draw(scene ? renderScene(scene, { interactive: true }) : '');
+    const showing = sm.profile ? sm.profile.referenceId : null;
+    sketchNote.textContent = !model.ok
+      ? `This entry could not be used: ${model.error} ${showing ? 'The drawing shows the last flange that worked. ' : ''}Undo (Ctrl+Z) goes back a step.`
+      : 'Double-click a dimension, or select it and press Enter, to change it. Tab moves to the next one, Esc cancels. Ctrl+Z undoes, Ctrl+Y redoes.';
+    sketchNote.dataset.state = model.ok ? 'OK' : 'ERROR';
+    undoButton.disabled = !history.canUndo;
+    redoButton.disabled = !history.canRedo;
+    resetButton.disabled = !Object.keys(form.dimensions ?? {}).length;
+  }
+
+  function update(patch, { record = true } = {}) {
+    // Dimension edits are changes to one row: picking another flange starts from its row.
+    const nextPatch = patch.referenceId !== undefined && patch.referenceId !== form.referenceId && patch.dimensions === undefined
+      ? { ...patch, dimensions: {} }
+      : patch;
+    form = { ...form, ...nextPatch };
     model = createFlangeAppendix2PanelModel(form);
+    if (model.ok) lastGood = model;
+    if (record) history.record(JSON.stringify(form));
     render();
+    renderSketch();
     startJoint();
     return model;
+  }
+
+  /** A change made away from the form boxes (the drawing, undo, the reset button): the boxes follow it. */
+  function commitForm(patch, options) {
+    const next = update(patch, options);
+    syncFields();
+    return next;
+  }
+
+  function commitFromSketch(field, text) {
+    const before = JSON.stringify(form);
+    const patch = field === 'bore' ? { bore: text } : { dimensions: withDimension(form.dimensions, field, text, model?.rowDimensions ?? lastGood?.rowDimensions) };
+    if (JSON.stringify({ ...form, ...patch }) === before) return false;
+    commitForm(patch);
+    return true;
+  }
+
+  function restore(snapshot) {
+    if (snapshot === null) return;
+    const restored = JSON.parse(snapshot);
+    form = { ...restored, overrides: { ...(restored.overrides ?? {}) }, dimensions: { ...(restored.dimensions ?? {}) } };
+    commitForm({}, { record: false });
+  }
+  function undoStep() { sketchUi.close(); restore(history.undo()); }
+  function redoStep() { sketchUi.close(); restore(history.redo()); }
+
+  function syncFields() {
+    for (const [field, node] of Object.entries(fields)) {
+      if (field.startsWith('override:')) {
+        const key = field.slice('override:'.length);
+        node.value = form.overrides[key] === undefined ? '' : String(form.overrides[key]);
+      } else if (field.startsWith('dimension:')) {
+        const key = field.slice('dimension:'.length);
+        node.value = form.dimensions[key] === undefined ? '' : String(form.dimensions[key]);
+      } else node.value = form[field] === undefined || form[field] === null ? '' : String(form[field]);
+    }
   }
 
   let destroyed = false;
@@ -321,20 +436,21 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
     getModel: () => model,
     getJointState: () => joint,
     whenJointSettled: () => (joint.status === 'RUNNING' ? new Promise((resolve) => { settleWaiters.push(resolve); }) : Promise.resolve(joint)),
-    setForm: (patch) => {
-      const next = update(patch);
-      for (const [field, node] of Object.entries(fields)) {
-        if (field.startsWith('override:')) {
-          const key = field.slice('override:'.length);
-          node.value = form.overrides[key] === undefined ? '' : String(form.overrides[key]);
-        } else node.value = form[field] === undefined || form[field] === null ? '' : String(form[field]);
-      }
-      return next;
-    },
+    setForm: (patch) => commitForm(patch),
+    getForm: () => form,
+    undo: () => undoStep(),
+    redo: () => redoStep(),
+    canUndo: () => history.canUndo,
+    canRedo: () => history.canRedo,
+    sketchScene: () => flangeSketchScene(sketchModel()),
+    sketchAdapter: adapter,
+    sketchView: FLANGE_SKETCH_VIEW,
     destroy() {
       if (destroyed) return;
       destroyed = true;
       for (const off of listeners) off();
+      unbindUndoKeys();
+      sketchUi.destroy();
       if (ownsRunner) runner.destroy();
       settle();
       section.remove?.();
@@ -358,6 +474,18 @@ export function createFlangeAppendix2AccessoryPanelDescriptor(options = {}) {
 }
 
 export const FLANGE_APPENDIX2_ACCESSORY_PANEL_DESCRIPTOR = createFlangeAppendix2AccessoryPanelDescriptor();
+
+/**
+ * form.dimensions with one entry changed: blank, or the row's own value,
+ * removes the entry so the dimension follows the row again.
+ */
+function withDimension(dimensions, key, text, rowDimensions = null) {
+  const next = { ...(dimensions ?? {}) };
+  const value = String(text ?? '').trim();
+  if (value === '' || (rowDimensions && Number(value) === rowDimensions[key])) delete next[key];
+  else next[key] = value;
+  return next;
+}
 
 function formatValue(value) {
   if (typeof value !== 'number') return String(value);

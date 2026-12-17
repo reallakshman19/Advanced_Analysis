@@ -38,6 +38,86 @@ export const BORE_SOURCES = Object.freeze({
   PIPE_SCHEDULE_TEST_BORE: 'PIPE_SCHEDULE_TEST_BORE',
 });
 
+/**
+ * Dimensions the owner may change from the pinned row: mm, except the bolt
+ * count. Keys are the profile's own field names (the two gasket keys set
+ * profile.gasket.sealingElementId / sealingElementOd). The bolt size, and so
+ * the bolt diameter and root area, stays the row's.
+ */
+export const EDITABLE_FLANGE_DIMENSIONS = Object.freeze({
+  flangeOd: Object.freeze({ name: 'Flange outside diameter A', symbol: 'A', kind: 'length' }),
+  boltCircleDia: Object.freeze({ name: 'Bolt circle diameter C', symbol: 'C', kind: 'length' }),
+  flangeThickness: Object.freeze({ name: 'Flange thickness tf (B16.5)', symbol: 'tf', kind: 'length' }),
+  lengthThroughHub: Object.freeze({ name: 'Length through hub Y (B16.5)', symbol: 'Y', kind: 'length' }),
+  hubDiaAtRing: Object.freeze({ name: 'Hub diameter at the ring X', symbol: 'X', kind: 'length' }),
+  hubDiaAtWeld: Object.freeze({ name: 'Hub diameter at the weld end', symbol: 'Aw', kind: 'length' }),
+  raisedFaceDia: Object.freeze({ name: 'Raised face diameter R', symbol: 'R', kind: 'length' }),
+  raisedFaceHeight: Object.freeze({ name: 'Raised face height', symbol: 'RFh', kind: 'length' }),
+  boltHoleDia: Object.freeze({ name: 'Bolt hole diameter', symbol: 'dh', kind: 'length' }),
+  boltCount: Object.freeze({ name: 'Number of bolts', symbol: 'n', kind: 'count' }),
+  gasketSealingId: Object.freeze({ name: 'Gasket sealing element inside diameter', symbol: 'Gi', kind: 'length' }),
+  gasketSealingOd: Object.freeze({ name: 'Gasket sealing element outside diameter', symbol: 'Go', kind: 'length' }),
+});
+
+/** Where the profile's geometry came from. */
+export const GEOMETRY_SOURCES = Object.freeze({
+  PINNED_STANDARD: 'PINNED_STANDARD',
+  EDITED_FROM_PINNED_STANDARD: 'EDITED_FROM_PINNED_STANDARD',
+});
+
+/** The pinned row's value of every editable dimension (mm; bolt count a whole number). */
+export function pinnedFlangeDimensions(referenceId) {
+  const ref = pinned.rows.find((row) => row.referenceId === referenceId);
+  if (!ref) throw new Error(`Unknown pinned flange ${referenceId}.`);
+  return rowDimensions(ref);
+}
+
+function rowDimensions(ref) {
+  const f = ref.flange;
+  const raw = ref.flangeRawCsv.columns;
+  const g = ref.gasket.dimensions;
+  const holeKey = Object.keys(raw).find((key) => /hole size for calc/.test(key));
+  return {
+    flangeOd: number(f.flangeOdMm, 'flangeOdMm'),
+    boltCircleDia: number(f.pcdMm, 'pcdMm'),
+    flangeThickness: number(f.flangeThicknessMm, 'flangeThicknessMm'),
+    lengthThroughHub: number(f.wnLengthMm, 'wnLengthMm'),
+    hubDiaAtRing: number(f.hubXMm, 'hubXMm'),
+    hubDiaAtWeld: number(f.weldDiaMm, 'weldDiaMm'),
+    raisedFaceDia: number(f.rfDiaMm, 'rfDiaMm'),
+    raisedFaceHeight: number(f.rfHeightMm, 'rfHeightMm'),
+    boltHoleDia: number(raw[holeKey], `${ref.referenceId} raw hole size for calc`),
+    boltCount: number(f.boltCount, 'boltCount'),
+    gasketSealingId: number(g.landingIdMm, 'gasket landingIdMm'),
+    gasketSealingOd: number(g.landingOdMm, 'gasket landingOdMm'),
+  };
+}
+
+/**
+ * The row's dimensions with the owner's changes applied. Throws on an unknown
+ * key, a value that is not a positive number, or a bolt count that is not a
+ * whole number of 2 or more. Returns { dimensions, edited } where edited
+ * lists { key, pinned, value } for each value that differs from the row.
+ */
+function applyDimensionEdits(referenceId, rowDims, edits) {
+  if (edits === undefined || edits === null) return { dimensions: { ...rowDims }, edited: [] };
+  if (typeof edits !== 'object' || Array.isArray(edits)) throw new Error(`${referenceId}: dimensions must be an object.`);
+  const unknown = Object.keys(edits).filter((key) => !Object.hasOwn(EDITABLE_FLANGE_DIMENSIONS, key));
+  if (unknown.length) throw new Error(`${referenceId}: unknown flange dimensions: ${unknown.sort().join(', ')}.`);
+  const dimensions = { ...rowDims };
+  const edited = [];
+  for (const key of Object.keys(EDITABLE_FLANGE_DIMENSIONS)) {
+    if (edits[key] === undefined) continue;
+    const def = EDITABLE_FLANGE_DIMENSIONS[key];
+    const value = number(edits[key], `${referenceId} ${def.name}`);
+    if (!(value > 0)) throw new Error(`${referenceId}: ${def.name} must be more than 0.`);
+    if (def.kind === 'count' && !(Number.isInteger(value) && value >= 2)) throw new Error(`${referenceId}: ${def.name} must be a whole number of 2 or more.`);
+    dimensions[key] = value;
+    if (value !== rowDims[key]) edited.push(Object.freeze({ key, pinned: rowDims[key], value }));
+  }
+  return { dimensions, edited };
+}
+
 /** The two flanges analysed in full (convergence, CalculiX cross-check). */
 export function pinnedReferenceIds() {
   return [...pinned.referenceIds];
@@ -72,8 +152,14 @@ export function pinnedSource() {
  * pipe schedule), and the source has no bore at all for Class 1500 and 2500.
  * options.boreBasis: how that bore was chosen, recorded on the profile
  * (default OWNER_INPUT; the sweep uses PIPE_SCHEDULE_TEST_BORE).
+ * options.dimensions: the owner's changes to the row's geometry, keyed as
+ * EDITABLE_FLANGE_DIMENSIONS. With none (or none that differ from the row)
+ * the profile is exactly the pinned flange. With any, the profile records
+ * geometrySource EDITED_FROM_PINNED_STANDARD and lists each change in
+ * editedDimensions; it is then no longer a B16.5 flange. The same ordering
+ * checks apply either way.
  */
-export function flangeProfileFromPinnedRows(referenceId, { bore: boreInput, boreBasis = BORE_SOURCES.OWNER_INPUT } = {}) {
+export function flangeProfileFromPinnedRows(referenceId, { bore: boreInput, boreBasis = BORE_SOURCES.OWNER_INPUT, dimensions: dimensionEdits } = {}) {
   const ref = pinned.rows.find((row) => row.referenceId === referenceId);
   if (!ref) throw new Error(`Unknown pinned flange ${referenceId}.`);
   const f = ref.flange;
@@ -89,7 +175,6 @@ export function flangeProfileFromPinnedRows(referenceId, { bore: boreInput, bore
     }
   }
   const boreKey = Object.keys(raw).find((key) => /long neck id/.test(key));
-  const holeKey = Object.keys(raw).find((key) => /hole size for calc/.test(key));
   let bore;
   let boreSource;
   if (boreInput !== undefined) {
@@ -105,11 +190,12 @@ export function flangeProfileFromPinnedRows(referenceId, { bore: boreInput, bore
     bore = number(raw[boreKey], `${referenceId} raw bore`);
     boreSource = BORE_SOURCES.SOURCE_LONG_NECK_ID;
   }
-  const holeDia = number(raw[holeKey], `${referenceId} raw hole size for calc`);
   const filletKey = Object.keys(raw).find((key) => /hub rad/.test(key));
-  const rfHeight = number(f.rfHeightMm, 'rfHeightMm');
-  const tf = number(f.flangeThicknessMm, 'flangeThicknessMm');
-  const Y = number(f.wnLengthMm, 'wnLengthMm');
+  const { dimensions: d, edited } = applyDimensionEdits(referenceId, rowDimensions(ref), dimensionEdits);
+  const holeDia = d.boltHoleDia;
+  const rfHeight = d.raisedFaceHeight;
+  const tf = d.flangeThickness;
+  const Y = d.lengthThroughHub;
 
   const profile = {
     schema: FLANGE_PROFILE_SCHEMA,
@@ -119,31 +205,33 @@ export function flangeProfileFromPinnedRows(referenceId, { bore: boreInput, bore
     nps: f.nps,
     classRating: f.classRating,
     // Geometry (mm). Diameters as in B16.5 / B16.20, converted to radii by the mesh.
-    flangeOd: number(f.flangeOdMm, 'flangeOdMm'),
+    flangeOd: d.flangeOd,
     flangeThickness: tf,
-    raisedFaceDia: number(f.rfDiaMm, 'rfDiaMm'),
+    raisedFaceDia: d.raisedFaceDia,
     raisedFaceHeight: rfHeight,
     raisedFaceIncludedInTf: rfIncluded,
-    hubDiaAtRing: number(f.hubXMm, 'hubXMm'),
-    hubDiaAtWeld: number(f.weldDiaMm, 'weldDiaMm'),
+    hubDiaAtRing: d.hubDiaAtRing,
+    hubDiaAtWeld: d.hubDiaAtWeld,
     lengthThroughHub: Y,
     // Axial levels from the raised-face contact plane (z = 0).
     ringBackLevel: rfIncluded ? tf : rfHeight + tf,
     hubEndLevel: rfIncluded ? Y : rfHeight + Y,
     bore,
     boreSource,
-    boltCircleDia: number(f.pcdMm, 'pcdMm'),
-    boltCount: number(f.boltCount, 'boltCount'),
+    boltCircleDia: d.boltCircleDia,
+    boltCount: d.boltCount,
     boltSize: f.boltSizeUnc,
     boltHoleDia: holeDia,
+    geometrySource: edited.length ? GEOMETRY_SOURCES.EDITED_FROM_PINNED_STANDARD : GEOMETRY_SOURCES.PINNED_STANDARD,
+    editedDimensions: Object.freeze(edited),
     // The source's hub radius column is not a usable hub-to-ring fillet radius
     // (Class 150 small values, Class 300/600 N/A, Class 400 values near the
     // pipe size, Class 900+ zero); kept as read, not used. See hubFilletRadiusFor.
     sourceHubRadColumn: filletKey === undefined ? null : raw[filletKey],
     gasket: {
       type: 'SPIRAL_WOUND',
-      sealingElementId: number(g.landingIdMm, 'gasket landingIdMm'),
-      sealingElementOd: number(g.landingOdMm, 'gasket landingOdMm'),
+      sealingElementId: d.gasketSealingId,
+      sealingElementOd: d.gasketSealingOd,
       innerRingId: g.innerDiaMm ?? null,
       outerRingOd: g.outerDiaMm ?? null,
       thickness: g.thicknessMm ?? null,
@@ -157,6 +245,9 @@ export function flangeProfileFromPinnedRows(referenceId, { bore: boreInput, bore
         : 'Pipe outside diameter = hub diameter at weld (A); pipe bore = the raw CSV long neck ID column (B16.5 leaves the weld neck bore to the purchaser).',
       'Hub taper is straight from X at the ring back face to A at the weld end; the hub-to-ring fillet radius comes from the inputs (hubFilletRadiusFor), not the source.',
       'Only the spiral wound sealing element (landing ID to OD) carries gasket load; inner and outer rings carry none.',
+      ...(edited.length
+        ? [`Geometry edited from the pinned row, so this is not a B16.5 flange: ${edited.map((e) => `${EDITABLE_FLANGE_DIMENSIONS[e.key].name} ${e.value} (row ${e.pinned})`).join('; ')}. The bolt size stays ${f.boltSizeUnc}.`]
+        : []),
     ],
   };
   checkOrdering(profile);
