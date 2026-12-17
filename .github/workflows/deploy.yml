@@ -10,6 +10,7 @@ on:
 # serves this repository from (the last successful Pages deployment, on
 # 2026-10-09, came from gh-pages). The earlier deploy-pages route needs the
 # github-pages environment to accept main, which its protection rules do not.
+# Runs on every push to main, so merging a branch into main deploys the site.
 permissions:
   contents: read
 
@@ -63,6 +64,7 @@ jobs:
     needs: build
     permissions:
       contents: write
+      pages: write
     steps:
       - name: Check out the gh-pages branch
         uses: actions/checkout@v4
@@ -96,3 +98,12 @@ jobs:
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit -q -m "Publish built site from main ${SOURCE_HEAD}"
           git push origin HEAD:gh-pages
+
+      # A push made with the workflow's own token does not start the
+      # "pages build and deployment" run by itself, so ask Pages to build
+      # gh-pages now. Runs after a publish and also when gh-pages already
+      # matched, so a manual run of this workflow redeploys the site.
+      - name: Ask GitHub Pages to build gh-pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds"
