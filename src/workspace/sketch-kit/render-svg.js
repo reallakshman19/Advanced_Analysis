@@ -38,8 +38,24 @@ function editAttrs(item, on) {
   return on && item.field ? ` data-field="${item.field}" class="vsketch__edit" tabindex="0" role="button" aria-label="${esc(item.label)}"` : '';
 }
 
+/**
+ * An item with a `tone` (a word such as entered, row or missing) is wrapped in
+ * <g class="vsketch__tone" data-tone="..."> with its `hint` as a hover title, so a
+ * page can colour it by tone in CSS and say what the colour means. Added for the
+ * flange sketch; an item without a tone draws exactly as before.
+ */
+function toned(item, lines) {
+  if (!item.tone) return lines;
+  const title = item.hint ? `<title>${esc(item.hint)}</title>` : '';
+  return [`<g class="vsketch__tone" data-tone="${esc(item.tone)}">${title}${lines.join('')}</g>`];
+}
+
 /** One item as the lines of the SVG body it makes (most make one). */
 function draw(item, ctx) {
+  return toned(item, drawItem(item, ctx));
+}
+
+function drawItem(item, ctx) {
   const { p, on } = ctx;
   const s = item.style ?? {};
   switch (item.kind) {

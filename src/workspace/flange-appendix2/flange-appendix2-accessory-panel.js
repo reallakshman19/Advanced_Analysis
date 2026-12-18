@@ -26,7 +26,8 @@ import {
 import { WORKBOOK_BOLT_MATERIALS, WORKBOOK_FLANGE_MATERIALS, WORKBOOK_GASKET_FACTORS } from '../../core/flange-axisymmetric/index.js';
 import { createFlangeJointRunner, jointRunInputFromPanelModel } from './flange-joint-run.js';
 import { boltPlot, gasketPlot, meshPlot, stressPlot } from './flange-joint-plots.js';
-import { FLANGE_SKETCH_FIELDS, FLANGE_SKETCH_VIEW, createFlangeSketchAdapter, flangeSketchScene } from './flange-sketch.js';
+import { FLANGE_SKETCH_FIELDS, FLANGE_SKETCH_TONES, FLANGE_SKETCH_VIEW, createFlangeSketchAdapter, flangeSketchScene } from './flange-sketch.js';
+import { FLANGE_FEA_SCOPE, FLANGE_MECHANISMS, mechanismCaption, mechanismFigure } from './flange-mechanisms.js';
 import { renderScene } from '../sketch-kit/render-svg.js';
 import { bindUndoKeys, mountSketch } from '../sketch-kit/interact.js';
 import { createHistory } from '../sketch-kit/history.js';
@@ -72,6 +73,26 @@ const OVERRIDE_LABELS = Object.freeze({
   Sfo: 'Flange allowable design Sfo (MPa)',
   Eamb: 'Modulus ambient Eamb (MPa)',
   Eop: 'Modulus design Eop (MPa)',
+});
+
+/** Short labels and the help each box's "?" shows. */
+const FIELD_TEXT = Object.freeze({
+  referenceId: ['Flange', 'ASME B16.5 weld neck flange, raised face: size (NPS) and pressure class. Its dimensions come from the pinned B16.5 / B16.20 rows.'],
+  bore: ['Bore B, mm', 'Blank uses the source bore column, or the database Schedule STD bore where the source has none.'],
+  P: ['Design pressure P, MPa', 'Internal design pressure. Blank uses the placeholder where this flange has one; otherwise enter it.'],
+  Fa: ['Axial force Fa, N', 'External axial force on the pipe end. It adds Fa x hD to the operating moment and goes into the bolt area and the joint FEA.'],
+  Me: ['External moment Me, N m', 'External bending moment on the pipe. It enters the bolt load as 4 Me / G and the joint FEA as Fa + 4|Me|/G all round.'],
+  jointFea: ['Bolted joint FEA', 'Runs the axisymmetric bolted joint model in the background after each change: preloaded bolts, nonlinear gasket, P, Fa and Me.'],
+  inputSet: ['Input set', 'Placeholders are adapter defaults, not code values. The workbook set takes the bolt root area and gasket factors from your workbook.'],
+  threadSeries: ['Bolt threads', 'Thread series for the bolt root area: 8UN above 1 in as B16.5 specifies, or UNC coarse at every size.'],
+  gasketType: ['Gasket type', 'Workbook gasket type: gives the gasket factors m and y for the workbook input set.'],
+  flangeMaterial: ['Flange material', 'Workbook flange material: allowables Sfo, Sfa and modulus E at the temperatures below.'],
+  boltMaterial: ['Bolt material', 'Workbook bolting material: allowables Sb and Sa at the temperatures below.'],
+  designTemp: ['Design temperature, deg C', 'For the workbook material tables. Blank keeps the placeholder allowables.'],
+  ambientTemp: ['Ambient temperature, deg C', 'For the workbook material tables (gasket seating condition).'],
+  methodChoices: ['Method choices', 'Plain method, or the workbook choices: 0.785 for pi/4, 3.14, inch form of b, operating bolt allowable x2, J x1.013.'],
+  feaRigidity: ['Rigidity check', 'When to run the FEA ring twist beside the hand J; the larger governs.'],
+  excludeRaisedFace: ['Raised face in t', 'Whether the ring thickness t includes the raised face (B16.5 tf includes the 2 mm face for Class 150 and 300).'],
 });
 
 /**
@@ -121,23 +142,39 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
   ]);
 
   const fields = {};
+  // Each box sits in a wrapper with its label, a "?" that says what it is,
+  // and a message line that shows the input error that box is about.
+  const wraps = {};
+  const help = (text) => el('span', { className: 'fa2-help', text: '?', title: text, attrs: { tabindex: '0', role: 'note', 'aria-label': text } });
+  const wrapField = (field, label, helpText, node) => {
+    const message = el('small', { className: 'fa2-field__error', hidden: true, attrs: { 'aria-live': 'polite' } });
+    const wrap = el('label', { className: 'fa2-field' }, [
+      el('span', { className: 'fa2-field__label' }, [el('span', { text: label }), ...(helpText ? [help(helpText)] : [])]),
+      node, message,
+    ]);
+    wraps[field] = { wrap, node, message };
+    return wrap;
+  };
+  const textOf = (field, fallback) => FIELD_TEXT[field] ?? [fallback, ''];
   const select = (field, label, choices, labels = {}) => {
     const node = el('select', { dataset: { field } });
     node.append(...choices.map((choice) => el('option', { value: choice, text: labels[choice] ?? choice })));
     node.value = String(form[field]);
     fields[field] = node;
     listen(node, 'change', () => update({ [field]: node.value }));
-    return el('label', {}, [el('span', { text: label }), node]);
+    const [short, helpText] = textOf(field, label);
+    return wrapField(field, short, helpText, node);
   };
   const numberInput = (field, label) => {
     const node = el('input', { type: 'text', dataset: { field }, attrs: { inputmode: 'decimal' } });
     node.value = form[field] === undefined || form[field] === null ? '' : String(form[field]);
     fields[field] = node;
     listen(node, 'change', () => update({ [field]: node.value }));
-    return el('label', {}, [el('span', { text: label }), node]);
+    const [short, helpText] = textOf(field, label);
+    return wrapField(field, short, helpText, node);
   };
   const overrideInput = (key) => {
-    const node = el('input', { type: 'text', dataset: { field: `override:${key}` }, attrs: { inputmode: 'decimal', placeholder: 'adapter value' } });
+    const node = el('input', { type: 'text', dataset: { field: `override:${key}` }, attrs: { inputmode: 'decimal', placeholder: 'input set value' } });
     node.value = form.overrides[key] === undefined ? '' : String(form.overrides[key]);
     fields[`override:${key}`] = node;
     listen(node, 'change', () => {
@@ -146,7 +183,7 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
       else overrides[key] = node.value;
       update({ overrides });
     });
-    return el('label', {}, [el('span', { text: OVERRIDE_LABELS[key] }), node]);
+    return wrapField(`override:${key}`, OVERRIDE_LABELS[key], '', node);
   };
   const dimensionInput = (key) => {
     const def = FLANGE_SKETCH_FIELDS[key];
@@ -154,37 +191,58 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
     node.value = form.dimensions[key] === undefined ? '' : String(form.dimensions[key]);
     fields[`dimension:${key}`] = node;
     listen(node, 'change', () => update({ dimensions: withDimension(form.dimensions, key, node.value) }));
-    return el('label', {}, [el('span', { text: `${def.name} (${def.symbol}${def.kind === 'count' ? '' : ', mm'})` }), node]);
+    return wrapField(`dimension:${key}`, `${def.name} (${def.symbol}${def.kind === 'count' ? '' : ', mm'})`, '', node);
   };
+  const fold = (title, children) => el('details', { className: 'fa2-fold' }, [el('summary', { text: title }), ...children]);
   const button = (role, text, onClick) => {
     const node = el('button', { type: 'button', dataset: { role }, text });
     listen(node, 'click', onClick);
     return node;
   };
 
+  const dimensionsMessage = el('small', { className: 'fa2-field__error', hidden: true, attrs: { 'aria-live': 'polite' } });
+  const dimensionsSet = el('fieldset', { dataset: { role: 'flange-dimensions' } }, [
+    el('legend', { text: 'Blank keeps the B16.5 row value; you can also edit them on the drawing.' }),
+    dimensionsMessage,
+    ...DIMENSION_KEYS.map(dimensionInput),
+  ]);
+  const folds = {
+    materials: fold('Materials and input set', [el('div', { className: 'fa2-fields' }, [
+      select('inputSet', 'Input set', INPUT_SETS, SET_LABELS),
+      select('gasketType', 'Workbook gasket type', Object.keys(WORKBOOK_GASKET_FACTORS),
+        Object.fromEntries(Object.entries(WORKBOOK_GASKET_FACTORS).map(([key, value]) => [key, value.label]))),
+      select('flangeMaterial', 'Workbook flange material (allowables and E)', WORKBOOK_FLANGE_MATERIALS),
+      select('boltMaterial', 'Workbook bolting material (allowables)', WORKBOOK_BOLT_MATERIALS),
+      numberInput('designTemp', 'Design temperature (deg C)'),
+      numberInput('ambientTemp', 'Ambient temperature (deg C)'),
+      select('threadSeries', 'Bolt thread series (root area)', ['TEMA', 'UNC'], THREAD_LABELS),
+    ])]),
+    method: fold('Method options', [el('div', { className: 'fa2-fields' }, [
+      select('methodChoices', 'Method choices', METHOD_CHOICES, METHOD_LABELS),
+      select('feaRigidity', 'Rigidity check', FEA_RIGIDITY_CHOICES, FEA_RIGIDITY_LABELS),
+      select('excludeRaisedFace', 'Leave the raised face out of ring thickness t', EXCLUDE_RAISED_FACE_CHOICES, RAISED_FACE_LABELS),
+    ])]),
+    dimensions: fold('Flange dimensions', [dimensionsSet]),
+    overrides: fold('Optional entries (blank uses the input set)', [el('fieldset', {}, [...OVERRIDE_KEYS.map(overrideInput)])]),
+  };
+  wraps.dimensions = { wrap: dimensionsSet, node: null, message: dimensionsMessage };
+  const foldOf = (field) => {
+    if (field === 'dimensions' || field.startsWith('dimension:')) return folds.dimensions;
+    if (field.startsWith('override:')) return folds.overrides;
+    if (['inputSet', 'gasketType', 'flangeMaterial', 'boltMaterial', 'designTemp', 'ambientTemp', 'threadSeries'].includes(field)) return folds.materials;
+    if (['methodChoices', 'feaRigidity', 'excludeRaisedFace'].includes(field)) return folds.method;
+    return null;
+  };
   const formNode = el('div', { dataset: { role: 'flange-appendix2-form' } }, [
-    select('referenceId', 'Flange (pinned B16.5 weld neck, raised face)', flangeAppendix2FlangeChoices()),
-    numberInput('bore', 'Bore B (mm); blank uses the source column, or the database Schedule STD bore where the source has none'),
-    numberInput('P', 'Design pressure P (MPa); blank uses the placeholder where one exists'),
-    numberInput('Fa', 'Axial force Fa (N)'),
-    numberInput('Me', 'External moment Me (N m)'),
-    select('inputSet', 'Input set', INPUT_SETS, SET_LABELS),
-    select('threadSeries', 'Bolt thread series (root area)', ['TEMA', 'UNC'], THREAD_LABELS),
-    select('gasketType', 'Workbook gasket type', Object.keys(WORKBOOK_GASKET_FACTORS),
-      Object.fromEntries(Object.entries(WORKBOOK_GASKET_FACTORS).map(([key, value]) => [key, value.label]))),
-    select('flangeMaterial', 'Workbook flange material (allowables and E)', WORKBOOK_FLANGE_MATERIALS),
-    select('boltMaterial', 'Workbook bolting material (allowables)', WORKBOOK_BOLT_MATERIALS),
-    numberInput('designTemp', 'Design temperature (deg C) for the workbook tables; blank keeps placeholders'),
-    numberInput('ambientTemp', 'Ambient temperature (deg C) for the workbook tables'),
-    select('methodChoices', 'Method choices', METHOD_CHOICES, METHOD_LABELS),
-    select('feaRigidity', 'Rigidity check', FEA_RIGIDITY_CHOICES, FEA_RIGIDITY_LABELS),
-    select('excludeRaisedFace', 'Leave the raised face out of ring thickness t', EXCLUDE_RAISED_FACE_CHOICES, RAISED_FACE_LABELS),
-    select('jointFea', 'Bolted joint FEA', JOINT_FEA_FORM_CHOICES, JOINT_FEA_LABELS),
-    el('fieldset', { dataset: { role: 'flange-dimensions' } }, [
-      el('legend', { text: 'Flange dimensions: blank keeps the B16.5 row value; you can also edit them on the drawing' }),
-      ...DIMENSION_KEYS.map(dimensionInput),
+    el('div', { className: 'fa2-fields' }, [
+      select('referenceId', 'Flange (pinned B16.5 weld neck, raised face)', flangeAppendix2FlangeChoices()),
+      numberInput('P', 'Design pressure P (MPa)'),
+      numberInput('bore', 'Bore B (mm)'),
+      select('jointFea', 'Bolted joint FEA', JOINT_FEA_FORM_CHOICES, JOINT_FEA_LABELS),
+      numberInput('Fa', 'Axial force Fa (N)'),
+      numberInput('Me', 'External moment Me (N m)'),
     ]),
-    el('fieldset', {}, [el('legend', { text: 'Optional entries (leave blank to use the input set)' }), ...OVERRIDE_KEYS.map(overrideInput)]),
+    folds.materials, folds.method, folds.dimensions, folds.overrides,
   ]);
 
   // Input drawing: the flange half-section with every dimension editable on it.
@@ -196,9 +254,19 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
   const sketchSlot = el('div', { dataset: { role: 'flange-sketch-slot' }, className: 'vsketch__views' });
   const sketchFrame = el('div', { dataset: { role: 'flange-sketch-frame' }, className: 'vsketch__frame' }, [sketchSlot]);
   const sketchNote = el('p', { dataset: { role: 'flange-sketch-note' }, className: 'vsketch__caption' });
+  const swatch = (tone, text) => el('span', { className: 'fa2-legend__item', title: FLANGE_SKETCH_TONES[tone] }, [
+    el('span', { className: 'fa2-legend__swatch', dataset: { tone } }), el('span', { text }),
+  ]);
+  const sketchLegend = el('p', { dataset: { role: 'flange-sketch-legend' }, className: 'fa2-legend' }, [
+    swatch('entered', 'Blue: entered by you'),
+    swatch('row', 'Grey: B16.5 row value'),
+    swatch('missing', 'Red: missing or not usable'),
+    el('span', { className: 'fa2-legend__item', text: 'Hatched: flange section. Hover a value to see where it comes from.' }),
+  ]);
   const sketchNode = el('figure', { dataset: { role: 'flange-sketch' }, className: 'vsketch' }, [
     el('div', { dataset: { role: 'flange-sketch-tools' }, className: 'vsketch__tools' }, [undoButton, redoButton, resetButton]),
     sketchFrame,
+    sketchLegend,
     sketchNote,
   ]);
   const adapter = createFlangeSketchAdapter({ onCommit: (field, text) => commitFromSketch(field, text) });
@@ -209,28 +277,91 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
 
   const output = el('div', { dataset: { role: 'flange-appendix2-output' }, attrs: { 'aria-live': 'polite' } });
   const jointOutput = el('div', { dataset: { role: 'flange-joint-output' }, attrs: { 'aria-live': 'polite' } });
-  section.append(heading, intro, validationRecord, sketchNode, formNode, output, jointOutput);
+
+  // Verdict beside the drawing: the hand calculation's pass or fail, the
+  // governing check and its ratio, and where the joint FEA is.
+  const verdictWord = el('strong', { className: 'fa2-verdict__word' });
+  const verdictCaption = el('span', { className: 'fa2-verdict__caption' });
+  const verdictGoverning = el('p', { className: 'fa2-verdict__line' });
+  const verdictFea = el('p', { className: 'fa2-verdict__line', dataset: { part: 'fea' } });
+  const verdictBadge = el('p', { className: 'fa2-verdict__badge' });
+  const verdict = el('div', { dataset: { role: 'flange-verdict' }, className: 'fa2-verdict', attrs: { 'aria-live': 'polite' } }, [
+    el('div', { className: 'fa2-verdict__head' }, [verdictWord, verdictCaption]),
+    el('div', {}, [verdictGoverning, verdictFea, verdictBadge]),
+  ]);
+
+  const card = (title, children, props = {}) => el('section', { className: 'fa2-card', ...props }, [el('h4', { className: 'fa2-card__title', text: title }), ...children]);
+  const scope = FLANGE_FEA_SCOPE;
+  const list = (items) => el('ul', {}, items.map((text) => el('li', { text })));
+  const scopeNode = el('details', { dataset: { role: 'flange-joint-scope' }, className: 'fa2-scope', open: true }, [
+    el('summary', { text: 'What the joint FEA models, and what it checks' }),
+    el('p', { className: 'fa2-scope__answer', text: `Does it check the full flange? ${scope.covers}` }),
+    el('div', { className: 'fa2-scope__grid' }, [
+      el('div', {}, [el('h5', { text: 'Modelled' }), list(scope.models)]),
+      el('div', {}, [el('h5', { text: 'Checked' }), list(scope.checks)]),
+      el('div', {}, [el('h5', { text: 'Not modelled' }), list(scope.notModelled)]),
+    ]),
+  ]);
+  const mechanismNodes = FLANGE_MECHANISMS.map((m) => {
+    const figure = el('div', { className: 'fa2-mech__svg' });
+    figure.innerHTML = mechanismFigure(m.id);
+    const row = (term, text, className = '') => [el('dt', { text: term }), el('dd', { text, className })];
+    return el('article', { className: 'fa2-mech', dataset: { mechanism: m.id }, attrs: { id: `fa2-mech-${m.id}` } }, [
+      el('h5', { text: m.title }),
+      el('div', { className: 'fa2-mech__split' }, [
+        el('figure', { className: 'fa2-mech__figure' }, [figure, el('figcaption', { text: mechanismCaption(m.id) })]),
+        el('dl', {}, [
+          ...row('What it checks', m.checks),
+          ...row('How it fails', m.failure),
+          ...row('Equation', m.equation, 'fa2-equation'),
+          ...row('Code', m.clause),
+          ...row('Ratio', m.ratio),
+        ]),
+      ]),
+    ]);
+  });
+  const mechanisms = el('div', { dataset: { role: 'flange-mechanisms' }, className: 'fa2-mechs' }, mechanismNodes);
+
+  section.append(
+    el('div', { className: 'fa2-intro' }, [heading, intro, validationRecord]),
+    el('div', { className: 'fa2-layout' }, [
+      card('Inputs', [formNode], { dataset: { part: 'inputs' } }),
+      el('div', { className: 'fa2-side' }, [verdict, card('Flange drawing', [sketchNode])]),
+    ]),
+    card('Appendix 2 hand calculation', [output]),
+    card('Bolted joint FEA', [scopeNode, jointOutput]),
+    card('What each check means', [mechanisms]),
+  );
   hostElement.append(section);
 
+  /** A results table. A cell may carry children (a ratio bar, a link) and a className. */
   function table(role, headers, rows) {
     const head = el('tr', {}, headers.map((text) => el('th', { text })));
-    const body = rows.map((cells, index) => el('tr', { dataset: { row: String(cells.rowId ?? index) } },
-      cells.values.map((cell) => el('td', { text: cell.text, dataset: cell.dataset ?? {} }))));
-    return el('table', { dataset: { role } }, [el('thead', {}, [head]), el('tbody', {}, body)]);
+    const body = rows.map((cells, index) => el('tr', { dataset: { row: String(cells.rowId ?? index), ...(cells.result ? { result: cells.result } : {}) } },
+      cells.values.map((cell) => el('td', { text: cell.text, dataset: cell.dataset ?? {}, ...(cell.className ? { className: cell.className } : {}) }, cell.children ?? []))));
+    return el('table', { dataset: { role }, className: 'fa2-table' }, [el('thead', {}, [head]), el('tbody', {}, body)]);
   }
 
-  function render() {
-    if (!model.ok) {
-      output.replaceChildren(el('p', { dataset: { role: 'flange-appendix2-error' }, attrs: { role: 'alert' }, text: model.error }));
-      return;
-    }
-    const badge = model.usesPlaceholders
+  /** A ratio as a number and a bar: green below 0.9, amber to 1, red above. */
+  function ratioCell(ratio) {
+    const width = Number.isFinite(ratio) ? Math.max(0, Math.min(ratio, 1)) * 100 : 0;
+    const level = !Number.isFinite(ratio) ? 'none' : ratio > 1 ? 'fail' : ratio >= 0.9 ? 'near' : 'pass';
+    return {
+      text: Number.isFinite(ratio) ? ratio.toFixed(2) : 'n/a',
+      className: 'fa2-ratio',
+      children: [el('span', { className: 'fa2-bar', dataset: { level } }, [el('span', { className: 'fa2-bar__fill', attrs: { style: `width: ${width.toFixed(1)}%` } })])],
+    };
+  }
+  const mechanismLink = (id) => el('a', { className: 'fa2-how', text: 'how', attrs: { href: `#fa2-mech-${id}`, title: 'What this check means' } });
+
+  function resultNodes(m) {
+    const badge = m.usesPlaceholders
       ? 'PLACEHOLDER inputs in use: results are not for design.'
-      : model.usesWorkbookInputs
+      : m.usesWorkbookInputs
         ? 'Inputs from owner workbook and entries: not checked against controlled ASME.'
         : 'All non-geometry inputs entered here.';
-    const notices = el('ul', { dataset: { role: 'flange-appendix2-notices' } }, model.notices.map((text) => el('li', { text })));
-    const provenance = table('flange-appendix2-inputs', ['Input', 'Value', 'Unit', 'Source'], model.provenance.map((row) => ({
+    const notices = el('ul', { dataset: { role: 'flange-appendix2-notices' }, className: 'fa2-notices' }, m.notices.map((text) => el('li', { text })));
+    const provenance = table('flange-appendix2-inputs', ['Input', 'Value', 'Unit', 'Source'], m.provenance.map((row) => ({
       rowId: row.quantity,
       values: [
         { text: row.quantity },
@@ -239,22 +370,26 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
         { text: row.source === INPUT_SOURCES.PLACEHOLDER ? `${row.sourceLabel} (PLACEHOLDER)` : row.sourceLabel, dataset: { source: row.source } },
       ],
     })));
-    const summary = table('flange-appendix2-summary', ['Quantity', 'Value', 'Unit'], model.summary.map((row) => ({
+    const summary = table('flange-appendix2-summary', ['Quantity', 'Value', 'Unit'], m.summary.map((row) => ({
       rowId: row.label,
       values: [{ text: row.label }, { text: formatValue(row.value) }, { text: row.unit }],
     })));
-    const conditions = model.conditions.map((condition) => el('div', { dataset: { role: 'flange-appendix2-condition', condition: condition.id } }, [
-      el('h4', { text: `${condition.name}: ${condition.pass ? 'all checks pass' : 'a check fails'}${model.usesPlaceholders ? ' (PLACEHOLDER inputs)' : ''}` }),
+    const conditions = m.conditions.map((condition) => el('div', {
+      dataset: { role: 'flange-appendix2-condition', condition: condition.id, result: condition.pass ? 'pass' : 'fail' }, className: 'fa2-condition',
+    }, [
+      el('h4', { text: `${condition.name}: ${condition.pass ? 'all checks pass' : 'a check fails'}${m.usesPlaceholders ? ' (PLACEHOLDER inputs)' : ''}` }),
       table(`flange-appendix2-checks-${condition.id}`, ['Check', 'Value', 'Allowed', 'Ratio', 'Result'], condition.rows.map((row) => ({
         rowId: row.id,
+        result: row.state === 'FEA_NEEDED' ? 'pending' : row.pass ? 'pass' : 'fail',
         values: [
-          { text: row.label },
+          { text: `${row.label} `, children: [mechanismLink(row.id)] },
           { text: formatValue(row.actual), dataset: { value: String(row.actual) } },
           { text: formatValue(row.allowed) },
-          { text: formatValue(row.ratio) },
+          ratioCell(row.ratio),
           {
             text: row.state === 'FEA_NEEDED' ? 'Pass by hand, FEA not run' : row.pass ? 'Pass' : 'Fail',
             dataset: row.state ? { pass: String(row.pass), state: row.state } : { pass: String(row.pass) },
+            className: 'fa2-result',
           },
         ],
       }))),
@@ -264,10 +399,93 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
         text: `FEA ring twist: ${formatValue(condition.feaRotationDeg)} deg`,
       })]),
     ]));
-    output.replaceChildren(
-      el('p', { dataset: { role: 'flange-appendix2-badge', placeholders: String(model.usesPlaceholders) }, text: badge }),
-      notices, ...conditions, summary, provenance,
-    );
+    return [
+      el('p', { dataset: { role: 'flange-appendix2-badge', placeholders: String(m.usesPlaceholders) }, className: 'fa2-badge', text: badge }),
+      el('div', { className: 'fa2-conditions' }, conditions),
+      el('details', { className: 'fa2-fold' }, [el('summary', { text: 'Method notes' }), notices]),
+      el('details', { className: 'fa2-fold' }, [el('summary', { text: 'Bolt loads and gasket' }), summary]),
+      el('details', { className: 'fa2-fold' }, [el('summary', { text: 'Where each input came from' }), provenance]),
+    ];
+  }
+
+  /** The governing hand check: the row with the largest ratio. */
+  function governing(m) {
+    let best = null;
+    for (const condition of m.conditions) {
+      for (const row of condition.rows) {
+        if (Number.isFinite(row.ratio) && (!best || row.ratio > best.row.ratio)) best = { row, condition };
+      }
+    }
+    return best;
+  }
+
+  function renderVerdict() {
+    if (!model.ok) {
+      verdict.dataset.state = 'ERROR';
+      verdictWord.textContent = 'Check input';
+      verdictCaption.textContent = lastGood ? `Results shown are for ${lastGood.referenceId} and out of date` : 'No results yet';
+      verdictGoverning.textContent = model.error;
+      verdictBadge.textContent = '';
+    } else {
+      const pass = model.conditions.every((c) => c.pass);
+      const g = governing(model);
+      verdict.dataset.state = pass ? 'PASS' : 'FAIL';
+      verdictWord.textContent = pass ? 'Pass' : 'Fail';
+      verdictCaption.textContent = `Appendix 2 hand calculation, ${model.referenceId}`;
+      verdictGoverning.textContent = g ? `Governing: ${g.row.label.replace(/ \(larger of.*$/, '')}, ${g.condition.name.toLowerCase()}, ratio ${g.row.ratio.toFixed(2)}` : '';
+      verdictBadge.textContent = model.usesPlaceholders ? 'PLACEHOLDER inputs: not for design' : model.usesWorkbookInputs ? 'Workbook inputs: not checked against controlled ASME' : '';
+    }
+    verdictFea.dataset.state = joint.status;
+    verdictFea.textContent = jointVerdictText();
+  }
+
+  function jointVerdictText() {
+    switch (joint.status) {
+      case 'OFF': return 'Joint FEA: off.';
+      case 'NO_INPUT': return 'Joint FEA: waits for a usable input.';
+      case 'RUNNING': return 'Joint FEA: running in the background...';
+      case 'ERROR': return 'Joint FEA: could not run (see below).';
+      case 'DONE': {
+        const bolt = jointBoltRows();
+        const worst = bolt.reduce((a, b) => (b.ratio > a.ratio ? b : a), bolt[0]);
+        const o = joint.result.OPERATING;
+        return `Joint FEA: bolt stress ${worst.pass ? 'passes' : 'fails'} (ratio ${Number.isFinite(worst.ratio) ? worst.ratio.toFixed(2) : 'n/a'}, ${worst.name.toLowerCase()}); gasket open ${(o.openFraction * 100).toFixed(0)}% in operation.`;
+      }
+      default: return 'Joint FEA: not run yet.';
+    }
+  }
+
+  /** Mark the box the input error is about, and clear the others. */
+  function markFields() {
+    const bad = model.ok ? null : model.errorField;
+    for (const [field, { wrap, node, message }] of Object.entries(wraps)) {
+      const on = field === bad;
+      wrap.dataset.invalid = String(on);
+      if (node) node.setAttribute('aria-invalid', String(on));
+      message.hidden = !on;
+      message.textContent = on ? model.error : '';
+    }
+    const fold = bad ? foldOf(bad) : null;
+    if (fold) fold.open = true;
+  }
+
+  function render() {
+    markFields();
+    if (!model.ok) {
+      const error = el('p', { dataset: { role: 'flange-appendix2-error' }, attrs: { role: 'alert' }, className: 'fa2-alert', text: model.error });
+      if (!lastGood) {
+        output.replaceChildren(error);
+      } else {
+        output.replaceChildren(error, el('div', { className: 'fa2-stale', dataset: { stale: 'true' } }, [
+          el('p', { className: 'fa2-stale__note', text: `Out of date: the results below are for ${lastGood.referenceId}, the last input that worked.` }),
+          ...resultNodes(lastGood),
+        ]));
+      }
+      renderVerdict();
+      return;
+    }
+    output.replaceChildren(...resultNodes(model));
+    renderVerdict();
   }
 
   // Bolted joint FEA: one run at a time in the background, newest inputs win.
@@ -302,7 +520,29 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
     });
   }
 
+  /**
+   * The joint FEA bolt stress at bolt-up and in operation against the bolt
+   * allowables the hand bolt check uses (Sa for gasket seating, the operating
+   * Sb with any workbook multiplier). Display only: it changes no hand result.
+   */
+  function jointBoltRows() {
+    const r = joint.result;
+    const allowed = (id) => model?.ok ? model.conditions.find((c) => c.id === id)?.rows.find((row) => row.id === 'boltStress')?.allowed ?? null : null;
+    return [
+      ['BOLT_UP', 'Bolt-up', r.BOLT_UP.boltStress, allowed('seating'), 'Sa, as the gasket seating bolt check'],
+      ['OPERATING', 'Operating', r.OPERATING.boltStress, allowed('operating'), 'Sb, as the operating bolt check'],
+    ].map(([id, name, actual, limit, basis]) => {
+      const ratio = Number.isFinite(limit) && limit > 0 ? actual / limit : Number.NaN;
+      return { id, name, actual, allowed: limit, basis, ratio, pass: Number.isFinite(ratio) && ratio <= 1 };
+    });
+  }
+
   function renderJoint() {
+    renderJointNodes();
+    renderVerdict();
+  }
+
+  function renderJointNodes() {
     const heading2 = el('h4', { text: 'Bolted joint FEA: preloaded bolts, nonlinear gasket with face separation, external loads in the model' });
     if (joint.status === 'OFF') {
       jointOutput.replaceChildren(heading2, el('p', { dataset: { role: 'flange-joint-status', status: 'OFF' }, text: 'The bolted joint FEA is off.' }));
@@ -340,6 +580,18 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
       ['J from the hand calculation, for comparison', r.handSeatingJ, r.handOperatingJ, ''],
       ['Highest von Mises stress (element average)', b.maxVonMises, o.maxVonMises, 'MPa'],
     ];
+    const boltRows = jointBoltRows();
+    const boltCheck = table('flange-joint-bolt-check', ['Step', 'FEA bolt stress, MPa', 'Allowed, MPa', 'Ratio', 'Result'], boltRows.map((row) => ({
+      rowId: row.id,
+      result: row.pass ? 'pass' : 'fail',
+      values: [
+        { text: `${row.name} (${row.basis}) `, children: [mechanismLink('feaBolt')] },
+        { text: formatValue(row.actual), dataset: { value: String(row.actual) } },
+        { text: row.allowed === null ? 'not available' : formatValue(row.allowed) },
+        ratioCell(row.ratio),
+        { text: row.pass ? 'Pass' : 'Fail', dataset: { pass: String(row.pass) }, className: 'fa2-result' },
+      ],
+    })));
     const summary = table('flange-joint-summary', ['Quantity', 'Bolt-up', 'Operating', 'Unit'], rows.map(([label, bv, ov, unit]) => ({
       rowId: label,
       values: [{ text: label }, { text: formatValue(bv), dataset: { value: String(bv) } }, { text: formatValue(ov), dataset: { value: String(ov) } }, { text: unit }],
@@ -357,17 +609,26 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
     jointOutput.replaceChildren(
       heading2,
       el('p', { dataset: { role: 'flange-joint-status', status: 'DONE' }, text: `${r.referenceId}, P ${r.pressure} MPa${r.equivalentAxialForce ? `, Fa ${formatValue(r.externalLoads.axialForce)} N, Me ${formatValue(r.externalLoads.momentNm)} N m` : ''}.` }),
-      summary, notes, plots,
+      el('h5', { className: 'fa2-subhead', text: 'Bolt check from the joint FEA (new; the hand checks above are unchanged)' }),
+      boltCheck,
+      el('h5', { className: 'fa2-subhead', text: 'Joint FEA results' }),
+      summary,
+      el('details', { className: 'fa2-fold' }, [el('summary', { text: 'Joint FEA notes' }), notes]),
+      plots,
     );
   }
 
   function sketchModel() {
-    const good = model?.ok ? model : lastGood;
+    // While an entry is wrong, draw the flange as chosen when it could be built
+    // (for example a new flange still waiting for its pressure), else the last one that worked.
+    const good = model?.ok ? model : model?.profile ? model : lastGood;
     if (!good) return { profile: null, form };
     return {
       profile: good.profile,
       editedKeys: good.profile.editedDimensions.map((e) => e.key),
       boreEdited: !(good.form.bore === '' || good.form.bore === null || good.form.bore === undefined),
+      // Red on the drawing only when it shows the flange the error is about.
+      invalidField: model && !model.ok && model.profile ? model.errorField : null,
       form,
     };
   }
@@ -377,8 +638,11 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
     const scene = flangeSketchScene(sm);
     sketchUi.draw(scene ? renderScene(scene, { interactive: true }) : '');
     const showing = sm.profile ? sm.profile.referenceId : null;
+    const drawingNow = !model.ok && model.profile
+      ? `The drawing shows ${showing} as chosen. `
+      : showing ? 'The drawing shows the last flange that worked. ' : '';
     sketchNote.textContent = !model.ok
-      ? `This entry could not be used: ${model.error} ${showing ? 'The drawing shows the last flange that worked. ' : ''}Undo (Ctrl+Z) goes back a step.`
+      ? `This entry could not be used: ${model.error} ${drawingNow}Undo (Ctrl+Z) goes back a step.`
       : 'Double-click a dimension, or select it and press Enter, to change it. Tab moves to the next one, Esc cancels. Ctrl+Z undoes, Ctrl+Y redoes.';
     sketchNote.dataset.state = model.ok ? 'OK' : 'ERROR';
     undoButton.disabled = !history.canUndo;

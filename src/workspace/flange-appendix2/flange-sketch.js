@@ -15,6 +15,11 @@
  * it, and the hub and pipe run upwards. Diameters are dimensioned from the
  * axis (half of each diameter is drawn, its full value is written). Lengths
  * are in mm.
+ *
+ * Colour cues (the page's CSS colours each tone; hovering a value says what
+ * its colour means): blue, a value you entered; grey, the B16.5 row value (or
+ * the source or database bore); red, the entry the current input error is
+ * about. The flange section is hatched, as a cut section is drawn.
  */
 
 import { EDITABLE_FLANGE_DIMENSIONS } from '../../core/flange-axisymmetric/index.js';
@@ -59,9 +64,47 @@ const fmt = (value) => {
   return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
 };
 
+/** What each tone means, shown on hover and in the page's legend. */
+export const FLANGE_SKETCH_TONES = Object.freeze({
+  entered: 'Entered by you; it replaces the B16.5 row value.',
+  row: 'B16.5 row value.',
+  bore: 'Bore from the source column, or the database Schedule STD bore.',
+  missing: 'Missing or not usable: see the message at the inputs.',
+});
+
 /**
- * The scene for one profile. model: { profile, editedKeys?, boreEdited? }.
- * Returns null when there is no profile yet.
+ * 45 degree hatch lines (pixel coordinates) inside a closed polygon, spaced
+ * `gap` pixels apart across the lines.
+ */
+export function hatchSegments(points, gap = 7) {
+  const segments = [];
+  const sums = points.map(([x, y]) => x + y);
+  const lo = Math.min(...sums);
+  const hi = Math.max(...sums);
+  const step = gap * Math.SQRT2;
+  for (let c = lo + step / 2; c < hi; c += step) {
+    const xs = [];
+    for (let i = 0; i < points.length; i += 1) {
+      const [x1, y1] = points[i];
+      const [x2, y2] = points[(i + 1) % points.length];
+      const a = x1 + y1 - c;
+      const b = x2 + y2 - c;
+      if ((a < 0 && b >= 0) || (a >= 0 && b < 0)) {
+        const t = a / (a - b);
+        xs.push(x1 + t * (x2 - x1));
+      }
+    }
+    xs.sort((m, n) => m - n);
+    for (let i = 0; i + 1 < xs.length; i += 2) segments.push([xs[i], c - xs[i], xs[i + 1], c - xs[i + 1]]);
+  }
+  return segments;
+}
+
+/**
+ * The scene for one profile. model: { profile, editedKeys?, boreEdited?, invalidField? }.
+ * invalidField is the form field of the current input error (bore,
+ * dimension:<key>, or dimensions for an edit the flange cannot be built
+ * with); it draws that value red. Returns null when there is no profile yet.
  */
 export function flangeSketchScene(model) {
   const p = model?.profile;
@@ -89,6 +132,13 @@ export function flangeSketchScene(model) {
   const Y = (z) => faceY - z * s;
   const label = (field, value) => `${FLANGE_SKETCH_FIELDS[field].symbol} ${fmt(value)}${edited.has(field) ? '*' : ''}`;
   const name = (field) => FLANGE_SKETCH_FIELDS[field].name;
+  const invalid = model.invalidField ?? null;
+  const toneOf = (field) => {
+    if (invalid === field || invalid === `dimension:${field}` || (invalid === 'dimensions' && edited.has(field) && field !== 'bore')) return 'missing';
+    if (edited.has(field)) return 'entered';
+    return field === 'bore' ? 'bore' : 'row';
+  };
+  const cue = (field) => ({ tone: toneOf(field), hint: `${name(field)}: ${FLANGE_SKETCH_TONES[toneOf(field)]}` });
 
   const r = {
     bore: p.bore / 2, hubRing: p.hubDiaAtRing / 2, hubWeld: p.hubDiaAtWeld / 2, rf: p.raisedFaceDia / 2,
@@ -97,34 +147,41 @@ export function flangeSketchScene(model) {
   };
   const z = { rf: p.raisedFaceHeight, back: p.ringBackLevel, hub: p.hubEndLevel, top: zTop };
 
-  const outline = [
+  const corners = [
     [r.bore, 0], [r.rf, 0], [r.rf, z.rf], [r.outer, z.rf], [r.outer, z.back], [r.hubRing, z.back], [r.hubWeld, z.hub], [r.bore, z.hub],
-  ].map(([rr, zz], i) => `${i ? 'L' : 'M'} ${round(X(rr))} ${round(Y(zz))}`).join(' ');
+  ].map(([rr, zz]) => [X(rr), Y(zz)]);
+  const outline = corners.map(([x, y], i) => `${i ? 'L' : 'M'} ${round(x)} ${round(y)}`).join(' ');
+  const hatch = hatchSegments(corners).map(([x1, y1, x2, y2]) => `M ${round(x1)} ${round(y1)} L ${round(x2)} ${round(y2)}`).join(' ');
 
   const items = [
     { id: 'axis', kind: 'line', layer: 'base', x1: X(0), y1: Y(z.top) - 10, x2: X(0), y2: faceY + gasketPx + 10, style: { stroke: 'hidden', dash: '10 3 2 3' } },
     { id: 'pipe', kind: 'rect', layer: 'base', x: X(r.bore), y: Y(z.top), w: (r.hubWeld - r.bore) * s, h: (z.top - z.hub) * s, style: { fill: 'none', stroke: 'hidden', dash: '4 3' } },
-    { id: 'body', kind: 'path', layer: 'base', d: `${outline} Z`, style: { fill: 'fill', stroke: 'line', width: 1.2 } },
+    { id: 'body', kind: 'path', layer: 'base', d: `${outline} Z`, style: { fill: 'fill', stroke: 'none' } },
+    ...(hatch ? [{ id: 'hatch', kind: 'path', layer: 'base', d: hatch, style: { fill: 'none', stroke: 'hidden', width: 0.6 } }] : []),
+    { id: 'body-edge', kind: 'path', layer: 'base', d: `${outline} Z`, style: { fill: 'none', stroke: 'line', width: 1.5 } },
     { id: 'hole', kind: 'rect', layer: 'base', x: X(r.holeIn), y: Y(z.back), w: p.boltHoleDia * s, h: (z.back - z.rf) * s, style: { fill: 'badge', stroke: 'hidden', dash: '3 2' } },
     { id: 'bolt-axis', kind: 'line', layer: 'base', x1: X(r.circle), y1: Y(z.back) - 8, x2: X(r.circle), y2: Y(z.rf) + 8, style: { stroke: 'hidden', dash: '6 2 2 2' } },
     { id: 'gasket', kind: 'rect', layer: 'base', x: X(r.gIn), y: faceY, w: (r.gOut - r.gIn) * s, h: gasketPx, style: { fill: 'pad', stroke: 'line', width: 0.8 } },
+    { id: 'label-pipe', kind: 'text', layer: 'others', x: X((r.bore + r.hubWeld) / 2), y: Y((z.top + z.hub) / 2) + 4, size: 10, text: 'pipe', style: { fill: 'hidden' } },
+    { id: 'label-hub', kind: 'text', layer: 'others', x: X(r.hubWeld) + 8, y: Y((z.hub + z.back) / 2) + 4, size: 10, anchor: 'start', text: 'hub', style: { fill: 'hidden' } },
+    { id: 'label-ring', kind: 'text', layer: 'others', x: X((r.hubRing + r.holeIn) / 2), y: Y((z.back + z.rf) / 2) + 4, size: 10, text: 'ring', style: { fill: 'text' } },
   ];
 
   // Diameters above the drawing: hub at the weld end and at the ring.
   const above = (row) => top - 8 - row * ROW;
   items.push(
-    { id: 'dim-hubDiaAtWeld', kind: 'dimension', layer: 'dims', field: 'hubDiaAtWeld', label: name('hubDiaAtWeld'),
+    { id: 'dim-hubDiaAtWeld', kind: 'dimension', layer: 'dims', field: 'hubDiaAtWeld', label: name('hubDiaAtWeld'), ...cue('hubDiaAtWeld'),
       x1: X(0), y1: above(1), x2: X(r.hubWeld), y2: above(1), from: Y(z.hub), text: label('hubDiaAtWeld', p.hubDiaAtWeld) },
-    { id: 'dim-hubDiaAtRing', kind: 'dimension', layer: 'dims', field: 'hubDiaAtRing', label: name('hubDiaAtRing'),
+    { id: 'dim-hubDiaAtRing', kind: 'dimension', layer: 'dims', field: 'hubDiaAtRing', label: name('hubDiaAtRing'), ...cue('hubDiaAtRing'),
       x1: X(0), y1: above(0), x2: X(r.hubRing), y2: above(0), from: Y(z.back), text: label('hubDiaAtRing', p.hubDiaAtRing) },
   );
 
   // Bolt hole width just above the ring, and the bolt count beside it.
   const holeDimY = Y(z.back) - 12;
   items.push(
-    { id: 'dim-boltHoleDia', kind: 'dimension', layer: 'dims', field: 'boltHoleDia', label: name('boltHoleDia'),
+    { id: 'dim-boltHoleDia', kind: 'dimension', layer: 'dims', field: 'boltHoleDia', label: name('boltHoleDia'), ...cue('boltHoleDia'),
       x1: X(r.holeIn), y1: holeDimY, x2: X(r.holeOut), y2: holeDimY, from: Y(z.back), text: label('boltHoleDia', p.boltHoleDia) },
-    { id: 'txt-boltCount', kind: 'text', layer: 'dims', field: 'boltCount', label: name('boltCount'),
+    { id: 'txt-boltCount', kind: 'text', layer: 'dims', field: 'boltCount', label: name('boltCount'), ...cue('boltCount'),
       x: X(r.circle), y: holeDimY - 16, text: `${p.boltCount} bolts ${boltSizeText(p.boltSize)} in${edited.has('boltCount') ? '*' : ''}`, style: { fill: 'dim' } },
   );
 
@@ -141,7 +198,7 @@ export function flangeSketchScene(model) {
   belowDims.forEach(([field, radius, value, fromZ], row) => {
     const from = field.startsWith('gasket') ? faceY + gasketPx : Y(fromZ);
     items.push({
-      id: `dim-${field}`, kind: 'dimension', layer: 'dims', field, label: name(field),
+      id: `dim-${field}`, kind: 'dimension', layer: 'dims', field, label: name(field), ...cue(field),
       x1: X(0), y1: below(row), x2: X(radius), y2: below(row), from: faceY + gasketPx, fromEnd: from, text: label(field, value),
     });
   });
@@ -150,18 +207,18 @@ export function flangeSketchScene(model) {
   const col = (i) => X(r.outer) + 18 + i * COLUMN;
   const tfBase = p.raisedFaceIncludedInTf ? 0 : z.rf;
   items.push(
-    { id: 'dim-raisedFaceHeight', kind: 'dimension', layer: 'dims', field: 'raisedFaceHeight', label: name('raisedFaceHeight'),
+    { id: 'dim-raisedFaceHeight', kind: 'dimension', layer: 'dims', field: 'raisedFaceHeight', label: name('raisedFaceHeight'), ...cue('raisedFaceHeight'),
       x1: col(0), y1: Y(z.rf), x2: col(0), y2: Y(0), fromX: X(r.rf), text: label('raisedFaceHeight', p.raisedFaceHeight) },
-    { id: 'dim-flangeThickness', kind: 'dimension', layer: 'dims', field: 'flangeThickness', label: name('flangeThickness'),
+    { id: 'dim-flangeThickness', kind: 'dimension', layer: 'dims', field: 'flangeThickness', label: name('flangeThickness'), ...cue('flangeThickness'),
       x1: col(1), y1: Y(z.back), x2: col(1), y2: Y(tfBase), fromX: X(r.outer), text: label('flangeThickness', p.flangeThickness) },
-    { id: 'dim-lengthThroughHub', kind: 'dimension', layer: 'dims', field: 'lengthThroughHub', label: name('lengthThroughHub'),
+    { id: 'dim-lengthThroughHub', kind: 'dimension', layer: 'dims', field: 'lengthThroughHub', label: name('lengthThroughHub'), ...cue('lengthThroughHub'),
       x1: col(2), y1: Y(z.hub), x2: col(2), y2: Y(tfBase), fromX: X(r.hubWeld), text: label('lengthThroughHub', p.lengthThroughHub) },
   );
 
   const editedNote = edited.size ? ' * changed from the B16.5 row.' : '';
   items.push({
     id: 'note', kind: 'text', layer: 'others', x: DRAW_WIDTH - 6, y: 14, anchor: 'end', size: 11,
-    text: `${p.referenceId}, mm, to scale.${editedNote}`, style: { fill: 'text' },
+    text: `${p.referenceId}, half-section, mm, to scale.${editedNote}`, style: { fill: 'text' },
   });
 
   return {
