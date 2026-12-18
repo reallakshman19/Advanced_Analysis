@@ -1,0 +1,60 @@
+name: Flange Appendix 2 checks
+
+# Runs the flange Appendix 2 checks, including the validation record
+# (docs/validation/flange-appendix2/), on pull requests and pushes to main
+# that touch flange code, its scripts, its data or the record.
+
+on:
+  pull_request:
+    paths:
+      - 'src/core/flange-axisymmetric/**'
+      - 'src/workspace/flange-appendix2/**'
+      - 'scripts/flange-*.mjs'
+      - 'scripts/lib/flange-*.mjs'
+      - 'docs/validation/flange-appendix2/**'
+      - 'package.json'
+      - '.github/workflows/flange-appendix2-checks.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'src/core/flange-axisymmetric/**'
+      - 'src/workspace/flange-appendix2/**'
+      - 'scripts/flange-*.mjs'
+      - 'scripts/lib/flange-*.mjs'
+      - 'docs/validation/flange-appendix2/**'
+      - 'package.json'
+      - '.github/workflows/flange-appendix2-checks.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  flange-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # These checks use only Node's own modules, so no install step is needed.
+      - name: Validation record matches the solver
+        run: npm run check:flange-validation-record
+
+      - name: Published benchmark (hand calculation and FEA ring twist)
+        run: npm run check:flange-appendix2-benchmark
+
+      - name: Hand calculation
+        run: npm run check:flange-appendix2-hand-calc
+
+      - name: Equations
+        run: npm run check:flange-appendix2-equations
+
+      - name: Flange database fill
+        run: npm run check:flange-database
+
+      - name: Flange panel
+        run: npm run check:flange-appendix2-ui
