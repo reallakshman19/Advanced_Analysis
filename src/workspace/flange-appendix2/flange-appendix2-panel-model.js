@@ -40,6 +40,7 @@ export const FLANGE_APPENDIX2_PANEL_STATUS = 'EMPIRICAL_HAND_CALCULATION_UI_ONLY
 
 import { DEFAULT_GASKET_ROW, GASKET_TABLE_SOURCE, gasketTableRow } from './flange-gasket-table.js';
 import { flangeMaterialTableChoices, materialPropertiesFromTable, validateFlangeMaterialTable } from './flange-material-table.js';
+import { DEFAULT_FLANGE_MATERIAL_TABLE } from './flange-material-table-data.js';
 
 export const INPUT_SOURCES = Object.freeze({
   PINNED_STANDARD: 'PINNED_STANDARD',
@@ -56,7 +57,7 @@ export const INPUT_SOURCE_LABELS = Object.freeze({
   WORKBOOK: 'From owner workbook, not checked against controlled ASME',
   OWNER_ENTRY: 'Entered here',
   DATABASE_FILL: 'Filled by the flange database (owner PV Elite data, then PipeComponentData), not checked against controlled ASME',
-  REFERENCE_TABLE: 'From the material table loaded on this page (kept outside this public repo), not checked against controlled ASME',
+  REFERENCE_TABLE: 'From the flange material table (ASME II-D values from unofficial copies), not checked against the licensed ASME copy',
 });
 
 export const INPUT_SETS = Object.freeze(['PLACEHOLDER', 'WORKBOOK_SOURCED']);
@@ -110,11 +111,11 @@ export function defaultFlangeAppendix2Form() {
     ambientTemp: 21,
     overrides: Object.freeze({}),
     dimensions: Object.freeze({}),
-    // A flange material table the owner loads from his own computer (flange-material-table.js).
-    // None by default, so the page uses the input set's values as before.
-    materialTable: null,
-    tableFlangeMaterial: '',
-    tableBoltMaterial: '',
+    // The flange material table and its SA-105 / SA-193 B7 rows are the default (owner choice
+    // 2026-12-18, Switch the default). "Not used" in either list, or no table, gives the input set's values.
+    materialTable: DEFAULT_FLANGE_MATERIAL_TABLE,
+    tableFlangeMaterial: 'SA-105',
+    tableBoltMaterial: 'SA-193 B7',
   });
 }
 
@@ -321,8 +322,8 @@ function computeModel(form, partial = {}) {
     record('Design temperature', designTemp ?? '', 'deg C', INPUT_SOURCES.OWNER_ENTRY, designTemp === null ? 'Not entered: design-temperature values stay placeholders' : '');
     record('Ambient temperature', ambientTemp ?? '', 'deg C', INPUT_SOURCES.OWNER_ENTRY, ambientTemp === null ? 'Not entered: ambient values stay placeholders' : '');
   }
-  // A loaded material table: the chosen materials' values at the entered temperatures,
-  // ahead of the workbook table and the placeholders, behind a typed entry.
+  // The material table: the chosen materials' values at the entered temperatures, ahead of the
+  // placeholders, behind a typed entry and (with the workbook set) the workbook's own tables.
   const useTable = materialTable !== null && Boolean(form.tableFlangeMaterial || form.tableBoltMaterial);
   const loaded = useTable
     ? materialPropertiesFromTable(materialTable, {
@@ -353,21 +354,22 @@ function computeModel(form, partial = {}) {
     if (typed !== null) {
       target[key] = typed;
       source = INPUT_SOURCES.OWNER_ENTRY;
+    } else if (fromTable && fromTable.value !== null) {
+      // The workbook set keeps its own material tables; the material table fills what they cannot.
+      target[key] = fromTable.value;
+      source = INPUT_SOURCES.WORKBOOK;
+      materialNotes.push(`${key} ${fromTable.note}`);
     } else if (fromLoaded && fromLoaded.value !== null) {
       target[key] = fromLoaded.value;
       source = INPUT_SOURCES.REFERENCE_TABLE;
       tableNotes.push(`${key} ${fromLoaded.note}`);
       record(label, target[key], 'MPa', source, fromLoaded.note);
       return;
-    } else if (fromTable && fromTable.value !== null) {
-      target[key] = fromTable.value;
-      source = INPUT_SOURCES.WORKBOOK;
-      materialNotes.push(`${key} ${fromTable.note}`);
     } else {
       source = setSource(group);
       if (fromTable) materialNotes.push(`${key} stays a placeholder: ${fromTable.note}`);
     }
-    if (typed === null && fromLoaded) tableNotes.push(`${key} not from the loaded table: ${fromLoaded.note}`);
+    if (typed === null && fromLoaded && !(fromTable && fromTable.value !== null)) tableNotes.push(`${key} not from the material table: ${fromLoaded.note}`);
     const note = typed === null ? [fromLoaded ? `Loaded table: ${fromLoaded.note}` : '', fromTable ? fromTable.note : ''].filter(Boolean).join(' ') : '';
     record(label, target[key], 'MPa', source, note);
   };
@@ -412,8 +414,8 @@ function computeModel(form, partial = {}) {
   if (placeholderQuantities.length) notices.push(`PLACEHOLDER inputs in use (not code values): ${placeholderQuantities.join('; ')}.`);
   if (workbookQuantities.length) notices.push(`Inputs from the owner workbook, not checked against controlled ASME: ${workbookQuantities.join('; ')}.`);
   if (form.methodChoices === 'WORKBOOK') notices.push('Workbook method choices: 0.785 for pi/4, 3.14 in Hp, inch form of b, operating bolt allowable x2, J x1.013.');
-  if (tableQuantities.length) notices.push(`Inputs from the material table loaded on this page (not part of this repo or site), not checked against controlled ASME: ${tableQuantities.join('; ')}.`);
-  if (tableNotes.length) notices.push(`Loaded material table (linear in deg F, 1 ksi = 6.89475728 MPa): ${tableNotes.join(' ')}`);
+  if (tableQuantities.length) notices.push(`Inputs from the flange material table (ASME II-D values from unofficial copies), not checked against the licensed ASME copy: ${tableQuantities.join('; ')}.`);
+  if (tableNotes.length) notices.push(`Flange material table (linear in deg F, 1 ksi = 6.89475728 MPa): ${tableNotes.join(' ')}`);
   if (materialNotes.length) notices.push(`Workbook material tables (linear in deg F, 1 ksi = 6.89475728 MPa): ${materialNotes.join(' ')}`);
   if (raisedFaceRemoved) notices.push(`Raised face left out of the ring thickness: t = ${round(gm.t)} mm instead of tf ${round(profile.flangeThickness)} mm; the hub length h is unchanged.`);
   if (hand.factors.XHcapped) notices.push('XH was above 2 and is capped at 2, as in the workbook.');
@@ -470,6 +472,7 @@ function computeModel(form, partial = {}) {
     referenceId: form.referenceId,
     usesPlaceholders: placeholderQuantities.length > 0,
     usesWorkbookInputs: workbookQuantities.length > 0,
+    usesTableInputs: tableQuantities.length > 0,
     provenance: Object.freeze(provenance),
     notices: Object.freeze(notices),
     summary: Object.freeze([

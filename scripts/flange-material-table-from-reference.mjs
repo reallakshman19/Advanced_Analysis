@@ -175,7 +175,7 @@ export function buildFlangeMaterialTable(markdown, { sourceName, sha256 }) {
   return {
     schema: FLANGE_MATERIAL_TABLE_SCHEMA,
     sourceFile: { name: sourceName, sha256 },
-    caveat: 'Values as listed in the owner\'s reference file, which another agent copied from non-ASME copies of ASME II-D; not checked against a controlled ASME copy. Do not publish.',
+    caveat: 'Values as listed in the owner\'s reference file, which another agent copied from non-ASME copies of ASME II-D; not checked against a controlled ASME copy.',
     flange,
     bolting,
     modulus: modulusRows,

@@ -18,15 +18,15 @@
  *     the first column (said so in the note), nothing below -20 deg F;
  *   4 size: the flange row by ring thickness and the bolting row by bolt
  *     diameter, minimum exclusive and maximum inclusive;
- *   5 no default changed: with no table, or a table loaded but no material
- *     picked, every input, check and pass/fail row is the same as before;
- *   6 order: a typed entry beats the loaded table, the loaded table beats
- *     the workbook table and the placeholders, and each value says where it
- *     came from with its table and edition;
+ *   5 the default takes the material table (owner choice 2026-12-18); with no
+ *     table, or no material picked, the placeholders come back unchanged;
+ *   6 order: a typed entry first, then (workbook set) the workbook's own
+ *     tables, then the material table, then the placeholders; each value says
+ *     where it came from with its table and edition;
  *   7 the page: loading a file fills the two material lists, picking a
  *     material changes the values, a bad file is refused with a message and
  *     changes nothing, Remove table goes back to the input set;
- *   8 the owner's table (local only): spot values read back as loaded.
+ *   8 the built-in table (and the owner's file, if present): spot values read back as loaded.
  * Usage: node scripts/flange-material-table-check.mjs
  */
 
@@ -42,6 +42,7 @@ import {
   createFlangeAppendix2PanelModel,
 } from '../src/workspace/flange-appendix2/flange-appendix2-panel-model.js';
 import { mountFlangeAppendix2Panel } from '../src/workspace/flange-appendix2/flange-appendix2-accessory-panel.js';
+import { DEFAULT_FLANGE_MATERIAL_TABLE } from '../src/workspace/flange-appendix2/flange-material-table-data.js';
 
 const KSI = 6.89475728;
 const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(b));
@@ -141,26 +142,31 @@ const strip = (model) => JSON.stringify({
   conditions: model.conditions,
 });
 
-await gate('5 no default changed', () => {
+const NO_TABLE = Object.freeze({ materialTable: null, tableFlangeMaterial: '', tableBoltMaterial: '' });
+
+await gate('5 the default takes the table; no table, or no material picked, gives the input set as before', () => {
+  const sourceOf = (model, q) => model.provenance.find((r) => r.quantity.startsWith(q)).source;
   const plain = createFlangeAppendix2PanelModel({});
   assert.ok(plain.ok, plain.error);
-  const noTable = createFlangeAppendix2PanelModel({ materialTable: null });
-  const notPicked = createFlangeAppendix2PanelModel({ materialTable: clone(FAKE) });
-  assert.equal(strip(noTable), strip(plain));
-  assert.equal(strip(notPicked), strip(plain));
+  assert.equal(sourceOf(plain, 'Flange allowable at design'), INPUT_SOURCES.REFERENCE_TABLE, 'default from the table');
+  const noTable = createFlangeAppendix2PanelModel(NO_TABLE);
+  const notPicked = createFlangeAppendix2PanelModel({ ...NO_TABLE, materialTable: clone(FAKE) });
+  assert.equal(strip(notPicked), strip(noTable));
+  for (const q of ['Bolt allowable at design', 'Flange allowable at ambient', 'Elastic modulus at design']) assert.equal(sourceOf(noTable, q), INPUT_SOURCES.PLACEHOLDER, q);
+  const value = (q) => noTable.provenance.find((r) => r.quantity.startsWith(q)).value;
+  assert.deepEqual([value('Bolt allowable at design'), value('Flange allowable at design'), value('Elastic modulus at design')], [172, 138, 200000]);
   for (const set of ['PLACEHOLDER', 'WORKBOOK_SOURCED']) {
-    const a = createFlangeAppendix2PanelModel({ inputSet: set });
-    const b = createFlangeAppendix2PanelModel({ inputSet: set, materialTable: clone(FAKE), tableFlangeMaterial: '', tableBoltMaterial: '' });
+    const a = createFlangeAppendix2PanelModel({ ...NO_TABLE, inputSet: set });
+    const b = createFlangeAppendix2PanelModel({ ...NO_TABLE, inputSet: set, materialTable: clone(FAKE) });
     assert.equal(strip(b), strip(a), set);
   }
-  assert.ok(!plain.provenance.some((row) => row.source === INPUT_SOURCES.REFERENCE_TABLE));
-  return 'both input sets give the same inputs and checks with no table, or a table and no material picked';
+  return 'default Sfo from the table; with no table the placeholders 172 / 138 MPa and 200 GPa come back; a table with nothing picked changes nothing in either set';
 });
 
-await gate('6 typed entry > loaded table > workbook table > placeholder, each with its source', () => {
+await gate('6 typed entry > workbook table (workbook set) > material table > placeholder, each with its source', () => {
   const row = (model, quantity) => model.provenance.find((r) => r.quantity.startsWith(quantity));
   const base = { materialTable: clone(FAKE), tableFlangeMaterial: 'TEST-FLANGE', tableBoltMaterial: 'TEST-BOLT', designTemp: fToC(200), ambientTemp: fToC(100) };
-  for (const set of ['PLACEHOLDER', 'WORKBOOK_SOURCED']) {
+  for (const set of ['PLACEHOLDER']) {
     const m = createFlangeAppendix2PanelModel({ ...base, inputSet: set });
     assert.ok(m.ok, m.error);
     for (const q of ['Bolt allowable at design', 'Bolt allowable at ambient', 'Flange allowable at design', 'Flange allowable at ambient', 'Elastic modulus at design', 'Elastic modulus at ambient']) {
@@ -169,13 +175,17 @@ await gate('6 typed entry > loaded table > workbook table > placeholder, each wi
       assert.match(r.note, /edition test-1, from the loaded table/, `${set} ${q} note`);
     }
     assert.ok(near(row(m, 'Bolt allowable at ambient').value, 15 * KSI, 1e-6), `${set} Sa (1 1/8 in bolts: the 1 to 4 in row)`);
-    assert.ok(m.notices.some((n) => n.startsWith('Inputs from the material table loaded on this page')), `${set} notice`);
+    assert.ok(m.notices.some((n) => n.startsWith('Inputs from the flange material table')), `${set} notice`);
   }
   const typed = createFlangeAppendix2PanelModel({ ...base, overrides: { Sb: 150 } });
   assert.equal(row(typed, 'Bolt allowable at design').source, INPUT_SOURCES.OWNER_ENTRY);
   assert.equal(row(typed, 'Bolt allowable at design').value, 150);
-  const boltOnly = createFlangeAppendix2PanelModel({ ...base, tableFlangeMaterial: '', inputSet: 'WORKBOOK_SOURCED' });
-  assert.equal(row(boltOnly, 'Flange allowable at design').source, INPUT_SOURCES.WORKBOOK, 'flange falls back to the workbook table');
+  const workbook = createFlangeAppendix2PanelModel({ ...base, inputSet: 'WORKBOOK_SOURCED' });
+  for (const q of ['Bolt allowable at design', 'Flange allowable at design', 'Elastic modulus at ambient']) {
+    assert.equal(row(workbook, q).source, INPUT_SOURCES.WORKBOOK, `workbook set keeps its own ${q}`);
+  }
+  const boltOnly = createFlangeAppendix2PanelModel({ ...base, tableFlangeMaterial: '' });
+  assert.equal(row(boltOnly, 'Flange allowable at design').source, INPUT_SOURCES.PLACEHOLDER, 'flange falls back to the placeholder');
   const hot = createFlangeAppendix2PanelModel({ ...base, designTemp: fToC(500) });
   assert.equal(row(hot, 'Flange allowable at design').source, INPUT_SOURCES.PLACEHOLDER, 'out of range falls back');
   assert.match(row(hot, 'Flange allowable at design').note, /Loaded table: .*above the row's last temperature/);
@@ -183,7 +193,7 @@ await gate('6 typed entry > loaded table > workbook table > placeholder, each wi
   assert.ok(!unknown.ok && unknown.errorField === 'tableBoltMaterial');
   const broken = createFlangeAppendix2PanelModel({ materialTable: { schema: 'x' } });
   assert.ok(!broken.ok && broken.errorField === 'materialTable');
-  return 'all six from the table in both sets; typed Sb wins; flange falls back to the workbook with only a bolt picked; out of range falls back with the reason; unknown material and bad table refused';
+  return 'all six from the table in the placeholder set; the workbook set keeps its own tables; typed Sb wins; flange falls back to the placeholder with only a bolt picked; out of range falls back with the reason; unknown material and bad table refused';
 });
 
 // Page: a small fake DOM, as in flange-page-ui-check.mjs.
@@ -211,14 +221,14 @@ const one = (node, test, what) => { const found = all(node, test); assert.equal(
 await gate('7 the page loads a table, offers its materials, uses a pick, refuses a bad file, removes it', async () => {
   const doc = new FakeDocument();
   const host = doc.createElement('div');
-  const panel = mountFlangeAppendix2Panel(host, { initialForm: { jointFea: 'OFF' } });
+  const panel = mountFlangeAppendix2Panel(host, { initialForm: { jointFea: 'OFF', ...NO_TABLE } });
   const before = strip(panel.getModel());
   const file = one(host, (n) => n.dataset.role === 'material-table-file', 'file input');
   const status = one(host, (n) => n.dataset.role === 'material-table-status', 'status');
   const flangeSelect = one(host, (n) => n.dataset.field === 'tableFlangeMaterial', 'flange select');
   const boltSelect = one(host, (n) => n.dataset.field === 'tableBoltMaterial', 'bolt select');
   assert.ok(flangeSelect.disabled && flangeSelect.parent.hidden, 'lists hidden until a table is loaded');
-  assert.match(status.textContent, /No table loaded/);
+  assert.match(status.textContent, /No table: allowables and E come from the input set/);
 
   file.files = [{ name: 'broken.json', text: async () => '{ not json' }];
   await file.dispatch('change');
@@ -249,10 +259,11 @@ await gate('7 the page loads a table, offers its materials, uses a pick, refuses
   return 'bad file refused with a message; loading alone changes nothing; picks fill Sfo, Sfa, Eop, Eamb from the table; Remove table restores the input set';
 });
 
-await gate('8 the owner\'s table (local only)', () => {
+await gate('8 the built-in table (and the owner\'s file, if present)', () => {
   const path = process.env.FLANGE_MATERIAL_TABLE ?? '/mnt/project-files/material-reference/flange-material-table.json';
-  if (!existsSync(path)) return { notRun: true, text: 'the owner\'s table is not on this computer (it stays out of the repo)' };
-  const owner = validateFlangeMaterialTable(JSON.parse(readFileSync(path, 'utf8')));
+  const fromFile = existsSync(path);
+  const owner = validateFlangeMaterialTable(fromFile ? JSON.parse(readFileSync(path, 'utf8')) : DEFAULT_FLANGE_MATERIAL_TABLE);
+  if (fromFile) assert.equal(owner.sourceFile.sha256, DEFAULT_FLANGE_MATERIAL_TABLE.sourceFile.sha256, 'owner file and built-in table come from the same reference file');
   const ksi = (material, bolt, f, opts = {}) => {
     const r = materialPropertiesFromTable(owner, { flangeMaterial: bolt ? null : material, boltMaterial: bolt ? material : null, designTempC: fToC(f), ambientTempC: fToC(f), flangeThicknessMm: 40, boltDiameterIn: 1, ...opts });
     return (bolt ? r.Sb : r.Sfo).value / KSI;
@@ -265,7 +276,7 @@ await gate('8 the owner\'s table (local only)', () => {
   assert.ok(near(ksi(bolt, true, 750), 23.6, 1e-9), 'B7 23.6 at 750 deg F');
   const group = owner.modulus.find((m) => /> ?0\.30|>0\.30/.test(m.group));
   assert.ok(group && near(group.msi[group.tempsF.indexOf(70)], 29.2, 1e-9), 'TM-1 C > 0.30 29.2 at 70 deg F');
-  return `${path}: SA-105 20.0 ksi at 100 deg F and 17.8 at 650, B7 23.6 at 750, TM-1 ${group.group} 29.2 x 10^6 psi at 70`;
+  return `${fromFile ? path : 'built-in table'}: SA-105 20.0 ksi at 100 deg F and 17.8 at 650, B7 23.6 at 750, TM-1 ${group.group} 29.2 x 10^6 psi at 70`;
 });
 
 const failed = results.filter((r) => r.status === 'FAIL');

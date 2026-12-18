@@ -32,6 +32,7 @@ import { FLANGE_FEA_SCOPE, FLANGE_MECHANISMS, mechanismCaption, mechanismFigure 
 import { CAVEAT_KINDS, approximateLine, handCaveats, jointCaveatIds, jointCaveats, numberCaveats } from './flange-caveats.js';
 import { GASKET_TABLE_ROWS } from './flange-gasket-table.js';
 import { flangeMaterialTableChoices, validateFlangeMaterialTable } from './flange-material-table.js';
+import { DEFAULT_FLANGE_MATERIAL_TABLE } from './flange-material-table-data.js';
 import { renderScene } from '../sketch-kit/render-svg.js';
 import { bindUndoKeys, mountSketch } from '../sketch-kit/interact.js';
 import { createHistory } from '../sketch-kit/history.js';
@@ -100,7 +101,7 @@ const FIELD_TEXT = Object.freeze({
   boltMaterial: ['Bolt material', 'Workbook bolting material: allowables Sb and Sa at the temperatures below.'],
   designTemp: ['Design temperature, deg C', 'For the workbook material tables and a loaded material table (Sfo, Sb, Eop). Blank keeps the input set values.'],
   ambientTemp: ['Ambient temperature, deg C', 'For the workbook material tables and a loaded material table (Sfa, Sa, Eamb: gasket seating condition).'],
-  materialTable: ['Material table file', 'A flange-material-table/v1 JSON file from your own computer. It stays in this browser tab: it is not uploaded, not saved and not part of this repo or the published site. Nothing changes until you pick a material below.'],
+  materialTable: ['Material table file', 'The page starts with the built-in flange material table (ASME II-D values from unofficial copies, not checked against the licensed ASME copy). You can load another flange-material-table/v1 JSON file from your computer; it stays in this browser tab and is not uploaded.'],
   tableFlangeMaterial: ['Flange material from the table', 'Sfo, Sfa, Eop and Eamb from the loaded table at the temperatures above, ahead of the input set. A value typed under Optional entries still wins.'],
   tableBoltMaterial: ['Bolting material from the table', 'Sb and Sa from the loaded table at the temperatures above, ahead of the input set. A value typed under Optional entries still wins.'],
   methodChoices: ['Method choices', 'Plain method, or the workbook choices: 0.785 for pi/4, 3.14, inch form of b, operating bolt allowable x2, J x1.013.'],
@@ -222,7 +223,7 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
   // Material table: read from a file the owner picks, kept only in this tab's form state.
   const tableFile = el('input', { type: 'file', dataset: { role: 'material-table-file' }, attrs: { accept: '.json,application/json' } });
   const tableStatus = el('small', { dataset: { role: 'material-table-status' } });
-  const tableRemove = button('material-table-remove', 'Remove table', () => update({ materialTable: null, tableFlangeMaterial: '', tableBoltMaterial: '' }));
+  const tableRemove = button('material-table-remove', 'Use the input set instead', () => update({ materialTable: null, tableFlangeMaterial: '', tableBoltMaterial: '' }));
   const tableFileWrap = el('div', { dataset: { role: 'material-table' } }, [
     wrapField('materialTable', ...textOf('materialTable', 'Material table file'), tableFile), tableStatus, tableRemove,
   ]);
@@ -271,8 +272,8 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
     }
     tableRemove.hidden = !table;
     tableStatus.textContent = table
-      ? `Loaded${table.sourceFile?.name ? ` from ${table.sourceFile.name}` : ''}: ${table.flange.length} flange, ${table.bolting.length} bolting and ${table.modulus.length} modulus rows. Kept in this tab only.`
-      : 'No table loaded: allowables and E come from the input set.';
+      ? `${table.sourceFile?.sha256 && table.sourceFile.sha256 === DEFAULT_FLANGE_MATERIAL_TABLE.sourceFile?.sha256 ? 'Built-in table' : 'Loaded'}${table.sourceFile?.name ? ` from ${table.sourceFile.name}` : ''}: ${table.flange.length} flange, ${table.bolting.length} bolting and ${table.modulus.length} modulus rows.`
+      : 'No table: allowables and E come from the input set. Reload the page for the built-in table.';
   }
 
   const folds = {
@@ -467,7 +468,9 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
       ? 'PLACEHOLDER inputs in use: results are not for design.'
       : m.usesWorkbookInputs
         ? 'Inputs from owner workbook and entries: not checked against controlled ASME.'
-        : 'All non-geometry inputs entered here.';
+        : m.usesTableInputs
+          ? 'Allowables and E from the flange material table: not checked against the licensed ASME copy.'
+          : 'All non-geometry inputs entered here.';
     const notices = el('ul', { dataset: { role: 'flange-appendix2-notices' }, className: 'fa2-notices' }, m.notices.map((text) => el('li', { text })));
     const provenance = table('flange-appendix2-inputs', ['Input', 'Value', 'Unit', 'Source'], m.provenance.map((row) => ({
       rowId: row.quantity,
@@ -542,7 +545,7 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
       verdictWord.textContent = pass ? 'Pass' : 'Fail';
       verdictCaption.textContent = `Appendix 2 hand calculation, ${model.referenceId}`;
       verdictGoverning.textContent = g ? `Governing: ${g.row.label.replace(/ \(larger of.*$/, '')}, ${g.condition.name.toLowerCase()}, ratio ${g.row.ratio.toFixed(2)}` : '';
-      verdictBadge.textContent = model.usesPlaceholders ? 'PLACEHOLDER inputs: not for design' : model.usesWorkbookInputs ? 'Workbook inputs: not checked against controlled ASME' : '';
+      verdictBadge.textContent = model.usesPlaceholders ? 'PLACEHOLDER inputs: not for design' : model.usesWorkbookInputs ? 'Workbook inputs: not checked against controlled ASME' : model.usesTableInputs ? 'Material table inputs: not checked against the licensed ASME copy' : '';
     }
     verdictFea.dataset.state = joint.status;
     verdictFea.textContent = jointVerdictText();

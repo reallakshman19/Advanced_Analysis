@@ -32,6 +32,12 @@ export function handCaveats(model) {
       why: 'Allowables and gasket factors come from your workbook and entries; they are not checked against a controlled ASME copy.',
       fix: 'Check the values in Where each input came from against your controlled copy.',
     });
+  } else if (model.usesTableInputs) {
+    out.push({
+      id: 'inputs', kind: 'assumed', title: 'Material table inputs',
+      why: 'Allowables and moduli come from the flange material table: ASME II-D values taken from unofficial copies, not checked against the licensed ASME copy.',
+      fix: 'Check the values in Where each input came from against your licensed copy.',
+    });
   }
   return out;
 }
@@ -119,6 +125,7 @@ export function approximateLine(hand, joint) {
   const parts = [];
   const handPlaceholder = hand.find((c) => c.kind === 'placeholder');
   if (handPlaceholder) parts.push('the hand check uses placeholder inputs');
+  else if (hand.some((c) => c.title === 'Material table inputs')) parts.push('the hand check uses material table values not checked against the licensed ASME copy');
   else if (hand.length) parts.push('the hand check uses workbook inputs not checked against ASME');
   const jointPlaceholders = joint.filter((c) => c.kind === 'placeholder' && c.id !== 'inputs').map((c) => c.title.replace(/^Placeholder /, '').toLowerCase());
   if (jointPlaceholders.length) parts.push(`the joint FEA uses a placeholder ${jointPlaceholders.join(' and ')}`);
