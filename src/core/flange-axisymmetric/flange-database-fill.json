@@ -261,6 +261,344 @@
    "file": "GasketsApp2.txt"
   }
  ],
+ "asmeGasketFactors": [
+  {
+   "line": 7,
+   "label": "Self energizing type (O rings, elastomers etc.)",
+   "m": 0,
+   "yPsi": 0,
+   "yMpa": 0,
+   "file": "GasketsApp2.txt"
+  },
+  {
+   "line": 8,
+   "label": "Elastomer without fabric or high % of mineral fiber < 75A Shore Durometer",
+   "m": 0.5,
+   "yPsi": 0,
+   "yMpa": 0,
+   "file": "GasketsApp2.txt"
+  },
+  {
+   "line": 9,
+   "label": "Elastomer without fabric or high % of mineral fiber > 75A Shore Durometer",
+   "m": 1,
+   "yPsi": 200,
+   "yMpa": 1.38,
+   "file": "GasketsApp2.txt"
+  },
+  {
+   "line": 10,
+   "label": "Mineral fiber with suitable binder (CAF) 1/8  inch",
+   "m": 2,
+   "yPsi": 1600,
+   "yMpa": 11.03,
+   "file": "GasketsApp2.txt"
+  },
+  {
+   "line": 11,
+   "label": "Mineral fiber with suitable binder (CAF) 1/16 inch",
+   "m": 2.75,
+   "yPsi": 3700,
+   "yMpa": 25.51,
+   "file": "GasketsApp2.txt"
+  },
+  {
+   "line": 12,
+   "label": "Mineral fiber with suitable binder (CAF) 1/32 inch",
+   "m": 3.75,
+   "yPsi": 6500,
+   "yMpa": 44.82,
+   "file": "GasketsApp2.txt"
+  },
+  {
+   "line": 13,
+   "label": "Elastomers with cotton fabric insertion",
+   "m": 1.25,
+   "yPsi": 400,
+   "yMpa": 2.76,
+   "file": "GasketsApp2.txt"
+  },
+  {
+   "line": 14,
+   "label": "Elastomers with fiber fabric insertion 3-ply",
+   "m": 2.25,
+   "yPsi": 2200,
+   "yMpa": 15.17,
+   "file": "GasketsApp2.txt"
+  },
+  {
+   "line": 15,
+   "label": "Elastomers with fiber fabric insertion 2-ply",
+   "m": 2.5,
+   "yPsi": 2900,
+   "yMpa": 19.99,
+   "file": "GasketsApp2.txt"
+  },
+  {
+   "line": 16,
+   "label": "Elastomers with fiber fabric insertion 1-ply",
+   "m": 2.75,
+   "yPsi": 3700,
+   "yMpa": 25.51,
+   "file": "GasketsApp2.txt"
+  },
+  {
+   "line": 17,
+   "label": "Vegetable fiber",
+   "m": 1.75,
+   "yPsi": 1100,
+   "yMpa": 7.58,
+   "file": "GasketsApp2.txt"
+  },
+  {
+   "line": 18,
+   "label": "Spiral wound metal, fiber filled: Carbon",
+   "m": 2.5,
+   "yPsi": 10000,
+   "yMpa": 68.95,
+   "file": "GasketsApp2.txt"
+  },
+  {
+   "line": 19,
+   "label": "Spiral wound metal, Monel and Nickel-base alloys",
+   "m": 3,
+   "yPsi": 10000,
+   "yMpa": 68.95,
+   "file": "GasketsApp2.txt"
+  },
+  {
+   "line": 20,
+   "label": "Corrugated metal, fiber inserted, or corr. (MJAF)  Soft Aluminum",
+   "m": 2.5,
+   "yPsi": 2900,
+   "yMpa": 19.99,
+   "file": "GasketsApp2.txt"
+  },
+  {
+   "line": 21,
+   "label": "Corrugated metal, fiber inserted, or corr. (MJAF)  Soft Copper or Brass",
+   "m": 2.75,
+   "yPsi": 3700,
+   "yMpa": 25.51,
+   "file": "GasketsApp2.txt"
+  },
+  {
+   "line": 22,
+   "label": "Corrugated metal, fiber inserted, or corr. (MJAF)  Iron of Soft Steel",
+   "m": 3,
+   "yPsi": 4500,
+   "yMpa": 31.03,
+   "file": "GasketsApp2.txt"
+  },
+  {
+   "line": 23,
+   "label": "Corrugated metal, fiber inserted, or corr. (MJAF)  Monel of 4%-6% chrome",
+   "m": 3.25,
+   "yPsi": 5500,
+   "yMpa": 37.92,
+   "file": "GasketsApp2.txt"
+  },
+  {
+   "line": 24,
+   "label": "Corrugated metal, fiber inserted, or corr. (MJAF)  S/S and Nickel-base",
+   "m": 3.5,
+   "yPsi": 6500,
+   "yMpa": 44.82,
+   "file": "GasketsApp2.txt"
+  },
+  {
+   "line": 25,
+   "label": "Corrugated metal: Soft Aluminum",
+   "m": 2.75,
+   "yPsi": 3700,
+   "yMpa": 25.51,
+   "file": "GasketsApp2.txt"
+  },
+  {
+   "line": 26,
+   "label": "Corrugated metal: Soft copper or brass",
+   "m": 3,
+   "yPsi": 4500,
+   "yMpa": 31.03,
+   "file": "GasketsApp2.txt"
+  },
+  {
+   "line": 27,
+   "label": "Corrugated metal: Iron or soft steel",
+   "m": 3.25,
+   "yPsi": 5500,
+   "yMpa": 37.92,
+   "file": "GasketsApp2.txt"
+  },
+  {
+   "line": 28,
+   "label": "Corrugated metal: Monel or 4%-6% chrome",
+   "m": 3.5,
+   "yPsi": 6500,
+   "yMpa": 44.82,
+   "file": "GasketsApp2.txt"
+  },
+  {
+   "line": 29,
+   "label": "Corrugated metal: S/S and nickel-base",
+   "m": 3.75,
+   "yPsi": 7600,
+   "yMpa": 52.4,
+   "file": "GasketsApp2.txt"
+  },
+  {
+   "line": 30,
+   "label": "Flat metal, jacketed mineral fiber filled: Soft Aluminum",
+   "m": 3.25,
+   "yPsi": 5500,
+   "yMpa": 37.92,
+   "file": "GasketsApp2.txt"
+  },
+  {
+   "line": 31,
+   "label": "Flat metal, jacketed mineral fiber filled: Soft copper or brass",
+   "m": 3.5,
+   "yPsi": 6500,
+   "yMpa": 44.82,
+   "file": "GasketsApp2.txt"
+  },
+  {
+   "line": 32,
+   "label": "Flat metal, jacketed mineral fiber filled: Iron or soft steel",
+   "m": 3.75,
+   "yPsi": 7600,
+   "yMpa": 52.4,
+   "file": "GasketsApp2.txt"
+  },
+  {
+   "line": 33,
+   "label": "Flat metal, jacketed mineral fiber filled: Monel",
+   "m": 3.5,
+   "yPsi": 8000,
+   "yMpa": 55.16,
+   "file": "GasketsApp2.txt"
+  },
+  {
+   "line": 34,
+   "label": "Flat metal, jacketed mineral fiber filled: 4%-6% chrome",
+   "m": 3.75,
+   "yPsi": 9000,
+   "yMpa": 62.05,
+   "file": "GasketsApp2.txt"
+  },
+  {
+   "line": 35,
+   "label": "Flat metal, jacketed mineral fiber filled: S/S and nickel-base",
+   "m": 3.75,
+   "yPsi": 9000,
+   "yMpa": 62.05,
+   "file": "GasketsApp2.txt"
+  },
+  {
+   "line": 36,
+   "label": "Grooved metal: Soft Aluminum",
+   "m": 3.25,
+   "yPsi": 5500,
+   "yMpa": 37.92,
+   "file": "GasketsApp2.txt"
+  },
+  {
+   "line": 37,
+   "label": "Grooved metal: Soft copper or brass",
+   "m": 3.5,
+   "yPsi": 6500,
+   "yMpa": 44.82,
+   "file": "GasketsApp2.txt"
+  },
+  {
+   "line": 38,
+   "label": "Grooved metal: Iron or soft steel",
+   "m": 3.75,
+   "yPsi": 7600,
+   "yMpa": 52.4,
+   "file": "GasketsApp2.txt"
+  },
+  {
+   "line": 39,
+   "label": "Grooved metal: Monel or 4%-6% chrome",
+   "m": 3.75,
+   "yPsi": 9000,
+   "yMpa": 62.05,
+   "file": "GasketsApp2.txt"
+  },
+  {
+   "line": 40,
+   "label": "Grooved metal: S/S and nickel-base",
+   "m": 4.25,
+   "yPsi": 10100,
+   "yMpa": 69.64,
+   "file": "GasketsApp2.txt"
+  },
+  {
+   "line": 41,
+   "label": "Solid flat metal: Soft Aluminum",
+   "m": 4,
+   "yPsi": 8800,
+   "yMpa": 60.67,
+   "file": "GasketsApp2.txt"
+  },
+  {
+   "line": 42,
+   "label": "Solid flat metal: Soft copper or brass",
+   "m": 4.75,
+   "yPsi": 13000,
+   "yMpa": 89.63,
+   "file": "GasketsApp2.txt"
+  },
+  {
+   "line": 43,
+   "label": "Solid flat metal: Iron or soft steel",
+   "m": 5.5,
+   "yPsi": 18000,
+   "yMpa": 124.11,
+   "file": "GasketsApp2.txt"
+  },
+  {
+   "line": 44,
+   "label": "Solid flat metal: Monel or 4%-6% chrome",
+   "m": 6,
+   "yPsi": 21800,
+   "yMpa": 150.31,
+   "file": "GasketsApp2.txt"
+  },
+  {
+   "line": 45,
+   "label": "Solid flat metal: S/S and nickel-base",
+   "m": 6.5,
+   "yPsi": 26000,
+   "yMpa": 179.26,
+   "file": "GasketsApp2.txt"
+  },
+  {
+   "line": 46,
+   "label": "Ring Joint: Iron or soft steel",
+   "m": 5.5,
+   "yPsi": 18000,
+   "yMpa": 124.11,
+   "file": "GasketsApp2.txt"
+  },
+  {
+   "line": 47,
+   "label": "Ring Joint: Monel or 4%-6% chrome",
+   "m": 6,
+   "yPsi": 21800,
+   "yMpa": 150.31,
+   "file": "GasketsApp2.txt"
+  },
+  {
+   "line": 48,
+   "label": "Ring Joint: S/S and nickel-base",
+   "m": 6.5,
+   "yPsi": 26000,
+   "yMpa": 179.26,
+   "file": "GasketsApp2.txt"
+  }
+ ],
  "notFilled": [
   {
    "item": "Hub-to-ring fillet radius",

@@ -9,7 +9,8 @@
  *   6 the drawing colours entered and row values and hatches the section;
  *   7 every hand and joint FEA value that rests on a placeholder, assumption or simplification carries a numbered mark, listed above its table and in the verdict;
  *   8 the sourced joint data: the EN 13555 rows as published, the bolt length from the joint stack, the default still the placeholders, and no hand row changed;
- *   9 the limits follow the inputs: sourced data turns placeholders into assumptions, Me adds its own limit, bolt-up bolt values rest on the inputs only.
+ *   9 the limits follow the inputs: sourced data turns placeholders into assumptions, Me adds its own limit, bolt-up bolt values rest on the inputs only;
+ *  10 the bolt root area comes from the database for every bolt size and m and y from the chosen Table 2-5.1 gasket row, each with its source; the workbook set keeps its own.
  */
 import assert from 'node:assert/strict';
 import { mountFlangeAppendix2Panel } from '../src/workspace/flange-appendix2/flange-appendix2-accessory-panel.js';
@@ -19,7 +20,9 @@ import { FLANGE_FEA_SCOPE, FLANGE_MECHANISMS, mechanismFigure } from '../src/wor
 import { flangeSketchScene } from '../src/workspace/flange-appendix2/flange-sketch.js';
 import { renderScene } from '../src/workspace/sketch-kit/render-svg.js';
 import { SOURCED_SPIRAL_WOUND_GASKET, sourcedBoltLength } from '../src/workspace/flange-appendix2/flange-joint-data.js';
-import { boltNominalDiameterMm, flangeProfileFromPinnedRows } from '../src/core/flange-axisymmetric/index.js';
+import { boltNominalDiameterMm, databaseBoltRootAreaMm2, flangeDatabaseFillSource, flangeProfileFromPinnedRows } from '../src/core/flange-axisymmetric/index.js';
+import { DEFAULT_GASKET_ROW, GASKET_TABLE_ROWS, gasketTableRow } from '../src/workspace/flange-appendix2/flange-gasket-table.js';
+import { defaultFlangeAppendix2Form, flangeAppendix2FlangeChoices } from '../src/workspace/flange-appendix2/flange-appendix2-panel-model.js';
 
 class FakeDocument {
   constructor() { this.body = new FakeElement('body', this); }
@@ -216,6 +219,51 @@ await gate('9 the limits follow the inputs: sourced data is assumed, Me adds its
   const bolt = all(role(host, 'flange-joint-limits'), (n) => n.attributes?.id === 'fa2-limit-joint-bolt')[0];
   assert.match(textOf(bolt), /leaves out both raised faces on this Class 400\+ flange, so the bolt is 13\.6 mm short/);
   return 'sourced gasket and bolt marked assumed; Me limit 6 on operating values; bolt-up bolt stress marked 1 only; CL600 placeholder bolt 13.6 mm short';
+});
+
+await gate('10 root area from the database, m and y from the chosen Table 2-5.1 gasket row, each with its source', async () => {
+  const sw = flangeDatabaseFillSource().spiralWoundGasketFactors;
+  for (const row of sw) {
+    const t = GASKET_TABLE_ROWS.find((r) => r.line === row.line);
+    assert.deepEqual([t.m, t.yPsi, t.yMpa], [row.m, row.yPsi, row.yMpa], `table row ${row.line}`);
+  }
+  const def = gasketTableRow(DEFAULT_GASKET_ROW);
+  assert.deepEqual([def.m, def.yPsi], [3, 10000], 'default row gives the earlier m 3.00, y 10,000 psi');
+  assert.equal(defaultFlangeAppendix2Form().gasketRow, DEFAULT_GASKET_ROW);
+  const prov = (m, q) => m.provenance.find((r) => r.quantity === q);
+  let sizes = 0;
+  for (const id of flangeAppendix2FlangeChoices()) {
+    const m = createFlangeAppendix2PanelModel({ referenceId: id, P: '1', feaRigidity: 'OFF', jointFea: 'OFF' });
+    if (!m.ok) continue;
+    const area = prov(m, 'Bolt root area per bolt');
+    assert.equal(area.source, 'DATABASE_FILL', id);
+    assert.equal(area.value, databaseBoltRootAreaMm2(m.profile.boltSize, 'TEMA'), id);
+    sizes += 1;
+  }
+  let rows = 0;
+  for (const row of GASKET_TABLE_ROWS) {
+    const m = createFlangeAppendix2PanelModel({ gasketRow: row.id, feaRigidity: 'OFF', jointFea: 'OFF' });
+    assert.ok(m.ok, `${row.label}: ${m.error}`);
+    assert.equal(prov(m, 'Gasket factor m').value, row.m);
+    assert.equal(prov(m, 'Gasket seating stress y').value, row.yMpa);
+    assert.equal(prov(m, 'Gasket factor m').source, 'DATABASE_FILL');
+    assert.match(prov(m, 'Gasket seating stress y').note, new RegExp(`line ${row.line}$`));
+    rows += 1;
+  }
+  const wb = createFlangeAppendix2PanelModel({ inputSet: 'WORKBOOK_SOURCED', gasketRow: GASKET_TABLE_ROWS[0].id, feaRigidity: 'OFF', jointFea: 'OFF' });
+  assert.equal(prov(wb, 'Gasket factor m').source, 'WORKBOOK');
+  assert.equal(prov(wb, 'Gasket factor m').value, 2.5);
+  // On the page: the choice is there, and picking a gasket moves m and y.
+  const field = one(host, (n) => n.tagName === 'SELECT' && n.dataset.field === 'gasketRow', 'gasket select');
+  assert.equal(field.value, DEFAULT_GASKET_ROW);
+  const sheet = GASKET_TABLE_ROWS.find((r) => /CAF\) 1\/16/.test(r.label));
+  panel.setForm({ gasketRow: sheet.id });
+  assert.equal(panel.getModel().handCalc.loads ? prov(panel.getModel(), 'Gasket factor m').value : null, 2.75);
+  panel.setForm({ gasketRow: DEFAULT_GASKET_ROW });
+  await panel.whenJointSettled();
+  const placeholders = panel.getModel().provenance.filter((r) => r.source === 'PLACEHOLDER').map((r) => r.quantity);
+  assert.ok(!placeholders.some((q) => /root area|Gasket/.test(q)), `still placeholders: ${placeholders.join('; ')}`);
+  return `${sizes} flanges take the database root area; ${rows} gasket rows run; default m ${def.m.toFixed(2)}, y ${def.yMpa} MPa; workbook set keeps its own`;
 });
 
 panel.destroy();
