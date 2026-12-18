@@ -959,6 +959,48 @@
         }
       ],
       "note": "Written by parity/cl-a1/capture-workbench.mjs from a 3D_Converters checkout at main aec1e39 (every file blob-checked): the 35 FEA Benchmark Workbench catalog cases (CATALOG_VERSION 2026-12-16.4) run on CL-A1's and PU-A1's own solvers."
+    },
+    {
+      "file": "adapters/pu-a1/installed-state.js",
+      "treatment": "ADAPTED",
+      "sources": [
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "7673b3eca8fde72977bb3df6eee4955e3723065b",
+          "path": "converters/engineering-calculations/supports/pu-a1-r10.html",
+          "gitBlob": "da8cd6dc5328c3ff5ebfa07411bbb464e243fedf",
+          "lines": "1360-1377 (PLReplay: signature, receipt, check)"
+        }
+      ],
+      "note": "R10 PLReplay with the same signature, receipt schema PL-installed-state-1, checks, refusal words and tolerances; the fixed-draw equilibrium solve is fea-core's through createUBoltModel(). Reads R10 receipts unchanged."
+    },
+    {
+      "file": "adapters/pu-a1/app-model.js",
+      "treatment": "ADAPTED",
+      "sources": [
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "7673b3eca8fde72977bb3df6eee4955e3723065b",
+          "path": "converters/engineering-calculations/supports/pu-a1-r10.html",
+          "gitBlob": "da8cd6dc5328c3ff5ebfa07411bbb464e243fedf",
+          "lines": "1818 (model: m, zero, memberRest, ringActive, seatCompliance, seatProfile, solve, commit)"
+        }
+      ],
+      "note": "Replaces R10 RGSolver.model(c) for app code that drives its own path (PL coupled installation). Same calls and PU-A1 units; the solve and commit are fea-core's buildUboltProblem() and solveActiveSet()."
+    },
+    {
+      "file": "adapters/pu-a1/views.js",
+      "treatment": "ADAPTED",
+      "sources": [
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "7673b3eca8fde72977bb3df6eee4955e3723065b",
+          "path": "converters/engineering-calculations/supports/pu-a1-r10.html",
+          "gitBlob": "da8cd6dc5328c3ff5ebfa07411bbb464e243fedf",
+          "lines": "1334 (mesh), 1431 (memberEquilibriumAudit result format), 1495-1511 (seatAxialCompliance result), 1845-1880 (recovered state and seat/ring feedback formats)"
+        }
+      ],
+      "note": "Unit and field-name converters only: fea-core SI states to the R10 state, mesh, member-path, seat and ring feedback formats, and back. No arithmetic beyond unit scaling."
     }
   ]
 }

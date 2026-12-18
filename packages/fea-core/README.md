@@ -172,6 +172,44 @@ check that an unassessed seat runs the reference path unchanged, the seat
 law at every accepted step, pause and resume with a progressive seat, and
 R10's refusals.
 
+## Phase 3d: PU-A1 app-unit model and installed-state transfer
+
+These let PU-A1 drop its own copies of the R10 solver (RG tab and PL coupled
+path) and run on fea-core alone.
+
+- **App-unit model** (`adapters/pu-a1/app-model.js`): `createUBoltModel(case,
+  { screens })` replaces R10 `RGSolver.model(case)` for app code that drives
+  its own load path, such as the PL coupled installation. Same calls and
+  PU-A1 units (mm, N, N*mm, MPa): `solve(stage, prev, seed)` solves one load
+  level with fea-core's active-set Newton, `commit(state, prev)` adds the
+  accumulated work and energy. A stage can hold a locked draw at a
+  prescribed value (`prescribedDraw`, mm), as the PL path needs.
+- **Views** (`adapters/pu-a1/views.js`): fea-core's SI states in R10's field
+  names and units (state, mesh, member path, seat and ring feedback), and
+  back. Unit scaling only.
+- **Installed-state transfer** (`adapters/pu-a1/installed-state.js`): R10
+  PLReplay. The PL tab writes a receipt (schema `PL-installed-state-1`) for
+  the state it tightened to; `runUBolt` replays it at fixed draw with R10's
+  checks and tolerances and continues from it instead of tightening again,
+  or refuses it with R10's words when the case changed. Receipts written by
+  R10 are read unchanged.
+- **Run progress**: `runUBolt(case, { progress })` reports each accepted step
+  as R10 did. The path driver takes `acceptedBefore` so a replayed
+  installation counts as step 1.
+
+### What the installed-state parity covers
+
+`parity/pu-a1/installed-state/r10-installed-state-oracle.json` holds R10's
+own results, written by `capture-r10-installed-state.mjs` from 3D_Converters
+main 7673b3e at a pinned blob: R10's PL tab tightens a rigid and a flexible
+M1 member and writes the receipt, and R10's RG tab replays it (case
+unchanged) or refuses it (carrier wall changed), 198 accepted steps in all.
+fea-core replays and refuses the same receipts, takes the same steps,
+stages, active sets and cutbacks, and matches R10's values step by step to
+the full-model tolerances. Every warning fea-core writes is R10's word for
+word. The tests also check the receipt and signature, R10's refusals,
+copies of app states, `prescribedDraw` and the progress calls.
+
 ## Phase 3c: the FEA Benchmark Workbench on fea-core
 
 3D_Converters PR465 (merged to main on Dec 17, 2026) added the FEA Benchmark
@@ -239,6 +277,7 @@ npm run check
 | `test/nonlinear-driver.test.js` | Driver against the PU-A1 R10 logic harness, M1 values from the corotational beam, 15 restart, rollback and reversal cases, equilibrium at every step, input refusals |
 | `test/path-driver.test.js` | Staged path driver on small problems: Newton, cutbacks and minimum step, event refinement, pause and resume, checkpoint refusals, input refusals |
 | `test/pu-a1-full-model.test.js` | PU-A1 full U-bolt model on fea-core against R10 step by step for 14 cases, PR460's saved history receipt and scaling rows, pause and resume, checkpoint refusals, a run without screens, equilibrium per step |
+| `test/pu-a1-installed-state.test.js` | PU-A1 installed-state transfer against R10 (3D_Converters 7673b3e): replay and refusal of R10's own receipts step by step, signature and receipt, refusals, app-unit model copies, `prescribedDraw`, progress |
 | `test/pu-a1-seat.test.js` | Coupled and progressive seat against R10 (PR460 head beb1680): kernels, 16 assemblies, unassessed seats, seat law per step, pause and resume, refusals |
 | `test/kernel-fast-paths.test.js` | Penalty contact equal bit for bit to its frictionReturn-based form on 3,200+ inputs, edges included; contact and beam refusals and messages unchanged |
 | `test/q4-plane.test.js` | Q4 plane stress and strain constants, patch test on a distorted element, Jacobian and PCG refusals |

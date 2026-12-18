@@ -215,3 +215,26 @@ test('saved PR460 checks behind these kernels all passed', () => {
   assert.equal(ids.filter((id) => id.startsWith('steel-')).length, 6);
   assert.ok(saved.mechanismChecks.every((c) => c.pass));
 });
+
+test('adapter beam export equals R10 beam bit for bit', async () => {
+  const { corotationalBeam2D } = await import('../adapters/pu-a1/run.js');
+  // R10 beam(a, b, e) as written in pu-a1-r10.html at 3D_Converters 7673b3e (RG-01 worker).
+  const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  function r10Beam(a, b, e) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy), c = dx / l, s = dy / l, ang = Math.atan2(dy, dx), p = wrap(a[2] - (ang - e.phi)), q = wrap(b[2] - (ang - e.phi));
+    const N = (e.E * e.A * (l - e.L)) / e.L, m1 = ((e.E * e.I) / e.L) * (4 * p + 2 * q), m2 = ((e.E * e.I) / e.L) * (2 * p + 4 * q), V = (m1 + m2) / l;
+    const fx = N * c + V * s, fy = N * s - V * c;
+    return { f: [-fx, -fy, m1, fx, fy, m2], N, V, m1, m2, U: 0.5 * N * (l - e.L) + 0.5 * (m1 * p + m2 * q), stress: Math.hypot(Math.max(Math.abs(N / e.A + (m1 * e.d) / (2 * e.I)), Math.abs(N / e.A - (m1 * e.d) / (2 * e.I)), Math.abs(N / e.A + (m2 * e.d) / (2 * e.I)), Math.abs(N / e.A - (m2 * e.d) / (2 * e.I))), (Math.sqrt(3) * 4 * V) / (3 * e.A)) };
+  }
+  let seed = 7;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  for (let i = 0; i < 500; i++) {
+    const e = { E: 200000 + 10000 * rnd(), A: 50 + 300 * rnd(), I: 200 + 9000 * rnd(), d: 6 + 30 * rnd(), L: 5 + 80 * rnd(), phi: 6 * rnd() - 3 };
+    const a = [100 * rnd() - 50, 100 * rnd() - 50, 0.2 * rnd() - 0.1];
+    const len = e.L * (0.98 + 0.04 * rnd());
+    const b = [a[0] + len * Math.cos(e.phi + 0.02 * rnd()), a[1] + len * Math.sin(e.phi + 0.02 * rnd()), 0.2 * rnd() - 0.1];
+    const r = r10Beam(a, b, e);
+    const k = corotationalBeam2D({ start: a, end: b, restLength: e.L, restAngle: e.phi, E: e.E, A: e.A, I: e.I, depth: e.d });
+    assert.deepEqual([...k.force, k.N, k.V, k.m1, k.m2, k.energy, k.stress], [...r.f, r.N, r.V, r.m1, r.m2, r.U, r.stress]);
+  }
+});

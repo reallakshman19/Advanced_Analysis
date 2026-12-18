@@ -23,6 +23,7 @@ const NEW_FILES = new Set([
   'src/nonlinear/lu.js', 'src/nonlinear/checkpoint-codec.js', 'src/nonlinear/operators.js',
   'parity/pu-a1/full-model/cases.js', 'parity/pu-a1/full-model/cases.json',
   'parity/pu-a1/full-model/capture-r10-full-model.mjs', 'parity/pu-a1/full-model/capture-r10-seat.mjs',
+  'parity/pu-a1/installed-state/capture-r10-installed-state.mjs', 'parity/pu-a1/installed-state/r10-installed-state-oracle.json',
   'adapters/cl-a1/index.js', 'parity/cl-a1/summary.js', 'parity/cl-a1/capture-workbench.mjs', 'parity/cl-a1/workbench/values.js',
 ]);
 function walk(dir, out = []) {

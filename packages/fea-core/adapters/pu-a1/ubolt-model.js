@@ -250,7 +250,8 @@ export function buildUboltProblem(cfg, hooks = {}) {
     const tx = L.tx < 0 ? 0 : q[L.tx];
     const ty = q[L.ty];
     const theta = L.theta < 0 ? stage.angle : q[L.theta] / R;
-    const draw = L.draw.map((v, i) => (v < 0 ? prev.draw[i] : q[v]));
+    // A locked draw holds the previous one unless the stage prescribes it (PU-A1 PL coupled draw control).
+    const draw = L.draw.map((v, i) => (v < 0 ? (stage.prescribedDraw?.[i] ?? prev.draw[i]) : q[v]));
     const nodes = L.ids.map((ids, i) => (i === 0 || i === last ? [0, 0, q[ids[2]] / R] : [q[ids[0]], q[ids[1]], q[ids[2]] / R]));
     const seatGap = [];
     const guideOffset = [];
