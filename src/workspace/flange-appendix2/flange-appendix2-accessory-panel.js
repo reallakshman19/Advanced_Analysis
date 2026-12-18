@@ -62,8 +62,8 @@ const JOINT_FEA_LABELS = Object.freeze({
   OFF: 'Off',
 });
 const JOINT_DATA_LABELS = Object.freeze({
-  PLACEHOLDER: 'Placeholder gasket curve and bolt length (current default)',
-  SOURCED: 'Sourced: EN 13555 gasket test and bolt length from the joint stack',
+  PLACEHOLDER: 'Placeholder: round gasket curve and round bolt-length rule (earlier default)',
+  SOURCED: 'Sourced: EN 13555 gasket test and bolt length from the joint stack (default)',
 });
 const RAISED_FACE_LABELS = Object.freeze({
   OFF: 'Off: t is the B16.5 tf (includes the 2 mm raised face for Class 150/300)',

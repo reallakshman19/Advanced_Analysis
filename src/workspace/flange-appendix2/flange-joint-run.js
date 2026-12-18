@@ -61,7 +61,7 @@ export function jointRunInputFromPanelModel(model) {
     KR: options.KR,
     handOperatingJ: handCalc.operating.J,
     handSeatingJ: handCalc.seating.J,
-    jointData: model.form.jointData ?? 'PLACEHOLDER',
+    jointData: model.form.jointData ?? 'SOURCED',
   });
 }
 
@@ -73,7 +73,7 @@ export function runFlangeJointForPanel(runInput) {
     ...(runInput.bore === null ? {} : { bore: runInput.bore }),
     dimensions: runInput.dimensions ?? {},
   });
-  const jointData = runInput.jointData ?? 'PLACEHOLDER';
+  const jointData = runInput.jointData ?? 'SOURCED';
   if (!JOINT_DATA_CHOICES.includes(jointData)) throw new Error(`Unknown joint data choice ${jointData}.`);
   const sourced = jointData === 'SOURCED';
   const nominal = boltNominalDiameterMm(profile.boltSize);

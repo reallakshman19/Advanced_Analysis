@@ -122,6 +122,7 @@ export function approximateLine(hand, joint) {
   else if (hand.length) parts.push('the hand check uses workbook inputs not checked against ASME');
   const jointPlaceholders = joint.filter((c) => c.kind === 'placeholder' && c.id !== 'inputs').map((c) => c.title.replace(/^Placeholder /, '').toLowerCase());
   if (jointPlaceholders.length) parts.push(`the joint FEA uses a placeholder ${jointPlaceholders.join(' and ')}`);
+  if (joint.some((c) => c.id === 'gasket' && c.kind === 'assumed')) parts.push('the joint FEA gasket curve is one supplier\'s test at 23 C');
   const phrase = { ring: 'bolts as one ring', thermal: 'no temperature', moment: 'Me pulled evenly all round' };
   const simplified = joint.filter((c) => c.kind === 'simplified').map((c) => phrase[c.id] ?? c.title.toLowerCase());
   if (simplified.length) parts.push(`the FEA is simplified (${simplified.join(', ')})`);

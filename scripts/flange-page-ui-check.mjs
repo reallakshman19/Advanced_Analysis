@@ -166,13 +166,14 @@ await gate('7 every value resting on a limit carries a numbered mark, listed abo
   }
   const v = role(host, 'flange-verdict-limits');
   assert.equal(v.hidden, false);
-  assert.match(v.textContent, /^Approximate: the hand check uses placeholder inputs; the joint FEA uses a placeholder gasket curve and bolt length; the FEA is simplified \(bolts as one ring, no temperature\)/);
+  assert.match(v.textContent, /^Approximate: the hand check uses placeholder inputs; the joint FEA gasket curve is one supplier's test at 23 C; the FEA is simplified \(bolts as one ring, no temperature\)/);
+  assert.deepEqual(all(role(host, 'flange-joint-limits'), (n) => n.tagName === 'LI').map((n) => n.dataset.kind), ['placeholder', 'assumed', 'assumed', 'simplified', 'simplified']);
   assert.equal(role(host, 'flange-verdict').dataset.approximate, 'true');
   const total = marksIn(host).length;
-  return `hand limit 1 on every check value, joint limits 1-5, ${total} marks, verdict says approximate`;
+  return `hand limit 1 on every check value, joint limits 1-5 (gasket and bolt assumed), ${total} marks, verdict says approximate`;
 });
 
-await gate('8 sourced joint data: EN 13555 rows as published, bolt length from the stack, placeholders still the default, no hand row changed', async () => {
+await gate('8 sourced joint data: EN 13555 rows as published, bolt length from the stack, sourced is the default, placeholder still an option, no hand row changed', async () => {
   const g = SOURCED_SPIRAL_WOUND_GASKET;
   assert.deepEqual(g.loading.find(([, q]) => q === 100), [0.784, 100]);
   assert.deepEqual(g.unloadingSlope.find(([q]) => q === 100), [100, 1285.1]);
@@ -181,18 +182,21 @@ await gate('8 sourced joint data: EN 13555 rows as published, bolt length from t
   const stack = sourcedBoltLength(cl600, boltNominalDiameterMm(cl600.boltSize));
   assert.equal(stack.grip.toFixed(1), (2 * (66.7 + 7) + 3.3).toFixed(1));
   assert.equal(stack.effectiveLength.toFixed(2), (stack.grip + 31.75 - 25.4 / 64).toFixed(2));
-  assert.equal(panel.getForm().jointData, 'PLACEHOLDER');
-  const before = panel.getJointState().result;
-  const handBefore = panel.getModel().conditions.map((c) => c.rows.map((r) => [r.id, r.actual, r.pass]));
-  panel.setForm({ jointData: 'SOURCED' });
-  await panel.whenJointSettled();
+  assert.equal(panel.getForm().jointData, 'SOURCED');
   const after = panel.getJointState().result;
   assert.equal(after.jointData, 'SOURCED');
+  const handBefore = panel.getModel().conditions.map((c) => c.rows.map((r) => [r.id, r.actual, r.pass]));
+  panel.setForm({ jointData: 'PLACEHOLDER' });
+  await panel.whenJointSettled();
+  const before = panel.getJointState().result;
+  assert.equal(before.jointData, 'PLACEHOLDER');
   assert.deepEqual(panel.getModel().conditions.map((c) => c.rows.map((r) => [r.id, r.actual, r.pass])), handBefore);
   assert.equal(after.BOLT_UP.boltStress, before.BOLT_UP.boltStress, 'bolt-up is force controlled');
   const change = Math.abs(after.OPERATING.boltStress / before.OPERATING.boltStress - 1);
   assert.ok(change < 0.05, `operating bolt stress moved ${change}`);
-  return `CL600 stack ${stack.effectiveLength.toFixed(1)} mm; ${panel.getModel().referenceId} operating bolt stress ${before.OPERATING.boltStress.toFixed(1)} -> ${after.OPERATING.boltStress.toFixed(1)} MPa; hand rows unchanged`;
+  panel.setForm({ jointData: 'SOURCED' });
+  await panel.whenJointSettled();
+  return `CL600 stack ${stack.effectiveLength.toFixed(1)} mm; ${panel.getModel().referenceId} operating bolt stress placeholder ${before.OPERATING.boltStress.toFixed(1)} -> sourced default ${after.OPERATING.boltStress.toFixed(1)} MPa; hand rows unchanged`;
 });
 
 await gate('9 the limits follow the inputs: sourced data is assumed, Me adds its limit, bolt-up bolt values rest on the inputs only', async () => {

@@ -96,7 +96,7 @@ export function defaultFlangeAppendix2Form() {
     feaRigidity: 'AUTO',
     excludeRaisedFace: 'OFF',
     jointFea: 'AUTO',
-    jointData: 'PLACEHOLDER',
+    jointData: 'SOURCED',
     flangeMaterial: 'ASTM A–105',
     boltMaterial: 'ASTM A–193  GR B7M',
     designTemp: 120, // the owner's stated design temperature for the 18 inch case (owner choice 2026-12-16)
@@ -152,7 +152,7 @@ function computeModel(form, partial = {}) {
   if (!INPUT_SETS.includes(form.inputSet)) throw new Error(`Unknown input set ${form.inputSet}.`);
   if (!FEA_RIGIDITY_CHOICES.includes(form.feaRigidity)) throw new Error(`Unknown FEA rigidity choice ${form.feaRigidity}.`);
   if (!JOINT_FEA_FORM_CHOICES.includes(form.jointFea)) throw new Error(`Unknown joint FEA choice ${form.jointFea}.`);
-  if (!JOINT_DATA_FORM_CHOICES.includes(form.jointData ?? 'PLACEHOLDER')) throw new Error(`Unknown joint data choice ${form.jointData}.`);
+  if (!JOINT_DATA_FORM_CHOICES.includes(form.jointData ?? 'SOURCED')) throw new Error(`Unknown joint data choice ${form.jointData}.`);
   if (!EXCLUDE_RAISED_FACE_CHOICES.includes(form.excludeRaisedFace)) throw new Error(`Unknown raised face choice ${form.excludeRaisedFace}.`);
   if (!WORKBOOK_FLANGE_MATERIALS.includes(form.flangeMaterial)) throw new Error(`Unknown workbook flange material ${form.flangeMaterial}.`);
   if (!WORKBOOK_BOLT_MATERIALS.includes(form.boltMaterial)) throw new Error(`Unknown workbook bolting material ${form.boltMaterial}.`);
