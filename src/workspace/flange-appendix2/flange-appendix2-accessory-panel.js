@@ -413,7 +413,7 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
         { text: row.quantity },
         { text: formatValue(row.value) },
         { text: row.unit },
-        { text: row.source === INPUT_SOURCES.PLACEHOLDER ? `${row.sourceLabel} (PLACEHOLDER)` : row.sourceLabel, dataset: { source: row.source } },
+        { text: `${row.source === INPUT_SOURCES.PLACEHOLDER ? `${row.sourceLabel} (PLACEHOLDER)` : row.sourceLabel}${row.note ? `. ${row.note}` : ''}`, dataset: { source: row.source } },
       ],
     })));
     const summary = table('flange-appendix2-summary', ['Quantity', 'Value', 'Unit'], m.summary.map((row) => ({
