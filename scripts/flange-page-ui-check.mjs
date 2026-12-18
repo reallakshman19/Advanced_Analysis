@@ -10,6 +10,8 @@
  *   7 every hand and joint FEA value that rests on a placeholder, assumption or simplification carries a numbered mark, listed above its table and in the verdict;
  *   8 the sourced joint data: the EN 13555 rows as published, the bolt length from the joint stack, the default still the placeholders, and no hand row changed;
  *   9 the limits follow the inputs: sourced data turns placeholders into assumptions, Me adds its own limit, bolt-up bolt values rest on the inputs only;
+ *  11 the default takes Sa, Sb, Sfa, Sfo, Eamb and Eop from the flange material table (owner choice
+ *     2026-12-18), marked as not checked against the licensed ASME copy; no table gives the placeholders again;
  *  10 the bolt root area comes from the database for every bolt size and m and y from the chosen Table 2-5.1 gasket row, each with its source; the workbook set keeps its own.
  */
 import assert from 'node:assert/strict';
@@ -151,6 +153,8 @@ const marksIn = (node) => all(node, (n) => n.className === 'fa2-mark');
 const limitIds = (r) => all(role(host, r), (n) => n.tagName === 'LI').map((n) => n.attributes.id.replace(/^fa2-limit-(hand|joint)-/, ''));
 
 await gate('7 every value resting on a limit carries a numbered mark, listed above its table and in the verdict', async () => {
+  // Placeholder inputs (no material table), so every kind of limit shows; gate 11 checks the table default.
+  panel.setForm({ materialTable: null, tableFlangeMaterial: '', tableBoltMaterial: '' });
   await panel.whenJointSettled();
   assert.deepEqual(limitIds('flange-appendix2-limits'), ['inputs']);
   for (const condition of all(host, (n) => n.dataset.role === 'flange-appendix2-condition')) {
@@ -267,6 +271,36 @@ await gate('10 root area from the database, m and y from the chosen Table 2-5.1 
 });
 
 panel.destroy();
+
+await gate('11 the default takes the allowables and moduli from the material table, marked as not checked', async () => {
+  const defaultForm = defaultFlangeAppendix2Form();
+  assert.equal(defaultForm.tableFlangeMaterial, 'SA-105');
+  assert.equal(defaultForm.tableBoltMaterial, 'SA-193 B7');
+  const host2 = doc.createElement('div');
+  const panel2 = mountFlangeAppendix2Panel(host2, { jointRunner: createFlangeJointRunner({ mode: 'inline' }) });
+  await panel2.whenJointSettled();
+  const m = panel2.getModel();
+  const limitIds = (r) => all(role(host2, r), (n) => n.tagName === 'LI').map((n) => n.attributes.id.replace(/^fa2-limit-(hand|joint)-/, ''));
+  const sources = Object.fromEntries(m.provenance.filter((r) => /allowable|modulus/i.test(r.quantity)).map((r) => [r.quantity, r.source]));
+  assert.ok(Object.values(sources).length === 6 && Object.values(sources).every((s) => s === 'REFERENCE_TABLE'), JSON.stringify(sources));
+  // The default design pressure is still the placeholder, so the hand limit stays a placeholder, for P alone.
+  assert.deepEqual(limitIds('flange-appendix2-limits'), ['inputs']);
+  assert.match(textOf(role(host2, 'flange-appendix2-limits')), /not code values: Design pressure P\./);
+  panel2.setForm({ P: '5' });
+  await panel2.whenJointSettled();
+  assert.deepEqual(all(role(host2, 'flange-appendix2-limits'), (n) => n.tagName === 'LI').map((n) => n.dataset.kind), ['assumed']);
+  assert.match(textOf(role(host2, 'flange-appendix2-limits')), /Material table inputs/);
+  assert.match(role(host2, 'flange-verdict-limits').textContent, /material table values not checked against the licensed ASME copy/);
+  const sfo = m.provenance.find((r) => r.quantity.startsWith('Flange allowable at design'));
+  assert.match(sfo.note, /SA-105 at 120 deg C .*Table 1A Line 32, edition 2013/);
+  const fresh = createFlangeAppendix2PanelModel({});
+  assert.equal(fresh.provenance.find((r) => r.quantity.startsWith('Flange allowable at design')).source, 'REFERENCE_TABLE');
+  const none = createFlangeAppendix2PanelModel({ materialTable: null, tableFlangeMaterial: '', tableBoltMaterial: '' });
+  assert.equal(none.provenance.find((r) => r.quantity.startsWith('Flange allowable at design')).source, 'PLACEHOLDER');
+  panel2.destroy();
+  return `Sfo ${(+sfo.value).toFixed(1)} MPa from SA-105 at 120 C; placeholder limit names only P; with P entered the hand limit is "assumed"; no table gives the placeholders again`;
+});
+
 const failed = results.filter((r) => r.status === 'FAIL').map((r) => r.gate);
 console.log(JSON.stringify({ schema: 'flange-page-ui-check/v1', status: failed.length ? 'FAIL' : 'PASS', gates: results.length, failed }));
 process.exit(failed.length ? 1 : 0);
