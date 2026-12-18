@@ -65,12 +65,14 @@ export const FEA_RIGIDITY_CHOICES = Object.freeze(['AUTO', 'ALWAYS', 'OFF']);
 export const EXCLUDE_RAISED_FACE_CHOICES = Object.freeze(['OFF', 'ON']);
 /** Run the bolted joint FEA (bolts, gasket, Fa and Me in the model) after each change, or not. */
 export const JOINT_FEA_FORM_CHOICES = Object.freeze(['AUTO', 'OFF']);
+/** Gasket curve and bolt length the joint FEA uses: the model's placeholders (default) or sourced values (flange-joint-data.js). */
+export const JOINT_DATA_FORM_CHOICES = Object.freeze(['PLACEHOLDER', 'SOURCED']);
 export const OVERRIDE_KEYS = Object.freeze(['boltRootArea', 'm', 'y', 'Sa', 'Sb', 'Sfa', 'Sfo', 'Eop', 'Eamb']);
 /** Flange dimensions the owner may change from the pinned row (form.dimensions; blank keeps the row value). */
 export const DIMENSION_KEYS = Object.freeze(Object.keys(EDITABLE_FLANGE_DIMENSIONS));
 
 const FORM_KEYS = Object.freeze([
-  'referenceId', 'bore', 'P', 'Fa', 'Me', 'inputSet', 'threadSeries', 'gasketType', 'methodChoices', 'feaRigidity', 'excludeRaisedFace', 'jointFea',
+  'referenceId', 'bore', 'P', 'Fa', 'Me', 'inputSet', 'threadSeries', 'gasketType', 'methodChoices', 'feaRigidity', 'excludeRaisedFace', 'jointFea', 'jointData',
   'flangeMaterial', 'boltMaterial', 'designTemp', 'ambientTemp', 'overrides', 'dimensions',
 ]);
 
@@ -94,6 +96,7 @@ export function defaultFlangeAppendix2Form() {
     feaRigidity: 'AUTO',
     excludeRaisedFace: 'OFF',
     jointFea: 'AUTO',
+    jointData: 'PLACEHOLDER',
     flangeMaterial: 'ASTM A–105',
     boltMaterial: 'ASTM A–193  GR B7M',
     designTemp: 120, // the owner's stated design temperature for the 18 inch case (owner choice 2026-12-16)
@@ -149,6 +152,7 @@ function computeModel(form, partial = {}) {
   if (!INPUT_SETS.includes(form.inputSet)) throw new Error(`Unknown input set ${form.inputSet}.`);
   if (!FEA_RIGIDITY_CHOICES.includes(form.feaRigidity)) throw new Error(`Unknown FEA rigidity choice ${form.feaRigidity}.`);
   if (!JOINT_FEA_FORM_CHOICES.includes(form.jointFea)) throw new Error(`Unknown joint FEA choice ${form.jointFea}.`);
+  if (!JOINT_DATA_FORM_CHOICES.includes(form.jointData ?? 'PLACEHOLDER')) throw new Error(`Unknown joint data choice ${form.jointData}.`);
   if (!EXCLUDE_RAISED_FACE_CHOICES.includes(form.excludeRaisedFace)) throw new Error(`Unknown raised face choice ${form.excludeRaisedFace}.`);
   if (!WORKBOOK_FLANGE_MATERIALS.includes(form.flangeMaterial)) throw new Error(`Unknown workbook flange material ${form.flangeMaterial}.`);
   if (!WORKBOOK_BOLT_MATERIALS.includes(form.boltMaterial)) throw new Error(`Unknown workbook bolting material ${form.boltMaterial}.`);

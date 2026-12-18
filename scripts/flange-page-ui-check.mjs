@@ -6,7 +6,10 @@
  *   3 the FEA scope panel says what the joint FEA models, checks and leaves out;
  *   4 an input error marks its own box, keeps the last results greyed and draws the newly chosen flange;
  *   5 the joint FEA bolt check compares the FEA bolt stress with the hand bolt allowables, and the hand rows are unchanged;
- *   6 the drawing colours entered and row values and hatches the section.
+ *   6 the drawing colours entered and row values and hatches the section;
+ *   7 every hand and joint FEA value that rests on a placeholder, assumption or simplification carries a numbered mark, listed above its table and in the verdict;
+ *   8 the sourced joint data: the EN 13555 rows as published, the bolt length from the joint stack, the default still the placeholders, and no hand row changed;
+ *   9 the limits follow the inputs: sourced data turns placeholders into assumptions, Me adds its own limit, bolt-up bolt values rest on the inputs only.
  */
 import assert from 'node:assert/strict';
 import { mountFlangeAppendix2Panel } from '../src/workspace/flange-appendix2/flange-appendix2-accessory-panel.js';
@@ -15,6 +18,8 @@ import { createFlangeJointRunner } from '../src/workspace/flange-appendix2/flang
 import { FLANGE_FEA_SCOPE, FLANGE_MECHANISMS, mechanismFigure } from '../src/workspace/flange-appendix2/flange-mechanisms.js';
 import { flangeSketchScene } from '../src/workspace/flange-appendix2/flange-sketch.js';
 import { renderScene } from '../src/workspace/sketch-kit/render-svg.js';
+import { SOURCED_SPIRAL_WOUND_GASKET, sourcedBoltLength } from '../src/workspace/flange-appendix2/flange-joint-data.js';
+import { boltNominalDiameterMm, flangeProfileFromPinnedRows } from '../src/core/flange-axisymmetric/index.js';
 
 class FakeDocument {
   constructor() { this.body = new FakeElement('body', this); }
@@ -137,6 +142,76 @@ await gate('6 the drawing colours entered and row values and hatches the section
   assert.ok(scene.items.some((i) => i.id === 'hatch' && (i.d.match(/M /g) ?? []).length > 10), 'hatch lines');
   role(host, 'flange-sketch-legend');
   return 'entered blue, row grey, bore grey, section hatched, legend shown';
+});
+
+const marksIn = (node) => all(node, (n) => n.className === 'fa2-mark');
+const limitIds = (r) => all(role(host, r), (n) => n.tagName === 'LI').map((n) => n.attributes.id.replace(/^fa2-limit-(hand|joint)-/, ''));
+
+await gate('7 every value resting on a limit carries a numbered mark, listed above its table and in the verdict', async () => {
+  await panel.whenJointSettled();
+  assert.deepEqual(limitIds('flange-appendix2-limits'), ['inputs']);
+  for (const condition of all(host, (n) => n.dataset.role === 'flange-appendix2-condition')) {
+    for (const row of all(condition, (n) => n.tagName === 'TR' && n.dataset.row)) {
+      const value = one(row, (n) => n.dataset.value !== undefined, 'value');
+      assert.deepEqual(marksIn(value).map((n) => [n.textContent, n.dataset.kind]), [['1', 'placeholder']], `hand row ${row.dataset.row}`);
+      assert.match(marksIn(value)[0].attributes.href, /#fa2-limit-hand-inputs/);
+    }
+  }
+  assert.deepEqual(limitIds('flange-joint-limits'), ['inputs', 'gasket', 'bolt', 'ring', 'thermal']);
+  const summary = role(host, 'flange-joint-summary');
+  for (const row of all(summary, (n) => n.tagName === 'TR' && n.dataset.row)) {
+    const cells = all(row, (n) => n.dataset.value !== undefined);
+    assert.equal(cells.length, 2);
+    for (const cell of cells) assert.ok(marksIn(cell).length >= 1, `marks on ${row.dataset.row}`);
+  }
+  const v = role(host, 'flange-verdict-limits');
+  assert.equal(v.hidden, false);
+  assert.match(v.textContent, /^Approximate: the hand check uses placeholder inputs; the joint FEA uses a placeholder gasket curve and bolt length; the FEA is simplified \(bolts as one ring, no temperature\)/);
+  assert.equal(role(host, 'flange-verdict').dataset.approximate, 'true');
+  const total = marksIn(host).length;
+  return `hand limit 1 on every check value, joint limits 1-5, ${total} marks, verdict says approximate`;
+});
+
+await gate('8 sourced joint data: EN 13555 rows as published, bolt length from the stack, placeholders still the default, no hand row changed', async () => {
+  const g = SOURCED_SPIRAL_WOUND_GASKET;
+  assert.deepEqual(g.loading.find(([, q]) => q === 100), [0.784, 100]);
+  assert.deepEqual(g.unloadingSlope.find(([q]) => q === 100), [100, 1285.1]);
+  assert.deepEqual(g.loading.at(-1), [1.225, 200]);
+  const cl600 = flangeProfileFromPinnedRows('WN-RF-NPS12-CL600', {});
+  const stack = sourcedBoltLength(cl600, boltNominalDiameterMm(cl600.boltSize));
+  assert.equal(stack.grip.toFixed(1), (2 * (66.7 + 7) + 3.3).toFixed(1));
+  assert.equal(stack.effectiveLength.toFixed(2), (stack.grip + 31.75 - 25.4 / 64).toFixed(2));
+  assert.equal(panel.getForm().jointData, 'PLACEHOLDER');
+  const before = panel.getJointState().result;
+  const handBefore = panel.getModel().conditions.map((c) => c.rows.map((r) => [r.id, r.actual, r.pass]));
+  panel.setForm({ jointData: 'SOURCED' });
+  await panel.whenJointSettled();
+  const after = panel.getJointState().result;
+  assert.equal(after.jointData, 'SOURCED');
+  assert.deepEqual(panel.getModel().conditions.map((c) => c.rows.map((r) => [r.id, r.actual, r.pass])), handBefore);
+  assert.equal(after.BOLT_UP.boltStress, before.BOLT_UP.boltStress, 'bolt-up is force controlled');
+  const change = Math.abs(after.OPERATING.boltStress / before.OPERATING.boltStress - 1);
+  assert.ok(change < 0.05, `operating bolt stress moved ${change}`);
+  return `CL600 stack ${stack.effectiveLength.toFixed(1)} mm; ${panel.getModel().referenceId} operating bolt stress ${before.OPERATING.boltStress.toFixed(1)} -> ${after.OPERATING.boltStress.toFixed(1)} MPa; hand rows unchanged`;
+});
+
+await gate('9 the limits follow the inputs: sourced data is assumed, Me adds its limit, bolt-up bolt values rest on the inputs only', async () => {
+  assert.deepEqual(limitIds('flange-joint-limits'), ['inputs', 'gasket', 'bolt', 'ring', 'thermal']);
+  const kinds = all(role(host, 'flange-joint-limits'), (n) => n.tagName === 'LI').map((n) => n.dataset.kind);
+  assert.deepEqual(kinds, ['placeholder', 'assumed', 'assumed', 'simplified', 'simplified']);
+  panel.setForm({ Me: '50000' });
+  await panel.whenJointSettled();
+  assert.deepEqual(limitIds('flange-joint-limits'), ['inputs', 'gasket', 'bolt', 'ring', 'thermal', 'moment']);
+  assert.match(role(host, 'flange-verdict-limits').textContent, /Me pulled evenly all round/);
+  const rows = all(role(host, 'flange-joint-bolt-check'), (n) => n.tagName === 'TR' && n.dataset.row);
+  const markNumbers = (row) => marksIn(one(row, (n) => n.dataset.value !== undefined, 'value')).map((n) => n.textContent);
+  assert.deepEqual(markNumbers(rows[0]), ['1']);
+  assert.deepEqual(markNumbers(rows[1]), ['1', '2', '3', '5', '6']);
+  panel.setForm({ Me: '0', jointData: 'PLACEHOLDER', referenceId: 'WN-RF-NPS12-CL600', P: '10' });
+  await panel.whenJointSettled();
+  const bolt = all(role(host, 'flange-joint-limits'), (n) => n.attributes?.id === 'fa2-limit-joint-bolt')[0];
+  assert.match(textOf(bolt), /leaves out both raised faces on this Class 400\+ flange, so the bolt is 13\.6 mm short/);
+  return 'sourced gasket and bolt marked assumed; Me limit 6 on operating values; bolt-up bolt stress marked 1 only; CL600 placeholder bolt 13.6 mm short';
 });
 
 panel.destroy();

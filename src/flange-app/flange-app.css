@@ -157,3 +157,37 @@ main[data-flange-app-root] { max-width: 1320px; margin: 0 auto; padding: 0 20px 
 .fa2-legend__swatch[data-tone='entered'] { color: #1f5fa8; background: #e8f1fc; }
 .fa2-legend__swatch[data-tone='row'] { color: #5b6b7c; background: #ffffff; }
 .fa2-legend__swatch[data-tone='missing'] { color: #b42318; background: #fdecea; }
+
+/* Limits behind each result: numbered marks next to values and the list above each table. */
+.fa2-mark {
+  display: inline-block; min-width: 1.35em; margin-left: 0.25em; padding: 0 0.3em;
+  border-radius: 0.7em; font-size: 0.72em; font-weight: 700; line-height: 1.45; text-align: center;
+  vertical-align: super; text-decoration: none; cursor: help; border: 1px solid transparent;
+}
+.fa2-mark[data-kind="placeholder"] { background: #fef0c7; color: #93370d; border-color: #f5b13d; }
+.fa2-mark[data-kind="assumed"] { background: #e0eaff; color: #1d4ed8; border-color: #9db7f5; }
+.fa2-mark[data-kind="simplified"] { background: #f1e9ff; color: #5b34b8; border-color: #c4aef0; }
+.fa2-mark:focus-visible { outline: 2px solid #15528f; outline-offset: 1px; }
+.fa2-mark--static { vertical-align: baseline; margin: 0 0.4em 0 0; font-size: 0.8em; }
+.fa2-limits {
+  margin: 0.6rem 0 0.9rem; padding: 0.6rem 0.8rem; border: 1px solid #f5b13d; border-left-width: 4px;
+  border-radius: 6px; background: #fffaeb;
+}
+.fa2-limits--none { border-color: #9fd3b8; background: #eefaf3; color: #16714a; }
+.fa2-limits__title { margin: 0 0 0.2rem; font-size: 0.95rem; color: #7a2e0e; }
+.fa2-limits__intro { margin: 0 0 0.4rem; font-size: 0.82rem; color: #5b6b7c; }
+.fa2-limits__list { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 0.35rem; font-size: 0.86rem; }
+.fa2-limit { line-height: 1.4; }
+.fa2-limit:target { background: #fff3c4; border-radius: 4px; }
+.fa2-limit__kind {
+  display: inline-block; margin-right: 0.3em; padding: 0 0.35em; border-radius: 3px;
+  font-size: 0.75em; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em;
+}
+.fa2-limit__kind[data-kind="placeholder"] { background: #fef0c7; color: #93370d; }
+.fa2-limit__kind[data-kind="assumed"] { background: #e0eaff; color: #1d4ed8; }
+.fa2-limit__kind[data-kind="simplified"] { background: #f1e9ff; color: #5b34b8; }
+.fa2-limit__fix { color: #475467; }
+.fa2-verdict__limits {
+  margin: 0.45rem 0 0; padding: 0.35rem 0.55rem; border-radius: 4px;
+  background: #fef0c7; color: #7a2e0e; font-size: 0.86rem; font-weight: 600;
+}

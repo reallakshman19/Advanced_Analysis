@@ -15,14 +15,22 @@
 import {
   PLACEHOLDER_INPUTS,
   PLACEHOLDER_SPIRAL_WOUND_GASKET,
+  PLACEHOLDER_BOLT_BAR,
   analyseFlangeJoint,
+  boltNominalDiameterMm,
   flangeProfileFromPinnedRows,
   rigidityRotationDeg,
 } from '../../core/flange-axisymmetric/index.js';
+import { SOURCED_SPIRAL_WOUND_GASKET, sourcedBoltLength } from './flange-joint-data.js';
 
 export const FLANGE_JOINT_RUN_SCHEMA = 'flange-panel-joint-run/v1';
 export const FLANGE_JOINT_MESSAGE_SCHEMA = 'flange-panel-joint-message/v1';
 export const JOINT_FEA_CHOICES = Object.freeze(['AUTO', 'OFF']);
+/**
+ * Gasket curve and bolt length for the joint FEA: the model's own
+ * placeholders, or the sourced values in flange-joint-data.js.
+ */
+export const JOINT_DATA_CHOICES = Object.freeze(['PLACEHOLDER', 'SOURCED']);
 
 /**
  * Run input for the joint model from a panel model, or null when the panel
@@ -53,6 +61,7 @@ export function jointRunInputFromPanelModel(model) {
     KR: options.KR,
     handOperatingJ: handCalc.operating.J,
     handSeatingJ: handCalc.seating.J,
+    jointData: model.form.jointData ?? 'PLACEHOLDER',
   });
 }
 
@@ -64,11 +73,22 @@ export function runFlangeJointForPanel(runInput) {
     ...(runInput.bore === null ? {} : { bore: runInput.bore }),
     dimensions: runInput.dimensions ?? {},
   });
+  const jointData = runInput.jointData ?? 'PLACEHOLDER';
+  if (!JOINT_DATA_CHOICES.includes(jointData)) throw new Error(`Unknown joint data choice ${jointData}.`);
+  const sourced = jointData === 'SOURCED';
+  const nominal = boltNominalDiameterMm(profile.boltSize);
+  const stack = sourcedBoltLength(profile, nominal);
+  // The model's bolt bar takes its length as grip 2 tf + gasket plus an allowance x d;
+  // the sourced length is passed through that allowance, so the model is unchanged.
+  const modelGrip = 2 * profile.flangeThickness + profile.gasket.thickness;
+  const allowance = sourced ? (stack.effectiveLength - modelGrip) / nominal : PLACEHOLDER_BOLT_BAR.effectiveLengthAllowance;
+  const gasketCurve = sourced ? SOURCED_SPIRAL_WOUND_GASKET : PLACEHOLDER_SPIRAL_WOUND_GASKET;
   const joint = analyseFlangeJoint(profile, {
     material: { ...PLACEHOLDER_INPUTS.material, elasticModulus: runInput.elasticModulus, poissonRatio: runInput.poissonRatio },
     preload: runInput.preload,
     pressure: runInput.pressure,
-    bolt: { rootArea: runInput.boltRootArea },
+    bolt: { rootArea: runInput.boltRootArea, effectiveLengthAllowance: allowance },
+    gasketCurve,
     externalLoads: runInput.externalLoads,
     includeFields: true,
   });
@@ -95,12 +115,20 @@ export function runFlangeJointForPanel(runInput) {
     geometrySource: profile.geometrySource,
     editedDimensions: profile.editedDimensions.map((e) => ({ ...e })),
     gasketCurveStatus: joint.gasketCurveStatus,
-    gasketCurveNote: PLACEHOLDER_SPIRAL_WOUND_GASKET.note,
+    gasketCurveNote: gasketCurve.note,
+    jointData,
+    raisedFaceIncludedInTf: profile.raisedFaceIncludedInTf,
     preload: joint.preload,
     pressure: joint.pressure,
     equivalentAxialForce: joint.externalLoads?.equivalentAxialForce ?? 0,
     externalLoads: joint.externalLoads,
-    bolt: { area: joint.bolt.area, effectiveLength: joint.bolt.effectiveLength ?? null },
+    bolt: {
+      area: joint.bolt.area,
+      effectiveLength: joint.bolt.effectiveLength ?? null,
+      nominalDiameter: nominal,
+      stackEffectiveLength: stack.effectiveLength,
+      placeholderNote: PLACEHOLDER_BOLT_BAR.note,
+    },
     mesh: {
       nodes,
       elements: joint.flexibility.mesh.elements.map(({ elementId, nodeIds, materialId }) => [elementId, nodeIds, materialId]),

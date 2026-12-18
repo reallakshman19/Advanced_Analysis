@@ -200,7 +200,7 @@ export const FLANGE_MECHANISMS = Object.freeze([
     checks: 'The gasket stress across the face, lowest and highest, and the share of the face that opens.',
     failure: 'Leakage: the gasket needs some stress to seal, and an open face lets the pressure in behind it.',
     equation: 'Gasket stress from the gasket loading and unloading curve; a point opens when its stress reaches 0.',
-    clause: 'Not an Appendix 2 check: shown for judgement. The gasket curve is a PLACEHOLDER.',
+    clause: 'Not an Appendix 2 check: shown for judgement. The gasket curve is the placeholder or the sourced EN 13555 test, as picked; the limits list above the results says which.',
     ratio: 'No ratio. An open share of 0 means the face stays closed all across.',
   }),
 ]);
@@ -224,6 +224,7 @@ export const FLANGE_FEA_SCOPE = Object.freeze({
     'Individual bolts and holes, and bolt bending: the bolts are one smeared ring.',
     'A moment that varies round the flange: Me is applied as the tension-side force all round, which is conservative for the gasket and overstates the bolt force change.',
     'Yielding: the flange stays elastic, so stresses above yield are not redistributed.',
-    'The real gasket curve and bolt length: both are PLACEHOLDERS until supplier data is entered.',
+    'Temperature: both steps use the ambient modulus and no thermal load.',
+    'Your own gasket\'s curve: the FEA uses a placeholder curve, or a published EN 13555 test of one supplier\'s spiral wound gasket at 23 C when you pick Sourced.',
   ]),
 });

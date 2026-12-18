@@ -16,6 +16,7 @@ import {
   FEA_RIGIDITY_CHOICES,
   INPUT_SETS,
   INPUT_SOURCES,
+  JOINT_DATA_FORM_CHOICES,
   JOINT_FEA_FORM_CHOICES,
   METHOD_CHOICES,
   OVERRIDE_KEYS,
@@ -28,6 +29,7 @@ import { createFlangeJointRunner, jointRunInputFromPanelModel } from './flange-j
 import { boltPlot, gasketPlot, meshPlot, stressPlot } from './flange-joint-plots.js';
 import { FLANGE_SKETCH_FIELDS, FLANGE_SKETCH_TONES, FLANGE_SKETCH_VIEW, createFlangeSketchAdapter, flangeSketchScene } from './flange-sketch.js';
 import { FLANGE_FEA_SCOPE, FLANGE_MECHANISMS, mechanismCaption, mechanismFigure } from './flange-mechanisms.js';
+import { CAVEAT_KINDS, approximateLine, handCaveats, jointCaveatIds, jointCaveats, numberCaveats } from './flange-caveats.js';
 import { renderScene } from '../sketch-kit/render-svg.js';
 import { bindUndoKeys, mountSketch } from '../sketch-kit/interact.js';
 import { createHistory } from '../sketch-kit/history.js';
@@ -59,6 +61,10 @@ const JOINT_FEA_LABELS = Object.freeze({
   AUTO: 'Run after each change (bolts, nonlinear gasket, Fa and Me in the model; a few seconds, in the background)',
   OFF: 'Off',
 });
+const JOINT_DATA_LABELS = Object.freeze({
+  PLACEHOLDER: 'Placeholder gasket curve and bolt length (current default)',
+  SOURCED: 'Sourced: EN 13555 gasket test and bolt length from the joint stack',
+});
 const RAISED_FACE_LABELS = Object.freeze({
   OFF: 'Off: t is the B16.5 tf (includes the 2 mm raised face for Class 150/300)',
   ON: 'On: leave the raised face out of t (t = tf - raised face height)',
@@ -83,6 +89,7 @@ const FIELD_TEXT = Object.freeze({
   Fa: ['Axial force Fa, N', 'External axial force on the pipe end. It adds Fa x hD to the operating moment and goes into the bolt area and the joint FEA.'],
   Me: ['External moment Me, N m', 'External bending moment on the pipe. It enters the bolt load as 4 Me / G and the joint FEA as Fa + 4|Me|/G all round.'],
   jointFea: ['Bolted joint FEA', 'Runs the axisymmetric bolted joint model in the background after each change: preloaded bolts, nonlinear gasket, P, Fa and Me.'],
+  jointData: ['FEA gasket and bolt data', 'Placeholder: round gasket curve and a round bolt-length rule. Sourced: a published EN 13555 spiral wound gasket test (one supplier, 23 C) and the bolt length from both flanges, the gasket and the nuts.'],
   inputSet: ['Input set', 'Placeholders are adapter defaults, not code values. The workbook set takes the bolt root area and gasket factors from your workbook.'],
   threadSeries: ['Bolt threads', 'Thread series for the bolt root area: 8UN above 1 in as B16.5 specifies, or UNC coarse at every size.'],
   gasketType: ['Gasket type', 'Workbook gasket type: gives the gasket factors m and y for the workbook input set.'],
@@ -239,6 +246,7 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
       numberInput('P', 'Design pressure P (MPa)'),
       numberInput('bore', 'Bore B (mm)'),
       select('jointFea', 'Bolted joint FEA', JOINT_FEA_FORM_CHOICES, JOINT_FEA_LABELS),
+      select('jointData', 'FEA gasket and bolt data', JOINT_DATA_FORM_CHOICES, JOINT_DATA_LABELS),
       numberInput('Fa', 'Axial force Fa (N)'),
       numberInput('Me', 'External moment Me (N m)'),
     ]),
@@ -285,9 +293,10 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
   const verdictGoverning = el('p', { className: 'fa2-verdict__line' });
   const verdictFea = el('p', { className: 'fa2-verdict__line', dataset: { part: 'fea' } });
   const verdictBadge = el('p', { className: 'fa2-verdict__badge' });
+  const verdictLimits = el('p', { className: 'fa2-verdict__limits', dataset: { role: 'flange-verdict-limits' } });
   const verdict = el('div', { dataset: { role: 'flange-verdict' }, className: 'fa2-verdict', attrs: { 'aria-live': 'polite' } }, [
     el('div', { className: 'fa2-verdict__head' }, [verdictWord, verdictCaption]),
-    el('div', {}, [verdictGoverning, verdictFea, verdictBadge]),
+    el('div', {}, [verdictGoverning, verdictFea, verdictBadge, verdictLimits]),
   ]);
 
   const card = (title, children, props = {}) => el('section', { className: 'fa2-card', ...props }, [el('h4', { className: 'fa2-card__title', text: title }), ...children]);
@@ -354,7 +363,40 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
   }
   const mechanismLink = (id) => el('a', { className: 'fa2-how', text: 'how', attrs: { href: `#fa2-mech-${id}`, title: 'What this check means' } });
 
+  /**
+   * Numbered marks next to a value: one per limit it rests on, coloured by
+   * kind, with the reason on hover and a link to the limit in the list above.
+   */
+  function marks(scope, numbered, ids) {
+    return numbered.filter((c) => ids.includes(c.id)).map((c) => el('a', {
+      className: 'fa2-mark', text: String(c.number), dataset: { kind: c.kind },
+      title: `${CAVEAT_KINDS[c.kind].label}: ${c.title}. ${c.why}`,
+      attrs: { href: `#fa2-limit-${scope}-${c.id}`, 'aria-label': `Limit ${c.number}, ${CAVEAT_KINDS[c.kind].label.toLowerCase()}: ${c.title}` },
+    }));
+  }
+
+  /** The numbered list of limits above a results table, never folded. */
+  function limitsBlock(role, scope, numbered, intro) {
+    if (!numbered.length) {
+      return el('p', { dataset: { role }, className: 'fa2-limits fa2-limits--none', text: 'No placeholders or simplifications behind these results.' });
+    }
+    const items = numbered.map((c) => el('li', { className: 'fa2-limit', dataset: { kind: c.kind }, attrs: { id: `fa2-limit-${scope}-${c.id}` } }, [
+      el('span', { className: 'fa2-mark fa2-mark--static', text: String(c.number), dataset: { kind: c.kind } }),
+      el('span', { className: 'fa2-limit__kind', dataset: { kind: c.kind }, text: CAVEAT_KINDS[c.kind].label }),
+      el('strong', { text: ` ${c.title}. ` }),
+      el('span', { text: c.why }),
+      el('span', { className: 'fa2-limit__fix', text: ` To remove it: ${c.fix}` }),
+    ]));
+    return el('div', { dataset: { role }, className: 'fa2-limits' }, [
+      el('h5', { className: 'fa2-limits__title', text: 'Limits of these results' }),
+      el('p', { className: 'fa2-limits__intro', text: intro }),
+      el('ol', { className: 'fa2-limits__list' }, items),
+    ]);
+  }
+
   function resultNodes(m) {
+    const handLimits = numberCaveats(handCaveats(m));
+    const handIds = handLimits.map((c) => c.id);
     const badge = m.usesPlaceholders
       ? 'PLACEHOLDER inputs in use: results are not for design.'
       : m.usesWorkbookInputs
@@ -383,7 +425,7 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
         result: row.state === 'FEA_NEEDED' ? 'pending' : row.pass ? 'pass' : 'fail',
         values: [
           { text: `${row.label} `, children: [mechanismLink(row.id)] },
-          { text: formatValue(row.actual), dataset: { value: String(row.actual) } },
+          { text: formatValue(row.actual), dataset: { value: String(row.actual) }, children: marks('hand', handLimits, handIds) },
           { text: formatValue(row.allowed) },
           ratioCell(row.ratio),
           {
@@ -401,6 +443,7 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
     ]));
     return [
       el('p', { dataset: { role: 'flange-appendix2-badge', placeholders: String(m.usesPlaceholders) }, className: 'fa2-badge', text: badge }),
+      limitsBlock('flange-appendix2-limits', 'hand', handLimits, 'A number next to a value means it rests on that limit. Hover the number for the reason.'),
       el('div', { className: 'fa2-conditions' }, conditions),
       el('details', { className: 'fa2-fold' }, [el('summary', { text: 'Method notes' }), notices]),
       el('details', { className: 'fa2-fold' }, [el('summary', { text: 'Bolt loads and gasket' }), summary]),
@@ -437,6 +480,11 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
     }
     verdictFea.dataset.state = joint.status;
     verdictFea.textContent = jointVerdictText();
+    const shown = model.ok ? model : null;
+    const line = shown ? approximateLine(handCaveats(shown), joint.status === 'DONE' ? jointCaveats(joint.result, shown) : []) : null;
+    verdictLimits.textContent = line ? `${line} The numbered limits sit above each results table.` : '';
+    verdictLimits.hidden = !line;
+    verdict.dataset.approximate = String(Boolean(line));
   }
 
   function jointVerdictText() {
@@ -568,17 +616,19 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
     const r = joint.result;
     const b = r.BOLT_UP; const o = r.OPERATING;
     const change = (o.boltForce - b.boltForce) / b.boltForce;
+    const jointLimits = numberCaveats(jointCaveats(r, model));
+    const jointMarks = (quantity, step) => marks('joint', jointLimits, jointCaveatIds(quantity, step));
     const rows = [
-      ['Total bolt load', b.boltForce, o.boltForce, 'N'],
-      ['Bolt stress (root area)', b.boltStress, o.boltStress, 'MPa'],
-      ['Gasket reaction', b.gasketReaction, o.gasketReaction, 'N'],
-      ['Gasket stress, lowest across the face', b.minGasketStress, o.minGasketStress, 'MPa'],
-      ['Gasket stress, highest across the face', b.maxGasketStress, o.maxGasketStress, 'MPa'],
-      ['Gasket face open (share of area)', b.openFraction, o.openFraction, ''],
-      ['Ring twist', b.ringTwistDeg, o.ringTwistDeg, 'deg'],
-      ['J from the joint FEA (twist / 0.3 deg x KR)', b.J, o.J, ''],
-      ['J from the hand calculation, for comparison', r.handSeatingJ, r.handOperatingJ, ''],
-      ['Highest von Mises stress (element average)', b.maxVonMises, o.maxVonMises, 'MPa'],
+      ['Total bolt load', b.boltForce, o.boltForce, 'N', 'boltForce'],
+      ['Bolt stress (root area)', b.boltStress, o.boltStress, 'MPa', 'boltStress'],
+      ['Gasket reaction', b.gasketReaction, o.gasketReaction, 'N', 'gasket'],
+      ['Gasket stress, lowest across the face', b.minGasketStress, o.minGasketStress, 'MPa', 'gasket'],
+      ['Gasket stress, highest across the face', b.maxGasketStress, o.maxGasketStress, 'MPa', 'gasket'],
+      ['Gasket face open (share of area)', b.openFraction, o.openFraction, '', 'gasket'],
+      ['Ring twist', b.ringTwistDeg, o.ringTwistDeg, 'deg', 'twist'],
+      ['J from the joint FEA (twist / 0.3 deg x KR)', b.J, o.J, '', 'twist'],
+      ['J from the hand calculation, for comparison', r.handSeatingJ, r.handOperatingJ, '', 'handJ'],
+      ['Highest von Mises stress (element average)', b.maxVonMises, o.maxVonMises, 'MPa', 'vonMises'],
     ];
     const boltRows = jointBoltRows();
     const boltCheck = table('flange-joint-bolt-check', ['Step', 'FEA bolt stress, MPa', 'Allowed, MPa', 'Ratio', 'Result'], boltRows.map((row) => ({
@@ -586,29 +636,38 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
       result: row.pass ? 'pass' : 'fail',
       values: [
         { text: `${row.name} (${row.basis}) `, children: [mechanismLink('feaBolt')] },
-        { text: formatValue(row.actual), dataset: { value: String(row.actual) } },
+        { text: formatValue(row.actual), dataset: { value: String(row.actual) }, children: jointMarks('boltStress', row.id) },
         { text: row.allowed === null ? 'not available' : formatValue(row.allowed) },
         ratioCell(row.ratio),
         { text: row.pass ? 'Pass' : 'Fail', dataset: { pass: String(row.pass) }, className: 'fa2-result' },
       ],
     })));
-    const summary = table('flange-joint-summary', ['Quantity', 'Bolt-up', 'Operating', 'Unit'], rows.map(([label, bv, ov, unit]) => ({
+    const summary = table('flange-joint-summary', ['Quantity', 'Bolt-up', 'Operating', 'Unit'], rows.map(([label, bv, ov, unit, quantity]) => ({
       rowId: label,
-      values: [{ text: label }, { text: formatValue(bv), dataset: { value: String(bv) } }, { text: formatValue(ov), dataset: { value: String(ov) } }, { text: unit }],
+      values: [
+        { text: label },
+        { text: formatValue(bv), dataset: { value: String(bv) }, children: jointMarks(quantity, 'BOLT_UP') },
+        { text: formatValue(ov), dataset: { value: String(ov) }, children: jointMarks(quantity, 'OPERATING') },
+        { text: unit },
+      ],
     })));
     const notes = el('ul', { dataset: { role: 'flange-joint-notices' } }, [
       `Bolt load at bolt-up is the Appendix 2 design bolt load W (${formatValue(r.preload)} N); operating changes it by ${(change * 100).toFixed(2)}%.`,
       r.equivalentAxialForce
         ? `External loads in the FEA: Fa + 4|Me|/G = ${formatValue(r.equivalentAxialForce)} N at the pipe end, ramped with pressure. The axisymmetric model applies the tension-side value all round, which is conservative for the gasket.`
         : 'No external force or moment entered.',
-      `Gasket curve and bolt length are PLACEHOLDERS (${r.gasketCurveNote}); published data moved these results by under 1.5%.`,
+      r.jointData === 'SOURCED'
+        ? `Gasket curve: ${r.gasketCurveNote} Bolt effective length ${formatValue(r.bolt.effectiveLength)} mm from the joint stack.`
+        : `Gasket curve and bolt length are PLACEHOLDERS (${r.gasketCurveNote}); bolt effective length ${formatValue(r.bolt.effectiveLength)} mm, against ${formatValue(r.bolt.stackEffectiveLength)} mm from the joint stack.`,
+      'Bolt-up raises the bolt load to the preload, so the bolt-up bolt load and stress do not depend on the gasket curve or the bolt length.',
       'The joint J is shown beside the checks above; it does not change their pass or fail.',
       `Mesh ${r.mesh.elements.length} Q8 elements; solved in ${(r.elapsedMs / 1000).toFixed(1)} s.`,
     ].map((text) => el('li', { text })));
     const plots = el('div', { dataset: { role: 'flange-joint-plots' } }, [meshPlot(doc, r), stressPlot(doc, r), gasketPlot(doc, r), boltPlot(doc, r)]);
     jointOutput.replaceChildren(
       heading2,
-      el('p', { dataset: { role: 'flange-joint-status', status: 'DONE' }, text: `${r.referenceId}, P ${r.pressure} MPa${r.equivalentAxialForce ? `, Fa ${formatValue(r.externalLoads.axialForce)} N, Me ${formatValue(r.externalLoads.momentNm)} N m` : ''}.` }),
+      el('p', { dataset: { role: 'flange-joint-status', status: 'DONE' }, text: `${r.referenceId}, P ${r.pressure} MPa${r.equivalentAxialForce ? `, Fa ${formatValue(r.externalLoads.axialForce)} N, Me ${formatValue(r.externalLoads.momentNm)} N m` : ''}; ${r.jointData === 'SOURCED' ? 'sourced' : 'placeholder'} gasket curve and bolt length.` }),
+      limitsBlock('flange-joint-limits', 'joint', jointLimits, 'A number next to a value means it rests on that limit; bolt-up bolt values rest on fewer. Hover the number for the reason.'),
       el('h5', { className: 'fa2-subhead', text: 'Bolt check from the joint FEA (new; the hand checks above are unchanged)' }),
       boltCheck,
       el('h5', { className: 'fa2-subhead', text: 'Joint FEA results' }),
