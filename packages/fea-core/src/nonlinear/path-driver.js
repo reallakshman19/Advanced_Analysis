@@ -208,14 +208,15 @@ function readCheckpoint(identity, receipt) {
  * @param {{name:string, count:number, make:(u:number)=>object, seed?:object|null}[]} args.stages
  * @param {object} args.initial   committed starting state
  * @param {object} [args.settings]  PATH_DEFAULTS overrides
- * @param {(state:object, stage:object)=>void} [args.onAccept]  called with each committed state
+ * @param {(state:object, stage:object, counts:{stepCount:number, cutbacks:number})=>void} [args.onAccept]  called with each committed state
+ * @param {number} [args.acceptedBefore]  accepted steps already recorded by the caller before this path (an installed state taken over from elsewhere); counts toward first-event refinement and the step budget
  * @param {object} [args.identity]  model identity written into checkpoints
  * @param {string|null} [args.pauseAfter]  stage name after which to stop and return a checkpoint
  * @param {object|null} [args.resume]  checkpoint to continue from
  * @param {string[]} [args.resumableStages]  stage boundaries that may be checkpointed
  * @param {() => any} [args.checkpointExtra]  caller data stored with a checkpoint and returned on resume
  */
-export function solveStagedPath({ problem, stages, initial, settings = {}, onAccept = () => {}, identity = null, pauseAfter = null, resume = null, resumableStages = null, checkpointExtra = null }) {
+export function solveStagedPath({ problem, stages, initial, settings = {}, onAccept = () => {}, identity = null, pauseAfter = null, resume = null, resumableStages = null, checkpointExtra = null, acceptedBefore = 0 }) {
   const s = { ...PATH_DEFAULTS, ...settings };
   for (const k of ['forceTolerance', 'minStep', 'eventStep', 'growth']) {
     if (!(Number.isFinite(s[k]) && s[k] > 0)) fail(`Path setting ${k} must be positive.`, 'PATH_SETTINGS_INVALID', { name: k, value: s[k] });
@@ -224,7 +225,7 @@ export function solveStagedPath({ problem, stages, initial, settings = {}, onAcc
   let prev = initial;
   let completed = [];
   let cutbacks = 0;
-  let stepCount = 0;
+  let stepCount = Number.isInteger(acceptedBefore) && acceptedBefore > 0 ? acceptedBefore : 0;
   let termination = 'Completed';
   let resumeResult = null;
   if (resume) {
@@ -287,7 +288,7 @@ export function solveStagedPath({ problem, stages, initial, settings = {}, onAcc
       for (const k of reasons) seen.add(k);
       prev = problem.commit(result, prev, params);
       stepCount += 1;
-      onAccept(prev, params);
+      onAccept(prev, params, { stepCount, cutbacks });
       boundary = params;
       t = u;
       h = Math.min(1 / stage.count, h * s.growth);
