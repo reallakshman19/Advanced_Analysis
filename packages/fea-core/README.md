@@ -130,6 +130,46 @@ rows, pause and resume, refusal of damaged or mismatched checkpoints, and
 equilibrium at every accepted step. 3D_Converters is not in this repository,
 so CI reads the stored oracle and does not rerun the capture.
 
+## Phase 3b: coupled seat compliance in the PU-A1 adapter
+
+- **Seat kernel** (`src/kernels/seat-compliance.js`): R10's seat on a
+  flexible flange strip, in SI. `condensedSeatCompliance` condenses the strip
+  (cantilever of length `lever`, bending stiffness `EI`) and the
+  compression-only annulus into one axial compliance.
+  `progressiveSeatProfile` gives the progressive inclined seat under a force
+  (displacement from first touch, moment, contact share, pressures, energy,
+  tangent), and `progressiveSeatDisplacement` the force for a displacement.
+- **PU-A1 adapter**: the two seat options PR460 added to R10, "Coupled axial
+  compliance" and "Progressive inclined seat", from PR460 head beb1680. Each
+  closed seat gets one axial unknown, and the seat law balances the leg
+  force. `adapters/pu-a1/seat.js` picks the law with R10's checks and refusal
+  words; when the inputs are missing, the run keeps the rigid seat and gives
+  R10's warning, as R10 does. Step records carry the seat feedback in PU-A1
+  units.
+- **Terminal biaxial screen event** (from PR460 head 4c66f4f): with a
+  progressive seat, the app's screens hook gets the seat profiles
+  (`seatProfiles`, moment and contact share per leg, PU-A1 units), and a
+  `sectionAudit.terminalBending` utilization above 1 is an event for step
+  refinement, as in R10.
+
+### What the seat parity covers
+
+`parity/pu-a1/full-model/r10-seat-oracle.json` holds R10's own results,
+written by `capture-r10-seat.mjs` from PR460's `pu-a1-r10.html` at blob
+639d464 (head beb1680): the seat condensation for PR460's six strip and seat
+stiffnesses, the progressive profile for its six substructures at four
+forces, and 16 assemblies taken from PR460's seat-axial, progressive-seat
+and progressive-displacement verification scripts. In 14 of them fea-core
+takes the same steps, stages, active sets and cutbacks as R10 and matches
+its values step by step, seat displacement, force and energy included. Two
+progressive cases with small inclinations on a soft seat end in R10's state,
+but their first Installation increments differ: at first touch the seat
+force for about 1e-6 mm of displacement is below R10's own resolution, so
+the two codes cut back a different number of times there. The tests also
+check that an unassessed seat runs the reference path unchanged, the seat
+law at every accepted step, pause and resume with a progressive seat, and
+R10's refusals.
+
 ## Checks
 
 Run from this folder (no install step; there are no dependencies):
@@ -149,6 +189,7 @@ npm run check
 | `test/nonlinear-driver.test.js` | Driver against the PU-A1 R10 logic harness, M1 values from the corotational beam, 15 restart, rollback and reversal cases, equilibrium at every step, input refusals |
 | `test/path-driver.test.js` | Staged path driver on small problems: Newton, cutbacks and minimum step, event refinement, pause and resume, checkpoint refusals, input refusals |
 | `test/pu-a1-full-model.test.js` | PU-A1 full U-bolt model on fea-core against R10 step by step for 14 cases, PR460's saved history receipt and scaling rows, pause and resume, checkpoint refusals, a run without screens, equilibrium per step |
+| `test/pu-a1-seat.test.js` | Coupled and progressive seat against R10 (PR460 head beb1680): kernels, 16 assemblies, unassessed seats, seat law per step, pause and resume, refusals |
 | `parity/lfea/capture-lfea-parity.mjs --check` | The LFEA fixture still matches a fresh run of the LFEA solver |
 
 ## Not yet here

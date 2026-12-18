@@ -31,7 +31,7 @@ import { buildUboltProblem } from './ubolt-model.js';
  * @param {string|null} [options.pauseAfter]  'Gravity', 'Rotation' or 'Unload'
  * @param {object|null} [options.resume]  checkpoint returned by an earlier paused run
  */
-export const UBOLT_ADAPTER = Object.freeze({ id: 'fea-core-adapter-pu-a1-ubolt', version: '1.0.0', source: 'PU-A1 R10 RG-01 (3D_Converters PR460 pu-a1-r10.html)' });
+export const UBOLT_ADAPTER = Object.freeze({ id: 'fea-core-adapter-pu-a1-ubolt', version: '1.2.0', source: 'PU-A1 R10 RG-01 (3D_Converters PR460 pu-a1-r10.html; coupled and progressive seat from head beb1680; terminal biaxial screen event from head 4c66f4f)' });
 
 const INSTALL = ['Installation', 'Tighten left', 'Tighten right'];
 const SERVICE = ['Payload', 'Torque', 'Rotation', 'Unload', 'Reverse'];
@@ -60,7 +60,14 @@ function appView(s, ctx) {
     memberRest: ctx.memberRest.map(pt),
     ends: ctx.ends.slice(),
     mesh: meshView(ctx.mesh),
+    seatProfiles: seatProfilesView(s.seatFeedback),
   };
+}
+
+/** Progressive seat profiles as R10 passes them to sectionChecks (mm units); null otherwise. */
+function seatProfilesView(f) {
+  if (!f?.active || !f.progressive) return null;
+  return f.profiles.map((z) => ({ moment_Nmm: mm(z.moment), contactFraction: z.contactFraction }));
 }
 
 /** The rod mesh in PU-A1 units, as R10 mesh() returns it. */
@@ -89,6 +96,7 @@ function eventReasons(s, stageName, c, flexible, cfg) {
     s.maxStress > cfg.materials.Sm ? 'U-bolt elastic stress criterion exceeded' : null,
     flexible && s.memberStress > cfg.materials.memberSm ? 'M1 elastic stress criterion exceeded' : null,
     [sa?.crown, sa?.thread, sa?.shank].some((v) => v?.utilization > 1) ? 'U-bolt section stress screen exceeded' : null,
+    sa?.terminalBending?.some((v) => v?.utilization > 1) ? 'Conditional terminal biaxial stress screen exceeded' : null,
     flexible && sa?.net?.utilization > 1 ? 'M1 drilled net section screen exceeded' : null,
     flexible && sa?.flange?.some((v) => v.utilization > 1) ? 'Local flange-strip screen exceeded' : null,
     flexible && sa?.hardware?.some((v) => v.rows.some((r) => r.utilization > 1)) ? 'Hardware nominal screen exceeded' : null,
@@ -97,6 +105,21 @@ function eventReasons(s, stageName, c, flexible, cfg) {
     !inst && Math.abs(theta) > a.rotationLimit_deg + 1e-9 ? 'rotation criterion exceeded' : null,
     slipping > 0 ? 'first local slip' : null,
   ].filter(Boolean);
+}
+
+/** R10 sectionAudit.seatFeedback in PU-A1 units (mm, N, N*mm); null without a coupled seat. */
+function seatFeedbackView(f) {
+  if (!f) return null;
+  if (!f.active) return { active: false, reason: f.reason };
+  const view = { active: true, progressive: f.progressive, compliance_mm_N: mm(f.compliance), displacement_mm: f.displacement.map(mm), force_N: f.force.slice(), energy_Nmm: mm(f.energy) };
+  if (!f.progressive) return view;
+  return {
+    ...view,
+    contactFraction: f.profiles.map((z) => z.contactFraction),
+    moment_Nmm: f.profiles.map((z) => mm(z.moment)),
+    compatibilityError_mm: f.compatibilityError.map(mm),
+    forceError_N: f.forceError.slice(),
+  };
 }
 
 function stepRecord(s, name) {
@@ -134,6 +157,7 @@ function stepRecord(s, name) {
     memberStress_MPa: s.memberStress / 1e6,
     sectionAudit: s.screens?.sectionAudit ?? null,
     carrierAudit: s.screens?.carrierAudit ?? null,
+    seatFeedback: seatFeedbackView(s.seatFeedback),
     active: active.length,
     slipping: slip.length,
     frictionSlipping: slip.filter((x) => x.mu > 0).length,
@@ -165,11 +189,12 @@ export function runUBolt(c, options = {}) {
   const appScreens = typeof options.screens === 'function' ? options.screens : null;
   let ctxRef = null;
   const built = buildUboltProblem(cfg, appScreens ? { screens: (s, ctx) => { ctxRef = ctx; return appScreens(appView(s, ctx)); } } : {});
-  const { problem, mesh: m, mass, zero, flexible } = built;
+  const { problem, mesh: m, mass, zero, flexible, seatCompliance } = built;
   problem.eventReasons = (s, name) => eventReasons(s, name, c, flexible, cfg);
   const a = cfg.analysis;
   const l = cfg.loads;
   const targets = cfg.preload.targets;
+  if (seatCompliance) warnings.push(seatCompliance.active ? seatCompliance.scope : `Requested coupled seat unassessed: ${seatCompliance.reason} Existing axial reference retained.`);
   if (!mass.known) warnings.push('Unknown component mass omitted; gravity results conditional.');
   if (!appScreens) warnings.push('PU-A1 design screens (section, flange, hardware, carrier) not assessed in fea-core; pass them as options.screens. Path refinement used the mechanical events only.');
   if (c.portProvenance?.preloadTransfer?.installedState) warnings.push('Installed-state replay is not supported by the fea-core adapter; independent target-force scenario calculated instead.');
@@ -293,7 +318,7 @@ export function runUBolt(c, options = {}) {
     mass: { rod_kg: mass.rod, hardware_kg: mass.hardware, plate_kg: mass.plate, member_kg: mass.member, cut_mm: mm(mass.cut), front_mm: mm(mass.front), back_mm: mm(mass.back), known: mass.known },
     mesh: { rest: m.pts.map(pt), connectivity: m.els.map((e) => [e.i, e.j]), root_mm: mm(m.root), thread_mm: mm(m.thread), carrierR_mm: mm(m.R), guideB_mm: mm(2 * m.guide), freeCrownB_mm: mm(2 * m.r) },
     final: steps.length ? {
-      nodes: prev.nodes.map(pt), member: prev.member.map(pt), ring_mm: prev.ring.map(mm), memberPath, memberStress_MPa: prev.memberStress / 1e6, theta: prev.theta, tx: mm(prev.tx), ty: mm(prev.ty), seatGap: prev.seatGap.map(mm), seatOpen: prev.seatOpen, guideOffset: prev.guideOffset.map(mm), guideSide: prev.guideSide, contacts: prev.contacts.map(contactView),
+      nodes: prev.nodes.map(pt), member: prev.member.map(pt), ring_mm: prev.ring.map(mm), memberPath, memberStress_MPa: prev.memberStress / 1e6, theta: prev.theta, tx: mm(prev.tx), ty: mm(prev.ty), seatGap: prev.seatGap.map(mm), seatOpen: prev.seatOpen, seatFeedback: seatFeedbackView(prev.seatFeedback), guideOffset: prev.guideOffset.map(mm), guideSide: prev.guideSide, contacts: prev.contacts.map(contactView),
     } : null,
   };
 }

@@ -1,6 +1,8 @@
 import { corotationalBeam2D } from '../../src/kernels/corotational-beam.js';
 import { penaltyCoulomb1D } from '../../src/kernels/friction-return.js';
 import { ringModeStiffness } from '../../src/kernels/ring-modes.js';
+import { progressiveSeatDisplacement, progressiveSeatProfile } from '../../src/kernels/seat-compliance.js';
+import { uboltSeatCompliance } from './seat.js';
 
 /**
  * PU-A1 U-bolt support model written as a fea-core path problem (SI).
@@ -29,6 +31,10 @@ import { ringModeStiffness } from '../../src/kernels/ring-modes.js';
  * beam chain whose centre node is the bracket reference. The rod end nodes
  * sit on the bracket through unilateral nut seats and lateral hole guides;
  * during installation each leg has a draw unknown driven to its preload.
+ * With a coupled seat selected (R10 PR460 head beb1680), each closed seat
+ * adds one axial unknown `seatFlex`: the rod end moves by it along the
+ * bracket normal and the seat law (condensed compliance, or the progressive
+ * inclined seat) balances the leg force.
  */
 
 const PI = Math.PI;
@@ -189,6 +195,16 @@ export function buildUboltProblem(cfg, hooks = {}) {
     ring: ring.modes.map(() => 0), member: rest.map((p) => p.slice()), nodes: m.pts.map((p) => p.slice()), tx: 0, ty: 0, theta: 0, draw: [0, 0], seatGap: [0, 0], guideOffset: [0, 0], seatOpen: [false, false], guideSide: [0, 0], t: Array(N + 1).fill(0), gravity: 0, payload: 0, torque: 0, vertical: 0, D: 0, work: 0, energy: 0,
   };
   const clearance = ct.guideClearance;
+  const seatCompliance = uboltSeatCompliance(cfg);
+  const seatActive = seatCompliance?.active === true;
+  const seatCache = [null, null];
+  /* Progressive seat at displacement d (last value cached per leg, as R10 does). */
+  function seatFromDisplacement(d, j) {
+    if (seatCache[j]?.d === d) return seatCache[j].profile;
+    const profile = progressiveSeatDisplacement(d, seatCompliance.seat, seatCompliance.initialTilt[j], seatCompliance.compliance);
+    seatCache[j] = { d, profile };
+    return profile;
+  }
   const forcedDraw = (stage, j) => stage.install && stage.targets[j] > 0 && !stage.lockDraw?.[j];
 
   function layout(stage, active) {
@@ -206,7 +222,8 @@ export function buildUboltProblem(cfg, hooks = {}) {
     const draw = [0, 1].map((j) => (forcedDraw(stage, j) ? count++ : -1));
     const memberIds = xs.map((_, i) => (i === mid ? [-1, -1, -1] : [count++, count++, count++]));
     const ringIds = ring.modes.map(() => count++);
-    return { ids, tx, ty, theta, draw, memberIds, ringIds, count, active };
+    const seatFlex = [0, 1].map((j) => (seatActive && !active.seat[j] ? count++ : -1));
+    return { ids, tx, ty, theta, draw, memberIds, ringIds, seatFlex, count, active };
   }
 
   function pack(s, L) {
@@ -225,6 +242,7 @@ export function buildUboltProblem(cfg, hooks = {}) {
     if (L.theta >= 0) q[L.theta] = s.theta * R;
     for (let j = 0; j < 2; j += 1) if (L.draw[j] >= 0) q[L.draw[j]] = s.draw[j];
     for (let j = 0; j < L.ringIds.length; j += 1) q[L.ringIds[j]] = s.ring?.[j] || 0;
+    for (let j = 0; j < 2; j += 1) if (L.seatFlex[j] >= 0) q[L.seatFlex[j]] = s.seatFlex?.[j] || 0;
     return q;
   }
 
@@ -236,6 +254,7 @@ export function buildUboltProblem(cfg, hooks = {}) {
     const nodes = L.ids.map((ids, i) => (i === 0 || i === last ? [0, 0, q[ids[2]] / R] : [q[ids[0]], q[ids[1]], q[ids[2]] / R]));
     const seatGap = [];
     const guideOffset = [];
+    const seatFlex = L.seatFlex.map((k) => (k >= 0 ? q[k] : 0));
     const member = L.memberIds.map((ids, i) => ids.map((k, j) => (k < 0 ? rest[i][j] : q[k] / (j === 2 ? R : 1))));
     for (let j = 0; j < 2; j += 1) {
       const i = j ? last : 0;
@@ -243,10 +262,10 @@ export function buildUboltProblem(cfg, hooks = {}) {
       seatGap[j] = ids[1] >= 0 ? q[ids[1]] : 0;
       guideOffset[j] = ids[0] >= 0 ? q[ids[0]] : L.active.guide[j] * clearance;
       const mp = flexible ? member[ends[j]] : [(j ? 1 : -1) * m.guide, -R, 0];
-      const p = rot([mp[0] + guideOffset[j], mp[1] - (m.leg - R) - draw[j] - seatGap[j]], theta);
+      const p = rot([mp[0] + guideOffset[j], mp[1] - (m.leg - R) - draw[j] - seatGap[j] + seatFlex[j]], theta);
       nodes[i].splice(0, 2, tx + p[0], ty + p[1]);
     }
-    return { ring: L.ringIds.map((k) => q[k]), member, nodes, tx, ty, theta, draw, seatGap, guideOffset, seatOpen: L.active.seat.slice(), guideSide: L.active.guide.slice() };
+    return { ring: L.ringIds.map((k) => q[k]), member, nodes, tx, ty, theta, draw, seatGap, guideOffset, ...(seatActive ? { seatFlex } : {}), seatOpen: L.active.seat.slice(), guideSide: L.active.guide.slice() };
   }
 
   function evaluate(q, L, stage, prev, full = false) {
@@ -420,6 +439,17 @@ export function buildUboltProblem(cfg, hooks = {}) {
       rawLeg[j] = axial;
       guideForce[j] = lateral;
       const ids = L.ids[i];
+      if (L.seatFlex[j] >= 0) {
+        const d = s.seatFlex[j];
+        if (seatCompliance.progressive) {
+          const z = seatFromDisplacement(d, j);
+          residual[L.seatFlex[j]] = z.force - axial;
+          elastic += z.energy;
+        } else {
+          residual[L.seatFlex[j]] = d / seatCompliance.compliance - axial;
+          elastic += 0.5 * d * d / seatCompliance.compliance;
+        }
+      }
       if (ids[0] >= 0) residual[ids[0]] = lateral;
       if (ids[1] >= 0) residual[ids[1]] = axial;
       const transmitted = [(ids[0] >= 0 ? 0 : lateral) * t[0] - (ids[1] >= 0 ? 0 : axial) * n[0], (ids[0] >= 0 ? 0 : lateral) * t[1] - (ids[1] >= 0 ? 0 : axial) * n[1]];
@@ -463,15 +493,33 @@ export function buildUboltProblem(cfg, hooks = {}) {
       };
     }
     const ringFeedback = ring.ok ? { active: true, modeAmplitudes: s.ring.slice(), maxModalResidual: Math.max(0, ...ringResidual.map(Math.abs)), strainEnergy: 0.5 * ring.modes.reduce((z, v, i) => z + v.k * s.ring[i] ** 2, 0) } : ring.selected ? { active: false, reason: 'Missing/invalid explicit ring inputs or net external pressure' } : null;
-    return { ...s, t: nr, residual, contacts: tc, elements, memberElements, memberStress, memberPath, ringFeedback, leg, rawLeg, guideForce, elastic, incrementD: D, fixtureF, fixtureM, Mupper, Mlower, Mext, Fext, contactF, forceError, momentError, maxStress, ext, workPoints: [...ext, ...inactiveWorkPoints], gravity: stage.gravity, payload: stage.payload, torque: stage.torque, vertical: stage.vertical };
+    const seatFeedback = seatCompliance ? seatFeedbackOf(s, leg) : null;
+    return { ...s, t: nr, residual, contacts: tc, elements, memberElements, memberStress, memberPath, ringFeedback, seatFeedback, leg, rawLeg, guideForce, elastic, incrementD: D, fixtureF, fixtureM, Mupper, Mlower, Mext, Fext, contactF, forceError, momentError, maxStress, ext, workPoints: [...ext, ...inactiveWorkPoints], gravity: stage.gravity, payload: stage.payload, torque: stage.torque, vertical: stage.vertical };
+  }
+
+  /* R10 sectionAudit.seatFeedback, in SI: seat displacement, force and energy per leg. */
+  function seatFeedbackOf(s, leg) {
+    if (!seatActive) return { active: false, reason: seatCompliance.reason };
+    const C = seatCompliance.compliance;
+    const out = { active: true, progressive: !!seatCompliance.progressive, compliance: C, displacement: s.seatFlex.slice(), force: s.seatFlex.map((d) => d / C), energy: s.seatFlex.reduce((v, d) => v + 0.5 * d * d / C, 0) };
+    if (!seatCompliance.progressive) return out;
+    const profiles = leg.map((P, j) => (s.seatOpen[j] ? progressiveSeatProfile(0, seatCompliance.seat, seatCompliance.initialTilt[j]) : seatFromDisplacement(s.seatFlex[j], j)));
+    return {
+      ...out,
+      profiles,
+      force: profiles.map((z) => z.force),
+      energy: profiles.reduce((v, z) => v + z.energy, 0),
+      compatibilityError: leg.map((P, j) => s.seatFlex[j] - progressiveSeatProfile(Math.max(0, P), seatCompliance.seat, seatCompliance.initialTilt[j]).displacement),
+      forceError: profiles.map((z, j) => z.force - leg[j]),
+    };
   }
 
   let planCache = null;
   function tangentGroups(L) {
-    const signature = JSON.stringify([L.count, L.ids, L.tx, L.ty, L.theta, L.draw, L.memberIds, L.ringIds]);
+    const signature = JSON.stringify([L.count, L.ids, L.tx, L.ty, L.theta, L.draw, L.memberIds, L.ringIds, L.seatFlex]);
     if (planCache?.signature === signature) return planCache.groups;
     const n = L.count;
-    const global = [L.tx, L.ty, L.theta, ...L.draw, ...L.memberIds.flat(), ...L.ringIds].filter((k) => k >= 0);
+    const global = [L.tx, L.ty, L.theta, ...L.draw, ...L.memberIds.flat(), ...L.ringIds, ...L.seatFlex].filter((k) => k >= 0);
     const groups = [];
     for (let i = 0; i < N; i += 1) {
       for (let j = 0; j < 3; j += 1) {
@@ -539,7 +587,7 @@ export function buildUboltProblem(cfg, hooks = {}) {
       return x.length === y.length && x.every(Number.isFinite) && y.every(Number.isFinite) ? Math.max(0, ...x.map((v, i) => Math.abs(v - y[i]))) : Infinity;
     };
     const scaled = (nodes) => (nodes || []).map((p) => [p[0], p[1], p[2] * R]);
-    const coordinates = Math.max(diff(scaled(saved.nodes), scaled(replayed.nodes)), diff(scaled(saved.member), scaled(replayed.member)), diff(saved.ring, replayed.ring), diff(saved.draw, replayed.draw), diff([saved.tx, saved.ty, saved.theta * R], [replayed.tx, replayed.ty, replayed.theta * R]), diff(saved.seatGap, replayed.seatGap), diff(saved.guideOffset, replayed.guideOffset));
+    const coordinates = Math.max(diff(scaled(saved.nodes), scaled(replayed.nodes)), diff(scaled(saved.member), scaled(replayed.member)), diff(saved.ring, replayed.ring), diff(saved.draw, replayed.draw), diff([saved.tx, saved.ty, saved.theta * R], [replayed.tx, replayed.ty, replayed.theta * R]), diff(saved.seatGap, replayed.seatGap), diff(saved.guideOffset, replayed.guideOffset), seatActive ? diff(saved.seatFlex, replayed.seatFlex) : 0);
     const force = Math.max(diff(saved.t, replayed.t), diff(saved.leg, replayed.leg));
     const sameActive = JSON.stringify(saved.seatOpen) === JSON.stringify(replayed.seatOpen) && JSON.stringify(saved.guideSide) === JSON.stringify(replayed.guideSide);
     return { coordinates, force, sameActive };
@@ -549,5 +597,5 @@ export function buildUboltProblem(cfg, hooks = {}) {
     layout, pack, residual: (q, L, stage, prev) => evaluate(q, L, stage, prev, false), recover, tangentGroups, fdStep: UBOLT_THRESHOLDS.fdStep, tangentDrop: UBOLT_THRESHOLDS.tangentDrop, initialActive, nextActive, commit, compare,
     eventReasons: () => [],
   };
-  return { problem, mesh: m, mass, ring, zero, xs, ends, mid, memberRest: rest, flexible };
+  return { problem, mesh: m, mass, ring, zero, xs, ends, mid, memberRest: rest, flexible, seatCompliance };
 }
