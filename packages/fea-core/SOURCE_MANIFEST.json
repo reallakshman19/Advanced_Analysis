@@ -646,6 +646,319 @@
         }
       ],
       "note": "Written by capture-r10-seat.mjs from R10 itself: seat condensation and profile rows for PR460's verification substructures, and the 16 cases in seat-cases.json (1340 accepted steps in the step-by-step cases)."
+    },
+    {
+      "file": "src/elements/q4-plane.js",
+      "treatment": "COPIED_IN_PART",
+      "sources": [
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "aec1e39e919d1fdd40c6b90e1ffb63dad2ad92b4",
+          "path": "converters/engineering-calculations/supports/cl-a1/continuum-fea.mjs",
+          "gitBlob": "fcea6456683fb36c707d8a4038c99cc8958d0691"
+        }
+      ],
+      "note": "material(), shape() and stress() copied with arithmetic unchanged; material() now refuses invalid E, nu or mode, shape() refuses a nonpositive Jacobian with a FeaCoreError. Q4_PLANE and Q4_GAUSS are new. CL-A1 continuum solvers run on it bit for bit (parity/cl-a1)."
+    },
+    {
+      "file": "src/linear-solve/jacobi-pcg.js",
+      "treatment": "COPIED_IN_PART",
+      "sources": [
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "aec1e39e919d1fdd40c6b90e1ffb63dad2ad92b4",
+          "path": "converters/engineering-calculations/supports/cl-a1/continuum-fea.mjs",
+          "gitBlob": "fcea6456683fb36c707d8a4038c99cc8958d0691"
+        }
+      ],
+      "note": "solveCG() copied as jacobiPcg() with arithmetic, tolerances and iteration cap unchanged; refusals are FeaCoreErrors with the same words."
+    },
+    {
+      "file": "adapters/cl-a1/annulus.js",
+      "treatment": "COPIED_IN_PART",
+      "sources": [
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "aec1e39e919d1fdd40c6b90e1ffb63dad2ad92b4",
+          "path": "converters/engineering-calculations/supports/cl-a1/continuum-fea.mjs",
+          "gitBlob": "fcea6456683fb36c707d8a4038c99cc8958d0691"
+        }
+      ],
+      "note": "validateAnnulus() and solveAnnulus() only. Code unchanged apart from: imports point at fea-core (Q4 element from src/elements/q4-plane.js, Jacobi PCG from src/linear-solve/jacobi-pcg.js, sibling adapter files); refusals call fail(...,'CL_A1_REFUSED') with the same words instead of throw Error(...); the browser worker-program builders (functions that stringify the solver for a Web Worker) are dropped."
+    },
+    {
+      "file": "adapters/cl-a1/split.js",
+      "treatment": "COPIED_IN_PART",
+      "sources": [
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "aec1e39e919d1fdd40c6b90e1ffb63dad2ad92b4",
+          "path": "converters/engineering-calculations/supports/cl-a1/split-continuum.mjs",
+          "gitBlob": "11554867b40d538225b5872c074fe5ebab12dc9b"
+        }
+      ],
+      "note": "Code unchanged apart from: imports point at fea-core (Q4 element from src/elements/q4-plane.js, Jacobi PCG from src/linear-solve/jacobi-pcg.js, sibling adapter files); refusals call fail(...,'CL_A1_REFUSED') with the same words instead of throw Error(...); the browser worker-program builders (functions that stringify the solver for a Web Worker) are dropped."
+    },
+    {
+      "file": "adapters/cl-a1/contact.js",
+      "treatment": "COPIED_IN_PART",
+      "sources": [
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "aec1e39e919d1fdd40c6b90e1ffb63dad2ad92b4",
+          "path": "converters/engineering-calculations/supports/cl-a1/contact-continuum.mjs",
+          "gitBlob": "eb286ecfb77da3c69134dd9e0baf060e82d51978"
+        }
+      ],
+      "note": "Code unchanged apart from: imports point at fea-core (Q4 element from src/elements/q4-plane.js, Jacobi PCG from src/linear-solve/jacobi-pcg.js, sibling adapter files); refusals call fail(...,'CL_A1_REFUSED') with the same words instead of throw Error(...); the browser worker-program builders (functions that stringify the solver for a Web Worker) are dropped."
+    },
+    {
+      "file": "adapters/cl-a1/local.js",
+      "treatment": "COPIED_IN_PART",
+      "sources": [
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "aec1e39e919d1fdd40c6b90e1ffb63dad2ad92b4",
+          "path": "converters/engineering-calculations/supports/cl-a1/local-continuum.mjs",
+          "gitBlob": "2d809e2b67063143b3f4bd9c86f933b0e1b09504"
+        }
+      ],
+      "note": "Code unchanged apart from: imports point at fea-core (Q4 element from src/elements/q4-plane.js, Jacobi PCG from src/linear-solve/jacobi-pcg.js, sibling adapter files); refusals call fail(...,'CL_A1_REFUSED') with the same words instead of throw Error(...); the browser worker-program builders (functions that stringify the solver for a Web Worker) are dropped."
+    },
+    {
+      "file": "adapters/cl-a1/joint.js",
+      "treatment": "COPIED_IN_PART",
+      "sources": [
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "aec1e39e919d1fdd40c6b90e1ffb63dad2ad92b4",
+          "path": "converters/engineering-calculations/supports/cl-a1/joint-continuum.mjs",
+          "gitBlob": "b7afc14a41966fed2f44f733fa21118340f17ec0"
+        }
+      ],
+      "note": "Code unchanged apart from: imports point at fea-core (Q4 element from src/elements/q4-plane.js, Jacobi PCG from src/linear-solve/jacobi-pcg.js, sibling adapter files); refusals call fail(...,'CL_A1_REFUSED') with the same words instead of throw Error(...); the browser worker-program builders (functions that stringify the solver for a Web Worker) are dropped."
+    },
+    {
+      "file": "adapters/cl-a1/joint-geometry.js",
+      "treatment": "COPIED_IN_PART",
+      "sources": [
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "aec1e39e919d1fdd40c6b90e1ffb63dad2ad92b4",
+          "path": "converters/engineering-calculations/supports/cl-a1/joint-geometry.mjs",
+          "gitBlob": "fbd857d2fa57b413dd34e629b4208f2372abc162"
+        }
+      ],
+      "note": "Code unchanged apart from: imports point at fea-core (Q4 element from src/elements/q4-plane.js, Jacobi PCG from src/linear-solve/jacobi-pcg.js, sibling adapter files); refusals call fail(...,'CL_A1_REFUSED') with the same words instead of throw Error(...); the browser worker-program builders (functions that stringify the solver for a Web Worker) are dropped."
+    },
+    {
+      "file": "adapters/cl-a1/pin-contact.js",
+      "treatment": "COPIED_IN_PART",
+      "sources": [
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "aec1e39e919d1fdd40c6b90e1ffb63dad2ad92b4",
+          "path": "converters/engineering-calculations/supports/cl-a1/pin-contact.mjs",
+          "gitBlob": "6cc4346b5e430f023eb323a1ccd8d6fb3c53929d"
+        }
+      ],
+      "note": "Code unchanged apart from: imports point at fea-core (Q4 element from src/elements/q4-plane.js, Jacobi PCG from src/linear-solve/jacobi-pcg.js, sibling adapter files); refusals call fail(...,'CL_A1_REFUSED') with the same words instead of throw Error(...); the browser worker-program builders (functions that stringify the solver for a Web Worker) are dropped."
+    },
+    {
+      "file": "adapters/cl-a1/pin-force-control.js",
+      "treatment": "COPIED_IN_PART",
+      "sources": [
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "aec1e39e919d1fdd40c6b90e1ffb63dad2ad92b4",
+          "path": "converters/engineering-calculations/supports/cl-a1/pin-force-control.mjs",
+          "gitBlob": "f22141ed18cc2af91b701218fac1632813e00f02"
+        }
+      ],
+      "note": "Code unchanged apart from: imports point at fea-core (Q4 element from src/elements/q4-plane.js, Jacobi PCG from src/linear-solve/jacobi-pcg.js, sibling adapter files); refusals call fail(...,'CL_A1_REFUSED') with the same words instead of throw Error(...); the browser worker-program builders (functions that stringify the solver for a Web Worker) are dropped."
+    },
+    {
+      "file": "adapters/cl-a1/bearing-load.js",
+      "treatment": "COPIED_IN_PART",
+      "sources": [
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "aec1e39e919d1fdd40c6b90e1ffb63dad2ad92b4",
+          "path": "converters/engineering-calculations/supports/cl-a1/bearing-load.mjs",
+          "gitBlob": "9238152d8d2db9e0dbc6cd38cdd99f9e1574e05f"
+        }
+      ],
+      "note": "Code unchanged apart from: imports point at fea-core (Q4 element from src/elements/q4-plane.js, Jacobi PCG from src/linear-solve/jacobi-pcg.js, sibling adapter files); refusals call fail(...,'CL_A1_REFUSED') with the same words instead of throw Error(...); the browser worker-program builders (functions that stringify the solver for a Web Worker) are dropped."
+    },
+    {
+      "file": "adapters/cl-a1/friction.js",
+      "treatment": "ADAPTED",
+      "sources": [
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "aec1e39e919d1fdd40c6b90e1ffb63dad2ad92b4",
+          "path": "converters/engineering-calculations/supports/cl-a1/friction-continuum.mjs",
+          "gitBlob": "df9ff6edb8764feb6054a5c2e0c4521dfb1cba53"
+        }
+      ],
+      "note": "frictionReturn() rewritten as a call to fea-core's friction kernel (src/kernels/friction-return.js) keeping CL-A1's strict stick test, so the Newton tangent is unchanged; the rest as for the other CL-A1 files. Code unchanged apart from: imports point at fea-core (Q4 element from src/elements/q4-plane.js, Jacobi PCG from src/linear-solve/jacobi-pcg.js, sibling adapter files); refusals call fail(...,'CL_A1_REFUSED') with the same words instead of throw Error(...); the browser worker-program builders (functions that stringify the solver for a Web Worker) are dropped. Matches the workbench within round-off; Newton counts may differ by one iteration."
+    },
+    {
+      "file": "adapters/cl-a1/vector-friction.js",
+      "treatment": "ADAPTED",
+      "sources": [
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "aec1e39e919d1fdd40c6b90e1ffb63dad2ad92b4",
+          "path": "converters/engineering-calculations/supports/cl-a1/vector-friction.mjs",
+          "gitBlob": "63e9465835f66f18f98e01179216f4f0a77e2a55"
+        }
+      ],
+      "note": "vectorReturn() rewritten as a call to fea-core's friction kernel; the tangent at the yield boundary and at a zero cap follows a named convention (default 'cl-a1', CL-A1 R02 behaviour; 'fea-core' optional via input.tangentConvention). Code unchanged apart from: imports point at fea-core (Q4 element from src/elements/q4-plane.js, Jacobi PCG from src/linear-solve/jacobi-pcg.js, sibling adapter files); refusals call fail(...,'CL_A1_REFUSED') with the same words instead of throw Error(...); the browser worker-program builders (functions that stringify the solver for a Web Worker) are dropped. Matches the workbench within round-off."
+    },
+    {
+      "file": "adapters/pu-a1/platen.js",
+      "treatment": "COPIED_IN_PART",
+      "sources": [
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "aec1e39e919d1fdd40c6b90e1ffb63dad2ad92b4",
+          "path": "converters/engineering-calculations/supports/pu-a1-external/annulus-elasticity.js",
+          "gitBlob": "7ab472c2e5a9ea2bfeadd370d136eb7282a834ec"
+        }
+      ],
+      "note": "solveAnnulus() copied as solvePlatenAnnulus() with arithmetic unchanged and made an ES module; refusals are FeaCoreErrors with the same words. Matches the workbench's six CAST cases bit for bit."
+    },
+    {
+      "file": "parity/cl-a1/workbench/installation-result.mjs",
+      "treatment": "COPIED_TEST_ONLY",
+      "sources": [
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "aec1e39e919d1fdd40c6b90e1ffb63dad2ad92b4",
+          "path": "converters/engineering-calculations/fea-benchmarks/installation-result.mjs",
+          "gitBlob": "8e746341ba4677019d2dab072a9a7163665ae59d"
+        }
+      ],
+      "note": "Workbench reducer, unchanged."
+    },
+    {
+      "file": "parity/cl-a1/workbench/slip-result.mjs",
+      "treatment": "COPIED_TEST_ONLY",
+      "sources": [
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "aec1e39e919d1fdd40c6b90e1ffb63dad2ad92b4",
+          "path": "converters/engineering-calculations/fea-benchmarks/slip-result.mjs",
+          "gitBlob": "7e624c50127bd216e9666a270a515f18a39da75a"
+        }
+      ],
+      "note": "Workbench reducer, unchanged."
+    },
+    {
+      "file": "parity/cl-a1/workbench/structure-result.mjs",
+      "treatment": "COPIED_TEST_ONLY",
+      "sources": [
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "aec1e39e919d1fdd40c6b90e1ffb63dad2ad92b4",
+          "path": "converters/engineering-calculations/fea-benchmarks/structure-result.mjs",
+          "gitBlob": "55373f588a2a77063c9abc69242a57686c71802f"
+        }
+      ],
+      "note": "Workbench reducer, unchanged."
+    },
+    {
+      "file": "parity/cl-a1/workbench/ring-pressure-result.mjs",
+      "treatment": "COPIED_TEST_ONLY",
+      "sources": [
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "aec1e39e919d1fdd40c6b90e1ffb63dad2ad92b4",
+          "path": "converters/engineering-calculations/fea-benchmarks/ring-pressure-result.mjs",
+          "gitBlob": "aca352bbe4e03db757e09d9f817a4829d59af564"
+        }
+      ],
+      "note": "Workbench reducer, unchanged."
+    },
+    {
+      "file": "parity/cl-a1/workbench-oracle.json",
+      "treatment": "GENERATED",
+      "sources": [
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "aec1e39e919d1fdd40c6b90e1ffb63dad2ad92b4",
+          "path": "converters/engineering-calculations/fea-benchmarks/catalog.mjs",
+          "gitBlob": "adc66c7a627419ce79707a69e936a5dd105d5130"
+        },
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "aec1e39e919d1fdd40c6b90e1ffb63dad2ad92b4",
+          "path": "converters/engineering-calculations/fea-benchmarks/cl-installation-cases.mjs",
+          "gitBlob": "4a53448651b8ca71c8f2fa9411a0bb3fb9c61f9f"
+        },
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "aec1e39e919d1fdd40c6b90e1ffb63dad2ad92b4",
+          "path": "converters/engineering-calculations/fea-benchmarks/cl-slip-cases.mjs",
+          "gitBlob": "0aaf0950393c8a97d8dd6b32226eadff33c95b01"
+        },
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "aec1e39e919d1fdd40c6b90e1ffb63dad2ad92b4",
+          "path": "converters/engineering-calculations/fea-benchmarks/cl-structure-cases.mjs",
+          "gitBlob": "fc0a9bf090f1f6caa644f5d8037c4b44de6ce5ac"
+        },
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "aec1e39e919d1fdd40c6b90e1ffb63dad2ad92b4",
+          "path": "converters/engineering-calculations/supports/cl-a1/continuum-fea.mjs",
+          "gitBlob": "fcea6456683fb36c707d8a4038c99cc8958d0691"
+        },
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "aec1e39e919d1fdd40c6b90e1ffb63dad2ad92b4",
+          "path": "converters/engineering-calculations/supports/cl-a1/split-continuum.mjs",
+          "gitBlob": "11554867b40d538225b5872c074fe5ebab12dc9b"
+        },
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "aec1e39e919d1fdd40c6b90e1ffb63dad2ad92b4",
+          "path": "converters/engineering-calculations/supports/cl-a1/contact-continuum.mjs",
+          "gitBlob": "eb286ecfb77da3c69134dd9e0baf060e82d51978"
+        },
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "aec1e39e919d1fdd40c6b90e1ffb63dad2ad92b4",
+          "path": "converters/engineering-calculations/supports/cl-a1/friction-continuum.mjs",
+          "gitBlob": "df9ff6edb8764feb6054a5c2e0c4521dfb1cba53"
+        },
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "aec1e39e919d1fdd40c6b90e1ffb63dad2ad92b4",
+          "path": "converters/engineering-calculations/supports/cl-a1/vector-friction.mjs",
+          "gitBlob": "63e9465835f66f18f98e01179216f4f0a77e2a55"
+        },
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "aec1e39e919d1fdd40c6b90e1ffb63dad2ad92b4",
+          "path": "converters/engineering-calculations/supports/cl-a1/local-continuum.mjs",
+          "gitBlob": "2d809e2b67063143b3f4bd9c86f933b0e1b09504"
+        },
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "aec1e39e919d1fdd40c6b90e1ffb63dad2ad92b4",
+          "path": "converters/engineering-calculations/supports/cl-a1/joint-continuum.mjs",
+          "gitBlob": "b7afc14a41966fed2f44f733fa21118340f17ec0"
+        },
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "aec1e39e919d1fdd40c6b90e1ffb63dad2ad92b4",
+          "path": "converters/engineering-calculations/supports/pu-a1-external/annulus-elasticity.js",
+          "gitBlob": "7ab472c2e5a9ea2bfeadd370d136eb7282a834ec"
+        }
+      ],
+      "note": "Written by parity/cl-a1/capture-workbench.mjs from a 3D_Converters checkout at main aec1e39 (every file blob-checked): the 35 FEA Benchmark Workbench catalog cases (CATALOG_VERSION 2026-12-16.4) run on CL-A1's and PU-A1's own solvers."
     }
   ]
 }

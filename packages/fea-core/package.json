@@ -1,13 +1,15 @@
 {
   "name": "fea-core",
   "private": true,
-  "version": "0.4.1",
-  "description": "Shared FEA core for advanced_analysis tools, kept apart from LFEA, LAFEA and the 3D modeller. Linear static solve, a nonlinear static driver with contact and friction kernels, a staged path driver and the PU-A1 U-bolt adapter; per-node DOF sets, SI units.",
+  "version": "0.5.1",
+  "description": "Shared FEA core for advanced_analysis tools, kept apart from LFEA, LAFEA and the 3D modeller. Linear static solve, a nonlinear static driver with contact and friction kernels, a staged path driver, the PU-A1 U-bolt adapter, a plane Q4 element and the CL-A1 continuum adapter behind the FEA Benchmark Workbench; per-node DOF sets, SI units.",
   "type": "module",
   "main": "./src/index.js",
   "exports": {
     ".": "./src/index.js",
-    "./adapters/pu-a1": "./adapters/pu-a1/run.js"
+    "./adapters/pu-a1": "./adapters/pu-a1/run.js",
+    "./adapters/pu-a1/platen": "./adapters/pu-a1/platen.js",
+    "./adapters/cl-a1": "./adapters/cl-a1/index.js"
   },
   "engines": {
     "node": ">=20"

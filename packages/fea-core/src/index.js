@@ -1,7 +1,8 @@
 /**
  * fea-core public entry point: linear static core (phase 1), nonlinear
  * kernels and driver (phase 2), staged path driver for app adapters (phase 3),
- * coupled seat compliance kernel (phase 3b).
+ * coupled seat compliance kernel (phase 3b), plane Q4 element and Jacobi
+ * PCG for the CL-A1 continuum adapter (phase 3c).
  *
  * Everything a caller needs is exported here. Modules under linear-solve/
  * are the copied sparse/dense primitives and are exported for checks only.
@@ -23,6 +24,8 @@ export {
   frame3dElement,
   planeFrameXYElement,
 } from './elements/frame3d.js';
+export { Q4_PLANE, Q4_GAUSS, material as q4Material, shape as q4Shape, stress as q4Stress } from './elements/q4-plane.js';
+export { jacobiPcg } from './linear-solve/jacobi-pcg.js';
 export { FRICTION_ALGORITHM, FRICTION_STATES, frictionReturn, penaltyCoulomb1D } from './kernels/friction-return.js';
 export { annularSeat } from './kernels/annular-seat.js';
 export { condensedSeatCompliance, progressiveSeatProfile, progressiveSeatDisplacement } from './kernels/seat-compliance.js';
