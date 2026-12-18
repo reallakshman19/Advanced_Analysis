@@ -154,6 +154,16 @@ const results = [];
   results.push({ step: 'default mount shows placeholders', status: 'PASS' });
 }
 
+// 1a. The panel links the validation record, opened in a new tab.
+{
+  const record = byRole(panel, 'flange-appendix2-validation-record');
+  const link = one(record, (n) => n.tagName === 'A', 'validation record link');
+  assert.equal(link.attributes.href, 'https://github.com/reallakshman19/Advanced_Analysis/blob/main/docs/validation/flange-appendix2/index.md');
+  assert.equal(link.attributes.target, '_blank');
+  assert.match(link.attributes.rel, /noopener/);
+  results.push({ step: 'panel links the validation record', status: 'PASS' });
+}
+
 // 1b. B16.5 bolting is 8UN above 1 inch, so the panel's default root areas are the 8UN (TEMA) table.
 {
   const select = one(panel, (n) => n.dataset.field === 'threadSeries', 'thread series field');
