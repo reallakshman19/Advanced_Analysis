@@ -156,7 +156,7 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
 
   const formNode = el('div', { dataset: { role: 'flange-appendix2-form' } }, [
     select('referenceId', 'Flange (pinned B16.5 weld neck, raised face)', flangeAppendix2FlangeChoices()),
-    numberInput('bore', 'Bore B (mm); blank uses the source column'),
+    numberInput('bore', 'Bore B (mm); blank uses the source column, or the database Schedule STD bore where the source has none'),
     numberInput('P', 'Design pressure P (MPa); blank uses the placeholder where one exists'),
     numberInput('Fa', 'Axial force Fa (N)'),
     numberInput('Me', 'External moment Me (N m)'),

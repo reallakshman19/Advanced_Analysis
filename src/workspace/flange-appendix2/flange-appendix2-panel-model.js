@@ -23,6 +23,7 @@ import {
   THICK_HUB_G1_OVER_T,
   EDITABLE_FLANGE_DIMENSIONS,
   appendix2HandCalc,
+  databaseBoltRootAreaMm2,
   feaRingTwistRigidity,
   flangeProfileFromPinnedRows,
   governingRigidity,
@@ -42,6 +43,7 @@ export const INPUT_SOURCES = Object.freeze({
   PLACEHOLDER: 'PLACEHOLDER',
   WORKBOOK: 'WORKBOOK',
   OWNER_ENTRY: 'OWNER_ENTRY',
+  DATABASE_FILL: 'DATABASE_FILL',
 });
 
 export const INPUT_SOURCE_LABELS = Object.freeze({
@@ -49,6 +51,7 @@ export const INPUT_SOURCE_LABELS = Object.freeze({
   PLACEHOLDER: 'PLACEHOLDER, not a code value',
   WORKBOOK: 'From owner workbook, not checked against controlled ASME',
   OWNER_ENTRY: 'Entered here',
+  DATABASE_FILL: 'Filled by the flange database (owner PV Elite data, then PipeComponentData), not checked against controlled ASME',
 });
 
 export const INPUT_SETS = Object.freeze(['PLACEHOLDER', 'WORKBOOK_SOURCED']);
@@ -188,10 +191,15 @@ function computeModel(form) {
   const entry = (key, label) => optionalNumber(overrides[key], label);
 
   const rootAreaEntry = entry('boltRootArea', 'Bolt root area');
-  const rootAreaInputs = rootAreaEntry === null ? inputs : { ...inputs, boltRootArea: { ...inputs.boltRootArea, [profile.boltSize]: rootAreaEntry } };
-  if (rootAreaEntry === null && !Number.isFinite(inputs.boltRootArea[profile.boltSize])) {
+  // The placeholder set gives root areas for two bolt sizes only; the database fills the rest (TEMA series, as those two are).
+  const filledRootArea = rootAreaEntry === null && !Number.isFinite(inputs.boltRootArea[profile.boltSize])
+    ? databaseBoltRootAreaMm2(profile.boltSize, workbookSet ? form.threadSeries : 'TEMA')
+    : null;
+  if (rootAreaEntry === null && filledRootArea === null && !Number.isFinite(inputs.boltRootArea[profile.boltSize])) {
     throw new Error(`No ${workbookSet ? 'workbook' : 'placeholder'} bolt root area for bolt size ${profile.boltSize}; enter one, or use the workbook-sourced input set.`);
   }
+  const rootAreaValue = rootAreaEntry ?? filledRootArea;
+  const rootAreaInputs = rootAreaValue === null ? inputs : { ...inputs, boltRootArea: { ...inputs.boltRootArea, [profile.boltSize]: rootAreaValue } };
   const excludeRaisedFace = form.excludeRaisedFace === 'ON';
   const input = handCalcInputFromProfile(profile, rootAreaInputs, { P, Fa, Me }, { excludeRaisedFace });
   const raisedFaceRemoved = excludeRaisedFace && profile.raisedFaceIncludedInTf;
@@ -207,8 +215,11 @@ function computeModel(form) {
   const geomSource = (...keys) => (keys.some((key) => editedKeys.has(key)) ? INPUT_SOURCES.OWNER_ENTRY : INPUT_SOURCES.PINNED_STANDARD);
   const rowNote = (...keys) => keys.filter((key) => editedKeys.has(key)).map((key) => `B16.5 row ${EDITABLE_FLANGE_DIMENSIONS[key].symbol} ${rowDimensions[key]}`).join('; ');
   record('Flange OD A', gm.A, 'mm', geomSource('flangeOd'), rowNote('flangeOd'));
-  record('Bore B', gm.B, 'mm', boreEntry === null ? INPUT_SOURCES.PINNED_STANDARD : INPUT_SOURCES.OWNER_ENTRY,
-    boreEntry === null ? 'Source long neck ID column' : '');
+  if (boreEntry !== null) record('Bore B', gm.B, 'mm', INPUT_SOURCES.OWNER_ENTRY, '');
+  else if (profile.boreFill) {
+    record('Bore B', gm.B, 'mm', INPUT_SOURCES.DATABASE_FILL,
+      `Schedule STD bore from ${profile.boreFill.file} line ${profile.boreFill.line} (${profile.boreFill.sourceValue}); the source bore column does not fit this flange. Enter the bore for another schedule.`);
+  } else record('Bore B', gm.B, 'mm', INPUT_SOURCES.PINNED_STANDARD, 'Source long neck ID column');
   record('Bolt circle C', gm.C, 'mm', geomSource('boltCircleDia'), rowNote('boltCircleDia'));
   record(raisedFaceRemoved
     ? `Ring thickness t (B16.5 tf ${round(profile.flangeThickness)} less the ${round(profile.raisedFaceHeight)} mm raised face)`
@@ -228,8 +239,9 @@ function computeModel(form) {
     rowNote('gasketSealingId', 'gasketSealingOd'));
 
   record('Bolt root area per bolt', input.geometry.boltRootArea, 'mm2',
-    rootAreaEntry === null ? setSource(inputs.boltRootArea) : INPUT_SOURCES.OWNER_ENTRY,
-    rootAreaEntry === null && workbookSet ? `${form.threadSeries} series` : '');
+    rootAreaEntry !== null ? INPUT_SOURCES.OWNER_ENTRY : filledRootArea !== null ? INPUT_SOURCES.DATABASE_FILL : setSource(inputs.boltRootArea),
+    filledRootArea !== null ? `${workbookSet ? form.threadSeries : 'TEMA'} series, PV Elite BoltData.txt (the placeholder set has no value for ${profile.boltSize})`
+      : rootAreaEntry === null && workbookSet ? `${form.threadSeries} series` : '');
 
   const gasket = { m: entry('m', 'Gasket factor m'), y: entry('y', 'Gasket seating stress y') };
   for (const key of ['m', 'y']) {

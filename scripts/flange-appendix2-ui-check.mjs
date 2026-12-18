@@ -176,12 +176,14 @@ const results = [];
   results.push({ step: 'raised face option is off by default', status: 'PASS' });
 }
 
-// 2. NPS 18 Class 300 without a bore: the source column gives no pipe wall, so the panel shows the error.
+// 2. NPS 18 Class 300 without a bore: the source column gives no pipe wall, so the flange database fills a
+// Schedule STD bore and the only input the panel still asks for is the design pressure (no placeholder here).
 setField(panel, 'referenceId', 'WN-RF-NPS18-CL300');
 {
   const error = byRole(panel, 'flange-appendix2-error');
-  assert.match(error.textContent, /bore/);
-  results.push({ step: 'NPS18 CL300 without bore shows an input error', status: 'PASS' });
+  assert.match(error.textContent, /design pressure/);
+  assert.doesNotMatch(error.textContent, /bore/);
+  results.push({ step: 'NPS18 CL300 without bore no longer asks for a bore (database fill); it asks only for P', status: 'PASS' });
 }
 
 // 3. NPS 18 Class 300 with a bore and a pressure entered, workbook-sourced bolt and gasket data, plain method.

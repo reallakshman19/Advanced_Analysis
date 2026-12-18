@@ -182,7 +182,7 @@ const started = Date.now();
 for (const id of pinnedStandardIds()) {
   const nps = id.match(/NPS(.+)-CL/)[1];
   let source = null;
-  try { source = flangeProfileFromPinnedRows(id); } catch (error) { sourceBoreNotUsable.push({ referenceId: id, reason: error.message.replace(/^[^:]+: /, '') }); }
+  try { source = flangeProfileFromPinnedRows(id, { fillBore: false }); } catch (error) { sourceBoreNotUsable.push({ referenceId: id, reason: error.message.replace(/^[^:]+: /, '') }); }
   const cases = source ? [{ label: 'SOURCE', profile: source }] : [];
   for (const [label, schedule] of [['STD', 'STD'], ['SCH160', '160']]) {
     const pipe = pipes.find((p) => p.nps === nps && p.schedule === schedule);

@@ -1,0 +1,3892 @@
+{
+ "schema": "flange-database-fill/v1",
+ "generatedBy": "scripts/flange-database-fill-from-pvelite.mjs",
+ "sourceOrder": [
+  "PV Elite data files supplied by the owner (18 Dec 2026)",
+  "PipeComponentData pinned pipe rows (github.com/reallakshman19/PipeComponentData 7f40546aa539a42718da0b788257e0e74e906a92)",
+  "The owner's source workbook (not used: nothing was left unfilled for it)"
+ ],
+ "sources": [
+  {
+   "file": "PVelite data/ANSIFlangeDimensions.txt",
+   "sha256": "eb2a02368ddd3aae9ee7e2040233905dfff03c1bce74158a5445b2d3f0f509fa",
+   "committed": false
+  },
+  {
+   "file": "PVelite data/BoltData.txt",
+   "sha256": "a674501f93c5d14f24d51423420b9da983178a2a86086e926b335fe9c205a3fd",
+   "committed": false
+  },
+  {
+   "file": "PVelite data/GasketsApp2.txt",
+   "sha256": "8f0a73bc9244b01288d1e440d90c7792c1b95a06d9e514b12be56631d780188e",
+   "committed": false
+  }
+ ],
+ "status": "FILLED_FROM_OWNER_SUPPLIED_VENDOR_DATA_NOT_VERIFIED_AGAINST_CONTROLLED_EDITION",
+ "note": "Fills only what the pinned rows lack. The pinned B16.5 geometry is never replaced; PV Elite differences are recorded per row.",
+ "boltRootAreaMm2": {
+  "1": {
+   "TEMA": 355.48,
+   "UNC": 355.48,
+   "in2": {
+    "TEMA": 0.551,
+    "UNC": 0.551
+   },
+   "lines": {
+    "TEMA": 15,
+    "UNC": 44
+   }
+  },
+  "2": {
+   "TEMA": 1710.96,
+   "UNC": 1483.87,
+   "in2": {
+    "TEMA": 2.652,
+    "UNC": 2.3
+   },
+   "lines": {
+    "TEMA": 23,
+    "UNC": 52
+   }
+  },
+  "3": {
+   "TEMA": 4079.99,
+   "UNC": 3626.44,
+   "in2": {
+    "TEMA": 6.324,
+    "UNC": 5.621
+   },
+   "lines": {
+    "TEMA": 27,
+    "UNC": 56
+   }
+  },
+  "0+1/2": {
+   "TEMA": 81.29,
+   "UNC": 81.29,
+   "in2": {
+    "TEMA": 0.126,
+    "UNC": 0.126
+   },
+   "lines": {
+    "TEMA": 11,
+    "UNC": 40
+   }
+  },
+  "0+5/8": {
+   "TEMA": 130.32,
+   "UNC": 130.32,
+   "in2": {
+    "TEMA": 0.202,
+    "UNC": 0.202
+   },
+   "lines": {
+    "TEMA": 12,
+    "UNC": 41
+   }
+  },
+  "0+3/4": {
+   "TEMA": 194.84,
+   "UNC": 194.84,
+   "in2": {
+    "TEMA": 0.302,
+    "UNC": 0.302
+   },
+   "lines": {
+    "TEMA": 13,
+    "UNC": 42
+   }
+  },
+  "0+7/8": {
+   "TEMA": 270.32,
+   "UNC": 270.32,
+   "in2": {
+    "TEMA": 0.419,
+    "UNC": 0.419
+   },
+   "lines": {
+    "TEMA": 14,
+    "UNC": 43
+   }
+  },
+  "1+1/8": {
+   "TEMA": 469.68,
+   "UNC": 447.1,
+   "in2": {
+    "TEMA": 0.728,
+    "UNC": 0.693
+   },
+   "lines": {
+    "TEMA": 16,
+    "UNC": 45
+   }
+  },
+  "1+1/4": {
+   "TEMA": 599.35,
+   "UNC": 574.19,
+   "in2": {
+    "TEMA": 0.929,
+    "UNC": 0.89
+   },
+   "lines": {
+    "TEMA": 17,
+    "UNC": 46
+   }
+  },
+  "1+3/8": {
+   "TEMA": 745.16,
+   "UNC": 680,
+   "in2": {
+    "TEMA": 1.155,
+    "UNC": 1.054
+   },
+   "lines": {
+    "TEMA": 18,
+    "UNC": 47
+   }
+  },
+  "1+1/2": {
+   "TEMA": 906.45,
+   "UNC": 834.84,
+   "in2": {
+    "TEMA": 1.405,
+    "UNC": 1.294
+   },
+   "lines": {
+    "TEMA": 19,
+    "UNC": 48
+   }
+  },
+  "1+5/8": {
+   "TEMA": 1083.87,
+   "UNC": 990.32,
+   "in2": {
+    "TEMA": 1.68,
+    "UNC": 1.535
+   },
+   "lines": {
+    "TEMA": 20,
+    "UNC": 49
+   }
+  },
+  "1+3/4": {
+   "TEMA": 1277.42,
+   "UNC": 1125.16,
+   "in2": {
+    "TEMA": 1.98,
+    "UNC": 1.744
+   },
+   "lines": {
+    "TEMA": 21,
+    "UNC": 50
+   }
+  },
+  "1+7/8": {
+   "TEMA": 1486.45,
+   "UNC": 1316.77,
+   "in2": {
+    "TEMA": 2.304,
+    "UNC": 2.041
+   },
+   "lines": {
+    "TEMA": 22,
+    "UNC": 51
+   }
+  },
+  "2+1/4": {
+   "TEMA": 2208.38,
+   "UNC": 1949.03,
+   "in2": {
+    "TEMA": 3.423,
+    "UNC": 3.021
+   },
+   "lines": {
+    "TEMA": 24,
+    "UNC": 53
+   }
+  },
+  "2+1/2": {
+   "TEMA": 2769.03,
+   "UNC": 2397.41,
+   "in2": {
+    "TEMA": 4.292,
+    "UNC": 3.716
+   },
+   "lines": {
+    "TEMA": 25,
+    "UNC": 54
+   }
+  },
+  "2+3/4": {
+   "TEMA": 3392.9,
+   "UNC": 2979.99,
+   "in2": {
+    "TEMA": 5.259,
+    "UNC": 4.619
+   },
+   "lines": {
+    "TEMA": 26,
+    "UNC": 55
+   }
+  },
+  "3+1/2": {
+   "TEMA": 5644.5,
+   "UNC": 5108.38,
+   "in2": {
+    "TEMA": 8.749,
+    "UNC": 7.918
+   },
+   "lines": {
+    "TEMA": 29,
+    "UNC": 58
+   }
+  }
+ },
+ "spiralWoundGasketFactors": [
+  {
+   "line": 18,
+   "label": "Spiral wound metal, fiber filled: Carbon",
+   "m": 2.5,
+   "yPsi": 10000,
+   "yMpa": 68.95,
+   "file": "GasketsApp2.txt"
+  },
+  {
+   "line": 19,
+   "label": "Spiral wound metal, Monel and Nickel-base alloys",
+   "m": 3,
+   "yPsi": 10000,
+   "yMpa": 68.95,
+   "file": "GasketsApp2.txt"
+  }
+ ],
+ "notFilled": [
+  {
+   "item": "Hub-to-ring fillet radius",
+   "reason": "Not in the PV Elite files, and the PipeComponentData hub radius column is not a usable fillet radius; the placeholder rule (0.25 x ring thickness) stays."
+  },
+  {
+   "item": "Design pressure",
+   "reason": "A design input, not a database value; PV Elite has the B16.5 (2009) pressure-temperature ratings, not used here."
+  },
+  {
+   "item": "NPS 3-1/2 flanges (7, still excluded)",
+   "reason": "PV Elite's NPS 3-1/2 spiral wound gasket rows are larger than the raised face (e.g. Class 150: 101.6 to 162.1 mm on a 139.7 mm raised face), so they cannot fill the missing B16.20 rows."
+  }
+ ],
+ "rows": [
+  {
+   "referenceId": "WN-RF-NPS0+1/2-CL150",
+   "sourceBore": {
+    "column": "41:WN & long neck id",
+    "value": "15.8",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 15.799,
+   "pipeComponentDataStdIdMm": 15.76,
+   "pveliteDimensionCheck": {
+    "line": 6,
+    "compared": 11,
+    "matched": 9,
+    "differs": [
+     {
+      "dimension": "flangeThickness",
+      "pinnedMm": 9.6,
+      "pveliteMm": 11.18,
+      "deltaMm": 1.58
+     },
+     {
+      "dimension": "lengthThroughHub",
+      "pinnedMm": 46,
+      "pveliteMm": 47.5,
+      "deltaMm": 1.5
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS0+3/4-CL150",
+   "sourceBore": {
+    "column": "41:WN & long neck id",
+    "value": "20.9",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 20.93,
+   "pipeComponentDataStdIdMm": 20.96,
+   "pveliteDimensionCheck": {
+    "line": 7,
+    "compared": 11,
+    "matched": 9,
+    "differs": [
+     {
+      "dimension": "flangeThickness",
+      "pinnedMm": 11.2,
+      "pveliteMm": 12.7,
+      "deltaMm": 1.5
+     },
+     {
+      "dimension": "lengthThroughHub",
+      "pinnedMm": 51,
+      "pveliteMm": 52.32,
+      "deltaMm": 1.32
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS1-CL150",
+   "sourceBore": {
+    "column": "41:WN & long neck id",
+    "value": "26.6",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 26.67,
+   "pipeComponentDataStdIdMm": 26.64,
+   "pveliteDimensionCheck": {
+    "line": 8,
+    "compared": 11,
+    "matched": 9,
+    "differs": [
+     {
+      "dimension": "flangeThickness",
+      "pinnedMm": 12.7,
+      "pveliteMm": 14.22,
+      "deltaMm": 1.52
+     },
+     {
+      "dimension": "lengthThroughHub",
+      "pinnedMm": 54,
+      "pveliteMm": 55.37,
+      "deltaMm": 1.37
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS1+1/4-CL150",
+   "sourceBore": {
+    "column": "41:WN & long neck id",
+    "value": "35.1",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 35.052,
+   "pipeComponentDataStdIdMm": 35.08,
+   "pveliteDimensionCheck": {
+    "line": 9,
+    "compared": 11,
+    "matched": 8,
+    "differs": [
+     {
+      "dimension": "flangeOd",
+      "pinnedMm": 115,
+      "pveliteMm": 122.43,
+      "deltaMm": 7.43
+     },
+     {
+      "dimension": "flangeThickness",
+      "pinnedMm": 14.3,
+      "pveliteMm": 15.75,
+      "deltaMm": 1.45
+     },
+     {
+      "dimension": "lengthThroughHub",
+      "pinnedMm": 56,
+      "pveliteMm": 57.15,
+      "deltaMm": 1.15
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS1+1/2-CL150",
+   "sourceBore": {
+    "column": "41:WN & long neck id",
+    "value": "40.9",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 40.894,
+   "pipeComponentDataStdIdMm": 40.94,
+   "pveliteDimensionCheck": {
+    "line": 10,
+    "compared": 11,
+    "matched": 9,
+    "differs": [
+     {
+      "dimension": "flangeThickness",
+      "pinnedMm": 15.9,
+      "pveliteMm": 17.53,
+      "deltaMm": 1.63
+     },
+     {
+      "dimension": "lengthThroughHub",
+      "pinnedMm": 60,
+      "pveliteMm": 61.98,
+      "deltaMm": 1.98
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS2-CL150",
+   "sourceBore": {
+    "column": "41:WN & long neck id",
+    "value": "52.5",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 52.578,
+   "pipeComponentDataStdIdMm": 52.48,
+   "pveliteDimensionCheck": {
+    "line": 11,
+    "compared": 11,
+    "matched": 9,
+    "differs": [
+     {
+      "dimension": "flangeThickness",
+      "pinnedMm": 17.5,
+      "pveliteMm": 19.05,
+      "deltaMm": 1.55
+     },
+     {
+      "dimension": "lengthThroughHub",
+      "pinnedMm": 62,
+      "pveliteMm": 63.5,
+      "deltaMm": 1.5
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS2+1/2-CL150",
+   "sourceBore": {
+    "column": "41:WN & long neck id",
+    "value": "62.7",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 62.713,
+   "pipeComponentDataStdIdMm": 62.68,
+   "pveliteDimensionCheck": {
+    "line": 12,
+    "compared": 11,
+    "matched": 8,
+    "differs": [
+     {
+      "dimension": "flangeThickness",
+      "pinnedMm": 20.7,
+      "pveliteMm": 22.35,
+      "deltaMm": 1.65
+     },
+     {
+      "dimension": "lengthThroughHub",
+      "pinnedMm": 68,
+      "pveliteMm": 69.85,
+      "deltaMm": 1.85
+     },
+     {
+      "dimension": "boltCircleDia",
+      "pinnedMm": 139.7,
+      "pveliteMm": 127,
+      "deltaMm": -12.7
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS3-CL150",
+   "sourceBore": {
+    "column": "41:WN & long neck id",
+    "value": "77.9",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 77.978,
+   "pipeComponentDataStdIdMm": 77.92,
+   "pveliteDimensionCheck": {
+    "line": 13,
+    "compared": 11,
+    "matched": 9,
+    "differs": [
+     {
+      "dimension": "flangeThickness",
+      "pinnedMm": 22.3,
+      "pveliteMm": 23.88,
+      "deltaMm": 1.58
+     },
+     {
+      "dimension": "lengthThroughHub",
+      "pinnedMm": 68,
+      "pveliteMm": 69.85,
+      "deltaMm": 1.85
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS4-CL150",
+   "sourceBore": {
+    "column": "41:WN & long neck id",
+    "value": "102.3",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 102.362,
+   "pipeComponentDataStdIdMm": 102.26,
+   "pveliteDimensionCheck": {
+    "line": 15,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "flangeThickness",
+      "pinnedMm": 22.3,
+      "pveliteMm": 23.88,
+      "deltaMm": 1.58
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS5-CL150",
+   "sourceBore": {
+    "column": "41:WN & long neck id",
+    "value": "128.2",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 128.27,
+   "pipeComponentDataStdIdMm": 128.2,
+   "pveliteDimensionCheck": {
+    "line": 16,
+    "compared": 11,
+    "matched": 9,
+    "differs": [
+     {
+      "dimension": "flangeThickness",
+      "pinnedMm": 22.3,
+      "pveliteMm": 23.88,
+      "deltaMm": 1.58
+     },
+     {
+      "dimension": "lengthThroughHub",
+      "pinnedMm": 87,
+      "pveliteMm": 88.9,
+      "deltaMm": 1.9
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS6-CL150",
+   "sourceBore": {
+    "column": "41:WN & long neck id",
+    "value": "154.1",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 154.178,
+   "pipeComponentDataStdIdMm": 154.08,
+   "pveliteDimensionCheck": {
+    "line": 17,
+    "compared": 11,
+    "matched": 9,
+    "differs": [
+     {
+      "dimension": "flangeThickness",
+      "pinnedMm": 23.9,
+      "pveliteMm": 25.4,
+      "deltaMm": 1.5
+     },
+     {
+      "dimension": "lengthThroughHub",
+      "pinnedMm": 87,
+      "pveliteMm": 88.9,
+      "deltaMm": 1.9
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS8-CL150",
+   "sourceBore": {
+    "column": "41:WN & long neck id",
+    "value": "202.7",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 202.692,
+   "pipeComponentDataStdIdMm": 202.74,
+   "pveliteDimensionCheck": {
+    "line": 18,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "flangeThickness",
+      "pinnedMm": 27,
+      "pveliteMm": 28.45,
+      "deltaMm": 1.45
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS10-CL150",
+   "sourceBore": {
+    "column": "41:WN & long neck id",
+    "value": "254.6",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 254.508,
+   "pipeComponentDataStdIdMm": 254.46,
+   "pveliteDimensionCheck": {
+    "line": 19,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "flangeThickness",
+      "pinnedMm": 28.6,
+      "pveliteMm": 30.23,
+      "deltaMm": 1.63
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS12-CL150",
+   "sourceBore": {
+    "column": "41:WN & long neck id",
+    "value": "304.8",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 304.8,
+   "pipeComponentDataStdIdMm": 304.74,
+   "pveliteDimensionCheck": {
+    "line": 20,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "flangeThickness",
+      "pinnedMm": 30.2,
+      "pveliteMm": 31.75,
+      "deltaMm": 1.55
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS14-CL150",
+   "sourceBore": {
+    "column": "41:WN & long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 336.55,
+   "pipeComponentDataStdIdMm": 336.54,
+   "filledBore": {
+    "boreMm": 336.55,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 21,
+    "sourceValue": "13.25 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 336.54,
+    "crossCheckDeltaMm": 0.01,
+    "pipeWallAtWeldMm": 9.525
+   },
+   "pveliteDimensionCheck": {
+    "line": 21,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "flangeThickness",
+      "pinnedMm": 33.4,
+      "pveliteMm": 35.05,
+      "deltaMm": 1.65
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS16-CL150",
+   "sourceBore": {
+    "column": "41:WN & long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 387.35,
+   "pipeComponentDataStdIdMm": 387.34,
+   "filledBore": {
+    "boreMm": 387.35,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 22,
+    "sourceValue": "15.25 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 387.34,
+    "crossCheckDeltaMm": 0.01,
+    "pipeWallAtWeldMm": 9.525
+   },
+   "pveliteDimensionCheck": {
+    "line": 22,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "flangeThickness",
+      "pinnedMm": 35,
+      "pveliteMm": 36.58,
+      "deltaMm": 1.58
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS18-CL150",
+   "sourceBore": {
+    "column": "41:WN & long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 438.15,
+   "pipeComponentDataStdIdMm": 437.94,
+   "filledBore": {
+    "boreMm": 438.15,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 23,
+    "sourceValue": "17.25 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 437.94,
+    "crossCheckDeltaMm": 0.21,
+    "pipeWallAtWeldMm": 9.525
+   },
+   "pveliteDimensionCheck": {
+    "line": 23,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "flangeThickness",
+      "pinnedMm": 38.1,
+      "pveliteMm": 39.62,
+      "deltaMm": 1.52
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS20-CL150",
+   "sourceBore": {
+    "column": "41:WN & long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 488.95,
+   "pipeComponentDataStdIdMm": 488.94,
+   "filledBore": {
+    "boreMm": 488.95,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 24,
+    "sourceValue": "19.25 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 488.94,
+    "crossCheckDeltaMm": 0.01,
+    "pipeWallAtWeldMm": 9.525
+   },
+   "pveliteDimensionCheck": {
+    "line": 24,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "flangeThickness",
+      "pinnedMm": 41.3,
+      "pveliteMm": 42.93,
+      "deltaMm": 1.63
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS24-CL150",
+   "sourceBore": {
+    "column": "41:WN & long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 590.55,
+   "pipeComponentDataStdIdMm": 590.94,
+   "filledBore": {
+    "boreMm": 590.55,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 25,
+    "sourceValue": "23.25 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 590.94,
+    "crossCheckDeltaMm": -0.39,
+    "pipeWallAtWeldMm": 9.725
+   },
+   "pveliteDimensionCheck": {
+    "line": 25,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "flangeThickness",
+      "pinnedMm": 46.1,
+      "pveliteMm": 47.75,
+      "deltaMm": 1.65
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS0+1/2-CL300",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "12.7",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 15.799,
+   "pipeComponentDataStdIdMm": 15.76,
+   "pveliteDimensionCheck": {
+    "line": 64,
+    "compared": 11,
+    "matched": 9,
+    "differs": [
+     {
+      "dimension": "flangeThickness",
+      "pinnedMm": 12.7,
+      "pveliteMm": 14.22,
+      "deltaMm": 1.52
+     },
+     {
+      "dimension": "lengthThroughHub",
+      "pinnedMm": 51,
+      "pveliteMm": 52.32,
+      "deltaMm": 1.32
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS0+3/4-CL300",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "19.05",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 20.93,
+   "pipeComponentDataStdIdMm": 20.96,
+   "pveliteDimensionCheck": {
+    "line": 65,
+    "compared": 11,
+    "matched": 8,
+    "differs": [
+     {
+      "dimension": "flangeOd",
+      "pinnedMm": 115,
+      "pveliteMm": 117.35,
+      "deltaMm": 2.35
+     },
+     {
+      "dimension": "flangeThickness",
+      "pinnedMm": 14.3,
+      "pveliteMm": 15.75,
+      "deltaMm": 1.45
+     },
+     {
+      "dimension": "lengthThroughHub",
+      "pinnedMm": 56,
+      "pveliteMm": 57.15,
+      "deltaMm": 1.15
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS1-CL300",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "25.4",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 26.67,
+   "pipeComponentDataStdIdMm": 26.64,
+   "pveliteDimensionCheck": {
+    "line": 66,
+    "compared": 11,
+    "matched": 9,
+    "differs": [
+     {
+      "dimension": "flangeThickness",
+      "pinnedMm": 15.9,
+      "pveliteMm": 17.53,
+      "deltaMm": 1.63
+     },
+     {
+      "dimension": "lengthThroughHub",
+      "pinnedMm": 60,
+      "pveliteMm": 61.98,
+      "deltaMm": 1.98
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS1+1/4-CL300",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "31.75",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 35.052,
+   "pipeComponentDataStdIdMm": 35.08,
+   "pveliteDimensionCheck": {
+    "line": 67,
+    "compared": 11,
+    "matched": 9,
+    "differs": [
+     {
+      "dimension": "flangeThickness",
+      "pinnedMm": 17.5,
+      "pveliteMm": 19.05,
+      "deltaMm": 1.55
+     },
+     {
+      "dimension": "boltSize",
+      "pinned": "0+5/8",
+      "pveliteIn": 0.5
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS1+1/2-CL300",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "38.1",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 40.894,
+   "pipeComponentDataStdIdMm": 40.94,
+   "pveliteDimensionCheck": {
+    "line": 68,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "flangeThickness",
+      "pinnedMm": 19.1,
+      "pveliteMm": 20.57,
+      "deltaMm": 1.47
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS2-CL300",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "50.8",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 52.578,
+   "pipeComponentDataStdIdMm": 52.48,
+   "pveliteDimensionCheck": {
+    "line": 69,
+    "compared": 11,
+    "matched": 9,
+    "differs": [
+     {
+      "dimension": "flangeThickness",
+      "pinnedMm": 20.7,
+      "pveliteMm": 22.35,
+      "deltaMm": 1.65
+     },
+     {
+      "dimension": "lengthThroughHub",
+      "pinnedMm": 68,
+      "pveliteMm": 69.85,
+      "deltaMm": 1.85
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS2+1/2-CL300",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "63.5",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 62.713,
+   "pipeComponentDataStdIdMm": 62.68,
+   "pveliteDimensionCheck": {
+    "line": 70,
+    "compared": 11,
+    "matched": 9,
+    "differs": [
+     {
+      "dimension": "flangeThickness",
+      "pinnedMm": 23.9,
+      "pveliteMm": 25.4,
+      "deltaMm": 1.5
+     },
+     {
+      "dimension": "lengthThroughHub",
+      "pinnedMm": 75,
+      "pveliteMm": 77.72,
+      "deltaMm": 2.72
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS3-CL300",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "76.2",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 77.978,
+   "pipeComponentDataStdIdMm": 77.92,
+   "pveliteDimensionCheck": {
+    "line": 71,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "flangeThickness",
+      "pinnedMm": 27,
+      "pveliteMm": 28.45,
+      "deltaMm": 1.45
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS4-CL300",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "101.6",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 102.362,
+   "pipeComponentDataStdIdMm": 102.26,
+   "pveliteDimensionCheck": {
+    "line": 73,
+    "compared": 11,
+    "matched": 9,
+    "differs": [
+     {
+      "dimension": "flangeThickness",
+      "pinnedMm": 30.2,
+      "pveliteMm": 31.75,
+      "deltaMm": 1.55
+     },
+     {
+      "dimension": "lengthThroughHub",
+      "pinnedMm": 84,
+      "pveliteMm": 85.85,
+      "deltaMm": 1.85
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS5-CL300",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "127",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 128.27,
+   "pipeComponentDataStdIdMm": 128.2,
+   "pveliteDimensionCheck": {
+    "line": 74,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "flangeThickness",
+      "pinnedMm": 33.4,
+      "pveliteMm": 35.05,
+      "deltaMm": 1.65
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS6-CL300",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "152.4",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 154.178,
+   "pipeComponentDataStdIdMm": 154.08,
+   "pveliteDimensionCheck": {
+    "line": 75,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "flangeThickness",
+      "pinnedMm": 35,
+      "pveliteMm": 36.58,
+      "deltaMm": 1.58
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS8-CL300",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "203.2",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 202.692,
+   "pipeComponentDataStdIdMm": 202.74,
+   "pveliteDimensionCheck": {
+    "line": 76,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "flangeThickness",
+      "pinnedMm": 39.7,
+      "pveliteMm": 41.15,
+      "deltaMm": 1.45
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS10-CL300",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "254",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 254.508,
+   "pipeComponentDataStdIdMm": 254.46,
+   "pveliteDimensionCheck": {
+    "line": 77,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "flangeThickness",
+      "pinnedMm": 46.1,
+      "pveliteMm": 47.75,
+      "deltaMm": 1.65
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS12-CL300",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "304.8",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 304.8,
+   "pipeComponentDataStdIdMm": 304.74,
+   "pveliteDimensionCheck": {
+    "line": 78,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "flangeThickness",
+      "pinnedMm": 49.3,
+      "pveliteMm": 50.8,
+      "deltaMm": 1.5
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS14-CL300",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "355.6",
+    "status": "NOT_LESS_THAN_HUB_DIAMETER_AT_WELD"
+   },
+   "pveliteStdBoreMm": 336.55,
+   "pipeComponentDataStdIdMm": 336.54,
+   "filledBore": {
+    "boreMm": 336.55,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 79,
+    "sourceValue": "13.25 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 336.54,
+    "crossCheckDeltaMm": 0.01,
+    "pipeWallAtWeldMm": 9.525
+   },
+   "pveliteDimensionCheck": {
+    "line": 79,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "flangeThickness",
+      "pinnedMm": 52.4,
+      "pveliteMm": 53.85,
+      "deltaMm": 1.45
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS16-CL300",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "406.4",
+    "status": "NOT_LESS_THAN_HUB_DIAMETER_AT_WELD"
+   },
+   "pveliteStdBoreMm": 387.35,
+   "pipeComponentDataStdIdMm": 387.34,
+   "filledBore": {
+    "boreMm": 387.35,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 80,
+    "sourceValue": "15.25 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 387.34,
+    "crossCheckDeltaMm": 0.01,
+    "pipeWallAtWeldMm": 9.525
+   },
+   "pveliteDimensionCheck": {
+    "line": 80,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "flangeThickness",
+      "pinnedMm": 55.6,
+      "pveliteMm": 57.15,
+      "deltaMm": 1.55
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS18-CL300",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "457.2",
+    "status": "NOT_LESS_THAN_HUB_DIAMETER_AT_WELD"
+   },
+   "pveliteStdBoreMm": 438.15,
+   "pipeComponentDataStdIdMm": 437.94,
+   "filledBore": {
+    "boreMm": 438.15,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 81,
+    "sourceValue": "17.25 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 437.94,
+    "crossCheckDeltaMm": 0.21,
+    "pipeWallAtWeldMm": 9.425
+   },
+   "pveliteDimensionCheck": {
+    "line": 81,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "flangeThickness",
+      "pinnedMm": 58.8,
+      "pveliteMm": 60.45,
+      "deltaMm": 1.65
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS20-CL300",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "508",
+    "status": "NOT_LESS_THAN_HUB_DIAMETER_AT_WELD"
+   },
+   "pveliteStdBoreMm": 488.95,
+   "pipeComponentDataStdIdMm": 488.94,
+   "filledBore": {
+    "boreMm": 488.95,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 82,
+    "sourceValue": "19.25 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 488.94,
+    "crossCheckDeltaMm": 0.01,
+    "pipeWallAtWeldMm": 9.525
+   },
+   "pveliteDimensionCheck": {
+    "line": 82,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "flangeThickness",
+      "pinnedMm": 62,
+      "pveliteMm": 63.5,
+      "deltaMm": 1.5
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS24-CL300",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "609.6",
+    "status": "PIPE_WALL_BELOW_1_MM"
+   },
+   "pveliteStdBoreMm": 590.55,
+   "pipeComponentDataStdIdMm": 590.94,
+   "filledBore": {
+    "boreMm": 590.55,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 83,
+    "sourceValue": "23.25 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 590.94,
+    "crossCheckDeltaMm": -0.39,
+    "pipeWallAtWeldMm": 9.725
+   },
+   "pveliteDimensionCheck": {
+    "line": 83,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "flangeThickness",
+      "pinnedMm": 68.3,
+      "pveliteMm": 69.85,
+      "deltaMm": 1.55
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS0+1/2-CL400",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 15.799,
+   "pipeComponentDataStdIdMm": 15.76,
+   "filledBore": {
+    "boreMm": 15.799,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 122,
+    "sourceValue": "0.622 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 15.76,
+    "crossCheckDeltaMm": 0.039,
+    "pipeWallAtWeldMm": 2.751
+   },
+   "pveliteDimensionCheck": {
+    "line": 122,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "raisedFaceDia",
+      "pinnedMm": 34.9,
+      "pveliteMm": 76.2,
+      "deltaMm": 41.3
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS0+3/4-CL400",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 20.93,
+   "pipeComponentDataStdIdMm": 20.96,
+   "filledBore": {
+    "boreMm": 20.93,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 123,
+    "sourceValue": "0.824 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 20.96,
+    "crossCheckDeltaMm": -0.03,
+    "pipeWallAtWeldMm": 2.885
+   },
+   "pveliteDimensionCheck": {
+    "line": 123,
+    "compared": 11,
+    "matched": 9,
+    "differs": [
+     {
+      "dimension": "flangeOd",
+      "pinnedMm": 115,
+      "pveliteMm": 117.35,
+      "deltaMm": 2.35
+     },
+     {
+      "dimension": "raisedFaceDia",
+      "pinnedMm": 42.9,
+      "pveliteMm": 88.9,
+      "deltaMm": 46
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS1-CL400",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 26.67,
+   "pipeComponentDataStdIdMm": 26.64,
+   "filledBore": {
+    "boreMm": 26.67,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 124,
+    "sourceValue": "1.05 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 26.64,
+    "crossCheckDeltaMm": 0.03,
+    "pipeWallAtWeldMm": 3.365
+   },
+   "pveliteDimensionCheck": {
+    "line": 124,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "raisedFaceDia",
+      "pinnedMm": 50.8,
+      "pveliteMm": 88.9,
+      "deltaMm": 38.1
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS1+1/4-CL400",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 35.052,
+   "pipeComponentDataStdIdMm": 35.08,
+   "filledBore": {
+    "boreMm": 35.052,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 125,
+    "sourceValue": "1.38 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 35.08,
+    "crossCheckDeltaMm": -0.028,
+    "pipeWallAtWeldMm": 3.574
+   },
+   "pveliteDimensionCheck": {
+    "line": 125,
+    "compared": 11,
+    "matched": 9,
+    "differs": [
+     {
+      "dimension": "raisedFaceDia",
+      "pinnedMm": 63.5,
+      "pveliteMm": 95.25,
+      "deltaMm": 31.75
+     },
+     {
+      "dimension": "boltSize",
+      "pinned": "0+5/8",
+      "pveliteIn": 0.5
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS1+1/2-CL400",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 40.894,
+   "pipeComponentDataStdIdMm": 40.94,
+   "filledBore": {
+    "boreMm": 40.894,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 126,
+    "sourceValue": "1.61 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 40.94,
+    "crossCheckDeltaMm": -0.046,
+    "pipeWallAtWeldMm": 3.703
+   },
+   "pveliteDimensionCheck": {
+    "line": 126,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "raisedFaceDia",
+      "pinnedMm": 73,
+      "pveliteMm": 107.95,
+      "deltaMm": 34.95
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS2-CL400",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 52.578,
+   "pipeComponentDataStdIdMm": 52.48,
+   "filledBore": {
+    "boreMm": 52.578,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 127,
+    "sourceValue": "2.07 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 52.48,
+    "crossCheckDeltaMm": 0.098,
+    "pipeWallAtWeldMm": 3.861
+   },
+   "pveliteDimensionCheck": {
+    "line": 127,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "raisedFaceDia",
+      "pinnedMm": 92.1,
+      "pveliteMm": 107.95,
+      "deltaMm": 15.85
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS2+1/2-CL400",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 62.713,
+   "pipeComponentDataStdIdMm": 62.68,
+   "filledBore": {
+    "boreMm": 62.713,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 128,
+    "sourceValue": "2.469 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 62.68,
+    "crossCheckDeltaMm": 0.033,
+    "pipeWallAtWeldMm": 5.143
+   },
+   "pveliteDimensionCheck": {
+    "line": 128,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "raisedFaceDia",
+      "pinnedMm": 104.8,
+      "pveliteMm": 120.65,
+      "deltaMm": 15.85
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS3-CL400",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 77.978,
+   "pipeComponentDataStdIdMm": 77.92,
+   "filledBore": {
+    "boreMm": 77.978,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 129,
+    "sourceValue": "3.07 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 77.92,
+    "crossCheckDeltaMm": 0.058,
+    "pipeWallAtWeldMm": 5.461
+   },
+   "pveliteDimensionCheck": {
+    "line": 129,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS4-CL400",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 102.362,
+   "pipeComponentDataStdIdMm": 102.26,
+   "filledBore": {
+    "boreMm": 102.362,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 131,
+    "sourceValue": "4.03 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 102.26,
+    "crossCheckDeltaMm": 0.102,
+    "pipeWallAtWeldMm": 5.969
+   },
+   "pveliteDimensionCheck": {
+    "line": 131,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "gasketSealingId",
+      "pinnedMm": 120.7,
+      "pveliteMm": 127,
+      "deltaMm": 6.3
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS5-CL400",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 128.27,
+   "pipeComponentDataStdIdMm": 128.2,
+   "filledBore": {
+    "boreMm": 128.27,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 132,
+    "sourceValue": "5.05 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 128.2,
+    "crossCheckDeltaMm": 0.07,
+    "pipeWallAtWeldMm": 6.515
+   },
+   "pveliteDimensionCheck": {
+    "line": 132,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "gasketSealingId",
+      "pinnedMm": 147.6,
+      "pveliteMm": 155.7,
+      "deltaMm": 8.1
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS6-CL400",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 154.178,
+   "pipeComponentDataStdIdMm": 154.08,
+   "filledBore": {
+    "boreMm": 154.178,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 133,
+    "sourceValue": "6.07 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 154.08,
+    "crossCheckDeltaMm": 0.098,
+    "pipeWallAtWeldMm": 7.061
+   },
+   "pveliteDimensionCheck": {
+    "line": 133,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "gasketSealingId",
+      "pinnedMm": 174.8,
+      "pveliteMm": 182.63,
+      "deltaMm": 7.83
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS8-CL400",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 202.692,
+   "pipeComponentDataStdIdMm": 202.74,
+   "filledBore": {
+    "boreMm": 202.692,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 134,
+    "sourceValue": "7.98 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 202.74,
+    "crossCheckDeltaMm": -0.048,
+    "pipeWallAtWeldMm": 8.204
+   },
+   "pveliteDimensionCheck": {
+    "line": 134,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "gasketSealingId",
+      "pinnedMm": 225.6,
+      "pveliteMm": 233.43,
+      "deltaMm": 7.83
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS10-CL400",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 254.508,
+   "pipeComponentDataStdIdMm": 254.46,
+   "filledBore": {
+    "boreMm": 254.508,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 135,
+    "sourceValue": "10.02 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 254.46,
+    "crossCheckDeltaMm": 0.048,
+    "pipeWallAtWeldMm": 9.246
+   },
+   "pveliteDimensionCheck": {
+    "line": 135,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "gasketSealingId",
+      "pinnedMm": 274.6,
+      "pveliteMm": 287.27,
+      "deltaMm": 12.67
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS12-CL400",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 304.8,
+   "pipeComponentDataStdIdMm": 304.74,
+   "filledBore": {
+    "boreMm": 304.8,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 136,
+    "sourceValue": "12 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 304.74,
+    "crossCheckDeltaMm": 0.06,
+    "pipeWallAtWeldMm": 9.5
+   },
+   "pveliteDimensionCheck": {
+    "line": 136,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "gasketSealingId",
+      "pinnedMm": 327.2,
+      "pveliteMm": 339.85,
+      "deltaMm": 12.65
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS14-CL400",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 336.55,
+   "pipeComponentDataStdIdMm": 336.54,
+   "filledBore": {
+    "boreMm": 336.55,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 137,
+    "sourceValue": "13.25 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 336.54,
+    "crossCheckDeltaMm": 0.01,
+    "pipeWallAtWeldMm": 9.525
+   },
+   "pveliteDimensionCheck": {
+    "line": 137,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "gasketSealingId",
+      "pinnedMm": 362,
+      "pveliteMm": 371.6,
+      "deltaMm": 9.6
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS16-CL400",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 387.35,
+   "pipeComponentDataStdIdMm": 387.34,
+   "filledBore": {
+    "boreMm": 387.35,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 138,
+    "sourceValue": "15.25 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 387.34,
+    "crossCheckDeltaMm": 0.01,
+    "pipeWallAtWeldMm": 9.525
+   },
+   "pveliteDimensionCheck": {
+    "line": 138,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "gasketSealingId",
+      "pinnedMm": 412.8,
+      "pveliteMm": 422.4,
+      "deltaMm": 9.6
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS18-CL400",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 438.15,
+   "pipeComponentDataStdIdMm": 437.94,
+   "filledBore": {
+    "boreMm": 438.15,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 139,
+    "sourceValue": "17.25 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 437.94,
+    "crossCheckDeltaMm": 0.21,
+    "pipeWallAtWeldMm": 9.425
+   },
+   "pveliteDimensionCheck": {
+    "line": 139,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS20-CL400",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 488.95,
+   "pipeComponentDataStdIdMm": 488.94,
+   "filledBore": {
+    "boreMm": 488.95,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 140,
+    "sourceValue": "19.25 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 488.94,
+    "crossCheckDeltaMm": 0.01,
+    "pipeWallAtWeldMm": 9.525
+   },
+   "pveliteDimensionCheck": {
+    "line": 140,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS24-CL400",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 590.55,
+   "pipeComponentDataStdIdMm": 590.94,
+   "filledBore": {
+    "boreMm": 590.55,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 141,
+    "sourceValue": "23.25 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 590.94,
+    "crossCheckDeltaMm": -0.39,
+    "pipeWallAtWeldMm": 9.725
+   },
+   "pveliteDimensionCheck": {
+    "line": 141,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS0+1/2-CL600",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "12.7",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 15.799,
+   "pipeComponentDataStdIdMm": 15.76,
+   "pveliteDimensionCheck": {
+    "line": 168,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "raisedFaceDia",
+      "pinnedMm": 34.9,
+      "pveliteMm": 76.2,
+      "deltaMm": 41.3
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS0+3/4-CL600",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "19.05",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 20.93,
+   "pipeComponentDataStdIdMm": 20.96,
+   "pveliteDimensionCheck": {
+    "line": 169,
+    "compared": 11,
+    "matched": 9,
+    "differs": [
+     {
+      "dimension": "flangeOd",
+      "pinnedMm": 115,
+      "pveliteMm": 117.35,
+      "deltaMm": 2.35
+     },
+     {
+      "dimension": "raisedFaceDia",
+      "pinnedMm": 42.9,
+      "pveliteMm": 88.9,
+      "deltaMm": 46
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS1-CL600",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "25.4",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 26.67,
+   "pipeComponentDataStdIdMm": 26.64,
+   "pveliteDimensionCheck": {
+    "line": 170,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "raisedFaceDia",
+      "pinnedMm": 50.8,
+      "pveliteMm": 88.9,
+      "deltaMm": 38.1
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS1+1/4-CL600",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "31.75",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 35.052,
+   "pipeComponentDataStdIdMm": 35.08,
+   "pveliteDimensionCheck": {
+    "line": 171,
+    "compared": 11,
+    "matched": 9,
+    "differs": [
+     {
+      "dimension": "raisedFaceDia",
+      "pinnedMm": 63.5,
+      "pveliteMm": 95.25,
+      "deltaMm": 31.75
+     },
+     {
+      "dimension": "boltSize",
+      "pinned": "0+5/8",
+      "pveliteIn": 0.5
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS1+1/2-CL600",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "38.1",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 40.894,
+   "pipeComponentDataStdIdMm": 40.94,
+   "pveliteDimensionCheck": {
+    "line": 172,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "raisedFaceDia",
+      "pinnedMm": 73,
+      "pveliteMm": 107.95,
+      "deltaMm": 34.95
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS2-CL600",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "50.8",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 52.578,
+   "pipeComponentDataStdIdMm": 52.48,
+   "pveliteDimensionCheck": {
+    "line": 173,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "raisedFaceDia",
+      "pinnedMm": 92.1,
+      "pveliteMm": 107.95,
+      "deltaMm": 15.85
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS2+1/2-CL600",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "63.5",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 62.713,
+   "pipeComponentDataStdIdMm": 62.68,
+   "pveliteDimensionCheck": {
+    "line": 174,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "raisedFaceDia",
+      "pinnedMm": 104.8,
+      "pveliteMm": 120.65,
+      "deltaMm": 15.85
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS3-CL600",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "76.2",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 77.978,
+   "pipeComponentDataStdIdMm": 77.92,
+   "pveliteDimensionCheck": {
+    "line": 175,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS4-CL600",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "101.6",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 102.362,
+   "pipeComponentDataStdIdMm": 102.26,
+   "pveliteDimensionCheck": {
+    "line": 177,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS5-CL600",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "127",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 128.27,
+   "pipeComponentDataStdIdMm": 128.2,
+   "pveliteDimensionCheck": {
+    "line": 178,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS6-CL600",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "152.4",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 154.178,
+   "pipeComponentDataStdIdMm": 154.08,
+   "pveliteDimensionCheck": {
+    "line": 179,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS8-CL600",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "203.2",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 202.692,
+   "pipeComponentDataStdIdMm": 202.74,
+   "pveliteDimensionCheck": {
+    "line": 180,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS10-CL600",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "254",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 254.508,
+   "pipeComponentDataStdIdMm": 254.46,
+   "pveliteDimensionCheck": {
+    "line": 181,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS12-CL600",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "304.8",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 304.8,
+   "pipeComponentDataStdIdMm": 304.74,
+   "pveliteDimensionCheck": {
+    "line": 182,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS14-CL600",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "355.6",
+    "status": "NOT_LESS_THAN_HUB_DIAMETER_AT_WELD"
+   },
+   "pveliteStdBoreMm": 336.55,
+   "pipeComponentDataStdIdMm": 336.54,
+   "filledBore": {
+    "boreMm": 336.55,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 183,
+    "sourceValue": "13.25 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 336.54,
+    "crossCheckDeltaMm": 0.01,
+    "pipeWallAtWeldMm": 9.525
+   },
+   "pveliteDimensionCheck": {
+    "line": 183,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS16-CL600",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "406.4",
+    "status": "NOT_LESS_THAN_HUB_DIAMETER_AT_WELD"
+   },
+   "pveliteStdBoreMm": 387.35,
+   "pipeComponentDataStdIdMm": 387.34,
+   "filledBore": {
+    "boreMm": 387.35,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 184,
+    "sourceValue": "15.25 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 387.34,
+    "crossCheckDeltaMm": 0.01,
+    "pipeWallAtWeldMm": 9.525
+   },
+   "pveliteDimensionCheck": {
+    "line": 184,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS18-CL600",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "457.2",
+    "status": "NOT_LESS_THAN_HUB_DIAMETER_AT_WELD"
+   },
+   "pveliteStdBoreMm": 438.15,
+   "pipeComponentDataStdIdMm": 437.94,
+   "filledBore": {
+    "boreMm": 438.15,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 185,
+    "sourceValue": "17.25 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 437.94,
+    "crossCheckDeltaMm": 0.21,
+    "pipeWallAtWeldMm": 9.425
+   },
+   "pveliteDimensionCheck": {
+    "line": 185,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS20-CL600",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "508",
+    "status": "NOT_LESS_THAN_HUB_DIAMETER_AT_WELD"
+   },
+   "pveliteStdBoreMm": 488.95,
+   "pipeComponentDataStdIdMm": 488.94,
+   "filledBore": {
+    "boreMm": 488.95,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 186,
+    "sourceValue": "19.25 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 488.94,
+    "crossCheckDeltaMm": 0.01,
+    "pipeWallAtWeldMm": 9.525
+   },
+   "pveliteDimensionCheck": {
+    "line": 186,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS24-CL600",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "609.6",
+    "status": "PIPE_WALL_BELOW_1_MM"
+   },
+   "pveliteStdBoreMm": 590.55,
+   "pipeComponentDataStdIdMm": 590.94,
+   "filledBore": {
+    "boreMm": 590.55,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 187,
+    "sourceValue": "23.25 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 590.94,
+    "crossCheckDeltaMm": -0.39,
+    "pipeWallAtWeldMm": 9.725
+   },
+   "pveliteDimensionCheck": {
+    "line": 187,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS0+1/2-CL900",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "12.7",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 15.799,
+   "pipeComponentDataStdIdMm": 15.76,
+   "pveliteDimensionCheck": {
+    "line": 214,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "raisedFaceDia",
+      "pinnedMm": 34.9,
+      "pveliteMm": 107.95,
+      "deltaMm": 73.05
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS0+3/4-CL900",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "19.05",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 20.93,
+   "pipeComponentDataStdIdMm": 20.96,
+   "pveliteDimensionCheck": {
+    "line": 215,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "raisedFaceDia",
+      "pinnedMm": 42.9,
+      "pveliteMm": 114.3,
+      "deltaMm": 71.4
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS1-CL900",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "25.4",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 26.67,
+   "pipeComponentDataStdIdMm": 26.64,
+   "pveliteDimensionCheck": {
+    "line": 216,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "raisedFaceDia",
+      "pinnedMm": 50.8,
+      "pveliteMm": 127,
+      "deltaMm": 76.2
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS1+1/4-CL900",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "31.75",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 35.052,
+   "pipeComponentDataStdIdMm": 35.08,
+   "pveliteDimensionCheck": {
+    "line": 217,
+    "compared": 11,
+    "matched": 9,
+    "differs": [
+     {
+      "dimension": "raisedFaceDia",
+      "pinnedMm": 63.5,
+      "pveliteMm": 127,
+      "deltaMm": 63.5
+     },
+     {
+      "dimension": "gasketSealingId",
+      "pinnedMm": 39.6,
+      "pveliteMm": 47.75,
+      "deltaMm": 8.15
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS1+1/2-CL900",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "38.1",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 40.894,
+   "pipeComponentDataStdIdMm": 40.94,
+   "pveliteDimensionCheck": {
+    "line": 218,
+    "compared": 11,
+    "matched": 9,
+    "differs": [
+     {
+      "dimension": "raisedFaceDia",
+      "pinnedMm": 73,
+      "pveliteMm": 139.7,
+      "deltaMm": 66.7
+     },
+     {
+      "dimension": "gasketSealingId",
+      "pinnedMm": 47.8,
+      "pveliteMm": 54.1,
+      "deltaMm": 6.3
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS2-CL900",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "50.8",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 52.578,
+   "pipeComponentDataStdIdMm": 52.48,
+   "pveliteDimensionCheck": {
+    "line": 219,
+    "compared": 11,
+    "matched": 9,
+    "differs": [
+     {
+      "dimension": "raisedFaceDia",
+      "pinnedMm": 92.1,
+      "pveliteMm": 146.05,
+      "deltaMm": 53.95
+     },
+     {
+      "dimension": "gasketSealingId",
+      "pinnedMm": 58.7,
+      "pveliteMm": 69.85,
+      "deltaMm": 11.15
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS2+1/2-CL900",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "63.5",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 62.713,
+   "pipeComponentDataStdIdMm": 62.68,
+   "pveliteDimensionCheck": {
+    "line": 220,
+    "compared": 11,
+    "matched": 9,
+    "differs": [
+     {
+      "dimension": "raisedFaceDia",
+      "pinnedMm": 104.8,
+      "pveliteMm": 158.75,
+      "deltaMm": 53.95
+     },
+     {
+      "dimension": "gasketSealingId",
+      "pinnedMm": 69.9,
+      "pveliteMm": 82.55,
+      "deltaMm": 12.65
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS3-CL900",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "76.2",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 77.978,
+   "pipeComponentDataStdIdMm": 77.92,
+   "pveliteDimensionCheck": {
+    "line": 221,
+    "compared": 11,
+    "matched": 8,
+    "differs": [
+     {
+      "dimension": "raisedFaceDia",
+      "pinnedMm": 127,
+      "pveliteMm": 177.8,
+      "deltaMm": 50.8
+     },
+     {
+      "dimension": "boltCircleDia",
+      "pinnedMm": 190.5,
+      "pveliteMm": 203.2,
+      "deltaMm": 12.7
+     },
+     {
+      "dimension": "gasketSealingId",
+      "pinnedMm": 95.3,
+      "pveliteMm": 101.6,
+      "deltaMm": 6.3
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS4-CL900",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "101.6",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 102.362,
+   "pipeComponentDataStdIdMm": 102.26,
+   "pveliteDimensionCheck": {
+    "line": 222,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS5-CL900",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "127",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 128.27,
+   "pipeComponentDataStdIdMm": 128.2,
+   "pveliteDimensionCheck": {
+    "line": 223,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS6-CL900",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "152.4",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 154.178,
+   "pipeComponentDataStdIdMm": 154.08,
+   "pveliteDimensionCheck": {
+    "line": 224,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS8-CL900",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "203.2",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 202.692,
+   "pipeComponentDataStdIdMm": 202.74,
+   "pveliteDimensionCheck": {
+    "line": 225,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS10-CL900",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "254",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 254.508,
+   "pipeComponentDataStdIdMm": 254.46,
+   "pveliteDimensionCheck": {
+    "line": 226,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS12-CL900",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "304.8",
+    "status": "USABLE"
+   },
+   "pveliteStdBoreMm": 304.8,
+   "pipeComponentDataStdIdMm": 304.74,
+   "pveliteDimensionCheck": {
+    "line": 227,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS14-CL900",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "355.6",
+    "status": "NOT_LESS_THAN_HUB_DIAMETER_AT_WELD"
+   },
+   "pveliteStdBoreMm": 336.55,
+   "pipeComponentDataStdIdMm": 336.54,
+   "filledBore": {
+    "boreMm": 336.55,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 228,
+    "sourceValue": "13.25 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 336.54,
+    "crossCheckDeltaMm": 0.01,
+    "pipeWallAtWeldMm": 9.525
+   },
+   "pveliteDimensionCheck": {
+    "line": 228,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS16-CL900",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "406.4",
+    "status": "NOT_LESS_THAN_HUB_DIAMETER_AT_WELD"
+   },
+   "pveliteStdBoreMm": 387.35,
+   "pipeComponentDataStdIdMm": 387.34,
+   "filledBore": {
+    "boreMm": 387.35,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 229,
+    "sourceValue": "15.25 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 387.34,
+    "crossCheckDeltaMm": 0.01,
+    "pipeWallAtWeldMm": 9.525
+   },
+   "pveliteDimensionCheck": {
+    "line": 229,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS18-CL900",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "457.2",
+    "status": "NOT_LESS_THAN_HUB_DIAMETER_AT_WELD"
+   },
+   "pveliteStdBoreMm": 438.15,
+   "pipeComponentDataStdIdMm": 437.94,
+   "filledBore": {
+    "boreMm": 438.15,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 230,
+    "sourceValue": "17.25 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 437.94,
+    "crossCheckDeltaMm": 0.21,
+    "pipeWallAtWeldMm": 9.425
+   },
+   "pveliteDimensionCheck": {
+    "line": 230,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS20-CL900",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "508",
+    "status": "NOT_LESS_THAN_HUB_DIAMETER_AT_WELD"
+   },
+   "pveliteStdBoreMm": 488.95,
+   "pipeComponentDataStdIdMm": 488.94,
+   "filledBore": {
+    "boreMm": 488.95,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 231,
+    "sourceValue": "19.25 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 488.94,
+    "crossCheckDeltaMm": 0.01,
+    "pipeWallAtWeldMm": 9.525
+   },
+   "pveliteDimensionCheck": {
+    "line": 231,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS24-CL900",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "609.6",
+    "status": "PIPE_WALL_BELOW_1_MM"
+   },
+   "pveliteStdBoreMm": 590.55,
+   "pipeComponentDataStdIdMm": 590.94,
+   "filledBore": {
+    "boreMm": 590.55,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 232,
+    "sourceValue": "23.25 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 590.94,
+    "crossCheckDeltaMm": -0.39,
+    "pipeWallAtWeldMm": 9.725
+   },
+   "pveliteDimensionCheck": {
+    "line": 232,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS0+1/2-CL1500",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 15.799,
+   "pipeComponentDataStdIdMm": 15.76,
+   "filledBore": {
+    "boreMm": 15.799,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 253,
+    "sourceValue": "0.622 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 15.76,
+    "crossCheckDeltaMm": 0.039,
+    "pipeWallAtWeldMm": 2.751
+   },
+   "pveliteDimensionCheck": {
+    "line": 253,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "raisedFaceDia",
+      "pinnedMm": 34.9,
+      "pveliteMm": 107.95,
+      "deltaMm": 73.05
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS0+3/4-CL1500",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 20.93,
+   "pipeComponentDataStdIdMm": 20.96,
+   "filledBore": {
+    "boreMm": 20.93,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 254,
+    "sourceValue": "0.824 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 20.96,
+    "crossCheckDeltaMm": -0.03,
+    "pipeWallAtWeldMm": 2.885
+   },
+   "pveliteDimensionCheck": {
+    "line": 254,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "raisedFaceDia",
+      "pinnedMm": 42.9,
+      "pveliteMm": 114.3,
+      "deltaMm": 71.4
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS1-CL1500",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 26.67,
+   "pipeComponentDataStdIdMm": 26.64,
+   "filledBore": {
+    "boreMm": 26.67,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 255,
+    "sourceValue": "1.05 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 26.64,
+    "crossCheckDeltaMm": 0.03,
+    "pipeWallAtWeldMm": 3.365
+   },
+   "pveliteDimensionCheck": {
+    "line": 255,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS1+1/4-CL1500",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 35.052,
+   "pipeComponentDataStdIdMm": 35.08,
+   "filledBore": {
+    "boreMm": 35.052,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 256,
+    "sourceValue": "1.38 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 35.08,
+    "crossCheckDeltaMm": -0.028,
+    "pipeWallAtWeldMm": 3.574
+   },
+   "pveliteDimensionCheck": {
+    "line": 256,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "raisedFaceDia",
+      "pinnedMm": 63.5,
+      "pveliteMm": 127,
+      "deltaMm": 63.5
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS1+1/2-CL1500",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 40.894,
+   "pipeComponentDataStdIdMm": 40.94,
+   "filledBore": {
+    "boreMm": 40.894,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 257,
+    "sourceValue": "1.61 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 40.94,
+    "crossCheckDeltaMm": -0.046,
+    "pipeWallAtWeldMm": 3.703
+   },
+   "pveliteDimensionCheck": {
+    "line": 257,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "raisedFaceDia",
+      "pinnedMm": 73,
+      "pveliteMm": 139.7,
+      "deltaMm": 66.7
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS2-CL1500",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 52.578,
+   "pipeComponentDataStdIdMm": 52.48,
+   "filledBore": {
+    "boreMm": 52.578,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 258,
+    "sourceValue": "2.07 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 52.48,
+    "crossCheckDeltaMm": 0.098,
+    "pipeWallAtWeldMm": 3.861
+   },
+   "pveliteDimensionCheck": {
+    "line": 258,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS2+1/2-CL1500",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 62.713,
+   "pipeComponentDataStdIdMm": 62.68,
+   "filledBore": {
+    "boreMm": 62.713,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 259,
+    "sourceValue": "2.469 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 62.68,
+    "crossCheckDeltaMm": 0.033,
+    "pipeWallAtWeldMm": 5.143
+   },
+   "pveliteDimensionCheck": {
+    "line": 259,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "raisedFaceDia",
+      "pinnedMm": 104.8,
+      "pveliteMm": 158.75,
+      "deltaMm": 53.95
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS3-CL1500",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 77.978,
+   "pipeComponentDataStdIdMm": 77.92,
+   "filledBore": {
+    "boreMm": 77.978,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 260,
+    "sourceValue": "3.07 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 77.92,
+    "crossCheckDeltaMm": 0.058,
+    "pipeWallAtWeldMm": 5.461
+   },
+   "pveliteDimensionCheck": {
+    "line": 260,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS4-CL1500",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 102.362,
+   "pipeComponentDataStdIdMm": 102.26,
+   "filledBore": {
+    "boreMm": 102.362,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 261,
+    "sourceValue": "4.03 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 102.26,
+    "crossCheckDeltaMm": 0.102,
+    "pipeWallAtWeldMm": 5.969
+   },
+   "pveliteDimensionCheck": {
+    "line": 261,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS5-CL1500",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 128.27,
+   "pipeComponentDataStdIdMm": 128.2,
+   "filledBore": {
+    "boreMm": 128.27,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 262,
+    "sourceValue": "5.05 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 128.2,
+    "crossCheckDeltaMm": 0.07,
+    "pipeWallAtWeldMm": 6.515
+   },
+   "pveliteDimensionCheck": {
+    "line": 262,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS6-CL1500",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 154.178,
+   "pipeComponentDataStdIdMm": 154.08,
+   "filledBore": {
+    "boreMm": 154.178,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 263,
+    "sourceValue": "6.07 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 154.08,
+    "crossCheckDeltaMm": 0.098,
+    "pipeWallAtWeldMm": 7.061
+   },
+   "pveliteDimensionCheck": {
+    "line": 263,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS8-CL1500",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 202.692,
+   "pipeComponentDataStdIdMm": 202.74,
+   "filledBore": {
+    "boreMm": 202.692,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 264,
+    "sourceValue": "7.98 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 202.74,
+    "crossCheckDeltaMm": -0.048,
+    "pipeWallAtWeldMm": 8.204
+   },
+   "pveliteDimensionCheck": {
+    "line": 264,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS10-CL1500",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 254.508,
+   "pipeComponentDataStdIdMm": 254.46,
+   "filledBore": {
+    "boreMm": 254.508,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 265,
+    "sourceValue": "10.02 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 254.46,
+    "crossCheckDeltaMm": 0.048,
+    "pipeWallAtWeldMm": 9.246
+   },
+   "pveliteDimensionCheck": {
+    "line": 265,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS12-CL1500",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 304.8,
+   "pipeComponentDataStdIdMm": 304.74,
+   "filledBore": {
+    "boreMm": 304.8,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 266,
+    "sourceValue": "12 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 304.74,
+    "crossCheckDeltaMm": 0.06,
+    "pipeWallAtWeldMm": 9.5
+   },
+   "pveliteDimensionCheck": {
+    "line": 266,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS14-CL1500",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 336.55,
+   "pipeComponentDataStdIdMm": 336.54,
+   "filledBore": {
+    "boreMm": 336.55,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 267,
+    "sourceValue": "13.25 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 336.54,
+    "crossCheckDeltaMm": 0.01,
+    "pipeWallAtWeldMm": 9.525
+   },
+   "pveliteDimensionCheck": {
+    "line": 267,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS16-CL1500",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 387.35,
+   "pipeComponentDataStdIdMm": 387.34,
+   "filledBore": {
+    "boreMm": 387.35,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 268,
+    "sourceValue": "15.25 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 387.34,
+    "crossCheckDeltaMm": 0.01,
+    "pipeWallAtWeldMm": 9.525
+   },
+   "pveliteDimensionCheck": {
+    "line": 268,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS18-CL1500",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 438.15,
+   "pipeComponentDataStdIdMm": 437.94,
+   "filledBore": {
+    "boreMm": 438.15,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 269,
+    "sourceValue": "17.25 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 437.94,
+    "crossCheckDeltaMm": 0.21,
+    "pipeWallAtWeldMm": 9.425
+   },
+   "pveliteDimensionCheck": {
+    "line": 269,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS20-CL1500",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 488.95,
+   "pipeComponentDataStdIdMm": 488.94,
+   "filledBore": {
+    "boreMm": 488.95,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 270,
+    "sourceValue": "19.25 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 488.94,
+    "crossCheckDeltaMm": 0.01,
+    "pipeWallAtWeldMm": 9.525
+   },
+   "pveliteDimensionCheck": {
+    "line": 270,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS24-CL1500",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 590.55,
+   "pipeComponentDataStdIdMm": 590.94,
+   "filledBore": {
+    "boreMm": 590.55,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 271,
+    "sourceValue": "23.25 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 590.94,
+    "crossCheckDeltaMm": -0.39,
+    "pipeWallAtWeldMm": 9.725
+   },
+   "pveliteDimensionCheck": {
+    "line": 271,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS0+1/2-CL2500",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": null,
+   "pipeComponentDataStdIdMm": 15.76,
+   "filledBore": {
+    "boreMm": 15.76,
+    "source": "PIPECOMPONENTDATA_PIPE_STD",
+    "file": "data/normalized/pipes.json",
+    "line": 5,
+    "sourceValue": "15.76 mm (Schedule STD ID, PIPE|NPS0+1/2|SCHSTD)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 15.76,
+    "crossCheckDeltaMm": 0,
+    "pipeWallAtWeldMm": 2.77
+   },
+   "pveliteDimensionCheck": {
+    "line": null,
+    "compared": 0,
+    "matched": 0,
+    "differs": [],
+    "note": "PV Elite has no row for this class and size."
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS0+3/4-CL2500",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": null,
+   "pipeComponentDataStdIdMm": 20.96,
+   "filledBore": {
+    "boreMm": 20.96,
+    "source": "PIPECOMPONENTDATA_PIPE_STD",
+    "file": "data/normalized/pipes.json",
+    "line": 6,
+    "sourceValue": "20.96 mm (Schedule STD ID, PIPE|NPS0+3/4|SCHSTD)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 20.96,
+    "crossCheckDeltaMm": 0,
+    "pipeWallAtWeldMm": 2.87
+   },
+   "pveliteDimensionCheck": {
+    "line": null,
+    "compared": 0,
+    "matched": 0,
+    "differs": [],
+    "note": "PV Elite has no row for this class and size."
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS1-CL2500",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 26.67,
+   "pipeComponentDataStdIdMm": 26.64,
+   "filledBore": {
+    "boreMm": 26.67,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 274,
+    "sourceValue": "1.05 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 26.64,
+    "crossCheckDeltaMm": 0.03,
+    "pipeWallAtWeldMm": 3.365
+   },
+   "pveliteDimensionCheck": {
+    "line": 274,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS1+1/4-CL2500",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": null,
+   "pipeComponentDataStdIdMm": 35.08,
+   "filledBore": {
+    "boreMm": 35.08,
+    "source": "PIPECOMPONENTDATA_PIPE_STD",
+    "file": "data/normalized/pipes.json",
+    "line": 8,
+    "sourceValue": "35.08 mm (Schedule STD ID, PIPE|NPS1+1/4|SCHSTD)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 35.08,
+    "crossCheckDeltaMm": 0,
+    "pipeWallAtWeldMm": 3.56
+   },
+   "pveliteDimensionCheck": {
+    "line": null,
+    "compared": 0,
+    "matched": 0,
+    "differs": [],
+    "note": "PV Elite has no row for this class and size."
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS1+1/2-CL2500",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": null,
+   "pipeComponentDataStdIdMm": 40.94,
+   "filledBore": {
+    "boreMm": 40.94,
+    "source": "PIPECOMPONENTDATA_PIPE_STD",
+    "file": "data/normalized/pipes.json",
+    "line": 9,
+    "sourceValue": "40.94 mm (Schedule STD ID, PIPE|NPS1+1/2|SCHSTD)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 40.94,
+    "crossCheckDeltaMm": 0,
+    "pipeWallAtWeldMm": 3.68
+   },
+   "pveliteDimensionCheck": {
+    "line": null,
+    "compared": 0,
+    "matched": 0,
+    "differs": [],
+    "note": "PV Elite has no row for this class and size."
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS2-CL2500",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 52.578,
+   "pipeComponentDataStdIdMm": 52.48,
+   "filledBore": {
+    "boreMm": 52.578,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 275,
+    "sourceValue": "2.07 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 52.48,
+    "crossCheckDeltaMm": 0.098,
+    "pipeWallAtWeldMm": 3.861
+   },
+   "pveliteDimensionCheck": {
+    "line": 275,
+    "compared": 11,
+    "matched": 10,
+    "differs": [
+     {
+      "dimension": "lengthThroughHub",
+      "pinnedMm": 127,
+      "pveliteMm": 69.85,
+      "deltaMm": -57.15
+     }
+    ]
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS2+1/2-CL2500",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": null,
+   "pipeComponentDataStdIdMm": 62.68,
+   "filledBore": {
+    "boreMm": 62.68,
+    "source": "PIPECOMPONENTDATA_PIPE_STD",
+    "file": "data/normalized/pipes.json",
+    "line": 11,
+    "sourceValue": "62.68 mm (Schedule STD ID, PIPE|NPS2+1/2|SCHSTD)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 62.68,
+    "crossCheckDeltaMm": 0,
+    "pipeWallAtWeldMm": 5.16
+   },
+   "pveliteDimensionCheck": {
+    "line": null,
+    "compared": 0,
+    "matched": 0,
+    "differs": [],
+    "note": "PV Elite has no row for this class and size."
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS3-CL2500",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 77.978,
+   "pipeComponentDataStdIdMm": 77.92,
+   "filledBore": {
+    "boreMm": 77.978,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 276,
+    "sourceValue": "3.07 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 77.92,
+    "crossCheckDeltaMm": 0.058,
+    "pipeWallAtWeldMm": 5.461
+   },
+   "pveliteDimensionCheck": {
+    "line": 276,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS4-CL2500",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 102.362,
+   "pipeComponentDataStdIdMm": 102.26,
+   "filledBore": {
+    "boreMm": 102.362,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 277,
+    "sourceValue": "4.03 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 102.26,
+    "crossCheckDeltaMm": 0.102,
+    "pipeWallAtWeldMm": 5.969
+   },
+   "pveliteDimensionCheck": {
+    "line": 277,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS5-CL2500",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 128.27,
+   "pipeComponentDataStdIdMm": 128.2,
+   "filledBore": {
+    "boreMm": 128.27,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 278,
+    "sourceValue": "5.05 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 128.2,
+    "crossCheckDeltaMm": 0.07,
+    "pipeWallAtWeldMm": 6.515
+   },
+   "pveliteDimensionCheck": {
+    "line": 278,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS6-CL2500",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 154.178,
+   "pipeComponentDataStdIdMm": 154.08,
+   "filledBore": {
+    "boreMm": 154.178,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 279,
+    "sourceValue": "6.07 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 154.08,
+    "crossCheckDeltaMm": 0.098,
+    "pipeWallAtWeldMm": 7.061
+   },
+   "pveliteDimensionCheck": {
+    "line": 279,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS8-CL2500",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 202.692,
+   "pipeComponentDataStdIdMm": 202.74,
+   "filledBore": {
+    "boreMm": 202.692,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 280,
+    "sourceValue": "7.98 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 202.74,
+    "crossCheckDeltaMm": -0.048,
+    "pipeWallAtWeldMm": 8.204
+   },
+   "pveliteDimensionCheck": {
+    "line": 280,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS10-CL2500",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 254.508,
+   "pipeComponentDataStdIdMm": 254.46,
+   "filledBore": {
+    "boreMm": 254.508,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 281,
+    "sourceValue": "10.02 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 254.46,
+    "crossCheckDeltaMm": 0.048,
+    "pipeWallAtWeldMm": 9.246
+   },
+   "pveliteDimensionCheck": {
+    "line": 281,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  },
+  {
+   "referenceId": "WN-RF-NPS12-CL2500",
+   "sourceBore": {
+    "column": "41:long neck id",
+    "value": "N/A",
+    "status": "MISSING"
+   },
+   "pveliteStdBoreMm": 304.8,
+   "pipeComponentDataStdIdMm": 304.74,
+   "filledBore": {
+    "boreMm": 304.8,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "file": "ANSIFlangeDimensions.txt",
+    "line": 282,
+    "sourceValue": "12 in (Flg. ID column)",
+    "schedule": "STD",
+    "basis": "Schedule STD pipe inside diameter (Sch 40 up to NPS 10). B16.5 leaves the weld neck bore to the purchaser; type the bore for any other schedule.",
+    "crossCheckStdPipeIdMm": 304.74,
+    "crossCheckDeltaMm": 0.06,
+    "pipeWallAtWeldMm": 9.5
+   },
+   "pveliteDimensionCheck": {
+    "line": 282,
+    "compared": 11,
+    "matched": 11,
+    "differs": []
+   }
+  }
+ ]
+}
