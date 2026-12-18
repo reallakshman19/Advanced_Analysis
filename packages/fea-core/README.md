@@ -7,8 +7,10 @@ not import it (`scripts/check-import-boundary.mjs` enforces both directions).
 **Status: phases 1 to 3 of the FEA solver plan, draft.** Phase 1 is the
 linear static core. Phase 2 adds the contact, seat, ring and beam kernels and
 a nonlinear static driver. Phase 3 adds a staged path driver and the first app
-adapter, PU-A1's full U-bolt model. The app itself (in 3D_Converters) is not
-changed; the adapter is the path it can opt in to.
+adapter, PU-A1's full U-bolt model; phase 3c adds a plane Q4 element and the
+CL-A1 continuum adapter that runs every case of the FEA Benchmark Workbench.
+The apps themselves (in 3D_Converters) are not changed; the adapters are the
+path they can opt in to.
 
 ## What is here
 
@@ -170,6 +172,54 @@ check that an unassessed seat runs the reference path unchanged, the seat
 law at every accepted step, pause and resume with a progressive seat, and
 R10's refusals.
 
+## Phase 3c: the FEA Benchmark Workbench on fea-core
+
+3D_Converters PR465 (merged to main on Dec 17, 2026) added the FEA Benchmark
+Workbench: a frozen catalog of 35 cases (CATALOG_VERSION 2026-12-16.4) in
+seven modules, run on CL-A1's continuum solvers and PU-A1's cast-ring platen
+solver. fea-core now runs all 35.
+
+- **Plane Q4 element** (`src/elements/q4-plane.js`): CL-A1's `material`,
+  `shape` and `stress` (plane stress or strain, 2x2 Gauss), exported as
+  `q4Material`, `q4Shape`, `q4Stress`, `Q4_GAUSS`. Arithmetic unchanged.
+- **Jacobi PCG** (`src/linear-solve/jacobi-pcg.js`, `jacobiPcg`): CL-A1's
+  `solveCG` with its tolerances.
+- **CL-A1 adapter** (`adapters/cl-a1`, export `fea-core/adapters/cl-a1`):
+  closed annulus, split ring halves, guided normal contact (nodal or segment),
+  rotational slip, combined rotation and axial slip, local strip and the
+  parametric joint (hole, fillet, elastic pin). `runClA1(kind, input)` takes
+  the workbench's solver ids. The meshes, contact, Newton and cap iteration
+  are CL-A1's code; the element, the PCG and both friction return maps are
+  fea-core's. Units stay N, mm, MPa inside the adapter because CL-A1's
+  convergence references are written in those units.
+- **PU-A1 platen** (`adapters/pu-a1/platen.js`, export
+  `fea-core/adapters/pu-a1/platen`): the quarter-symmetry annulus that the
+  workbench's six CAST cases use, arithmetic unchanged.
+- **One friction law.** CL-A1's scalar and vector return maps are now calls
+  to `frictionReturn`. The scalar map keeps CL-A1's strict stick test. For
+  the vector map the Newton tangent at a zero cap with no trial motion is a
+  named convention, `input.tangentConvention`: `'cl-a1'` (default, CL-A1
+  R02's stick tangent) or `'fea-core'` (zero tangent). On the four resolved
+  combined cases both give the same accepted states (displacements within
+  3e-13 relative); the default stays CL-A1's until the owner decides.
+
+### What the workbench parity covers
+
+`parity/cl-a1/workbench-oracle.json` holds the workbench's own results,
+written by `capture-workbench.mjs` from 3D_Converters main aec1e39 (every file
+it reads is blob-checked): each case's input, the values the workbench shows
+(through the workbench's own reducers, copied in `parity/cl-a1/workbench`)
+and a summary of the whole solver result (every number by path; long arrays
+as norm, sum, largest value and a SHA-256 of their bytes).
+
+- 25 cases (annulus, platen, split, normal contact, local, joint) match bit
+  for bit, field hashes included.
+- The 10 slip cases run on fea-core's friction kernel and match within 1e-7
+  relative (measured differences are about 1e-13 on displacements); Newton
+  counts may differ by one iteration, and every accepted step stays under
+  CL-A1's own acceptance limits. The three cases the workbench leaves
+  unresolved (low closure, open) are unresolved in the same way.
+
 ## Checks
 
 Run from this folder (no install step; there are no dependencies):
@@ -190,12 +240,16 @@ npm run check
 | `test/path-driver.test.js` | Staged path driver on small problems: Newton, cutbacks and minimum step, event refinement, pause and resume, checkpoint refusals, input refusals |
 | `test/pu-a1-full-model.test.js` | PU-A1 full U-bolt model on fea-core against R10 step by step for 14 cases, PR460's saved history receipt and scaling rows, pause and resume, checkpoint refusals, a run without screens, equilibrium per step |
 | `test/pu-a1-seat.test.js` | Coupled and progressive seat against R10 (PR460 head beb1680): kernels, 16 assemblies, unassessed seats, seat law per step, pause and resume, refusals |
+| `test/q4-plane.test.js` | Q4 plane stress and strain constants, patch test on a distorted element, Jacobian and PCG refusals |
+| `test/cl-a1-workbench-parity.test.js` | All 35 FEA Benchmark Workbench cases against the workbench's own results, both tangent conventions, CL-A1 return-map edges, refusals |
 | `parity/lfea/capture-lfea-parity.mjs --check` | The LFEA fixture still matches a fresh run of the LFEA solver |
 
 ## Not yet here
 
 Bundle build and byte-identical rebuild check, phase 0 golden capture,
-PCG, iterative refinement, element releases, offsets and member loads, a
-sparse nonsymmetric solver for large nonlinear models (both drivers use dense
-LU, so the PU-A1 adapter runs about 1.5 to 2 times slower than R10), and the
-CL-A1 adapter, which waits on 3D_Converters PR457.
+iterative refinement, element releases, offsets and member loads, a sparse
+nonsymmetric solver for large nonlinear models (both drivers use dense LU, so
+the PU-A1 adapter runs about 1.5 to 2 times slower than R10). The CL-A1
+adapter covers the solvers the workbench runs; CL-A1's pin contact, bearing
+and joint stand inside it as CL-A1 wrote them, and the CL-A1 app itself
+still runs its own copies until its owner opts in.
