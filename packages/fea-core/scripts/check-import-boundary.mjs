@@ -9,6 +9,9 @@
  * 3. Only parity/lfea/capture-lfea-parity.mjs inside packages/fea-core may
  *    import from the rest of the repository (it reads LFEA to capture
  *    parity fixtures).
+ * 4. Each app adapter under adapters/<app>/ imports only src/ and its own
+ *    folder, so adapters stay independent of each other and of the parity
+ *    oracles (src/ never imports an adapter, by rule 1).
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
@@ -17,6 +20,7 @@ import { fileURLToPath } from 'node:url';
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const repoRoot = resolve(packageRoot, '..', '..');
 const srcRoot = join(packageRoot, 'src');
+const adaptersRoot = join(packageRoot, 'adapters');
 const CODE = /\.(m?js|cjs|ts|tsx|jsx)$/;
 const SKIP = new Set(['node_modules', '.git', 'dist', 'build', 'coverage']);
 const IMPORT = /(?:import|export)\s[^'"]*?from\s*['"]([^'"]+)['"]|import\s*\(\s*['"]([^'"]+)['"]\s*\)|require\(\s*['"]([^'"]+)['"]\s*\)|^\s*import\s*['"]([^'"]+)['"]/gm;
@@ -53,6 +57,10 @@ for (const file of walk(packageRoot)) {
     }
     const target = resolve(dirname(file), spec);
     if (inside(file, srcRoot) && !inside(target, srcRoot)) problems.push(`${rel} imports ${relative(repoRoot, target)}, outside packages/fea-core/src.`);
+    if (inside(file, adaptersRoot)) {
+      const own = join(adaptersRoot, relative(adaptersRoot, file).split(sep)[0]);
+      if (!inside(target, srcRoot) && !inside(target, own)) problems.push(`${rel} imports ${relative(repoRoot, target)}; an adapter imports only src/ and its own folder.`);
+    }
     if (!inside(target, packageRoot) && !allowedOutside) problems.push(`${rel} imports ${relative(repoRoot, target)}, outside packages/fea-core.`);
   }
 }

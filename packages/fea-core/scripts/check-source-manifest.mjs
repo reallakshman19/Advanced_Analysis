@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Checks SOURCE_MANIFEST.json against the repository:
- * - every file under src/ and parity/ that is code or data is listed;
+ * - every file under src/, adapters/ and parity/ that is code or data is listed;
  * - every advanced_analysis source blob still exists at the recorded commit
  *   (needs git history; CI checks out with fetch-depth 0);
  * - files marked COPIED differ from their source only in comment lines and
@@ -21,6 +21,8 @@ const listed = new Set(manifest.files.map((f) => f.file));
 const NEW_FILES = new Set([
   'src/errors.js', 'src/model.js', 'src/index.js', 'parity/lfea/capture-lfea-parity.mjs',
   'src/nonlinear/lu.js', 'src/nonlinear/checkpoint-codec.js', 'src/nonlinear/operators.js',
+  'parity/pu-a1/full-model/cases.js', 'parity/pu-a1/full-model/cases.json',
+  'parity/pu-a1/full-model/capture-r10-full-model.mjs',
 ]);
 function walk(dir, out = []) {
   for (const name of readdirSync(dir)) {
@@ -30,7 +32,7 @@ function walk(dir, out = []) {
   }
   return out;
 }
-for (const file of [...walk(join(packageRoot, 'src')), ...walk(join(packageRoot, 'parity'))]) {
+for (const file of [...walk(join(packageRoot, 'src')), ...walk(join(packageRoot, 'adapters')), ...walk(join(packageRoot, 'parity'))]) {
   if (!listed.has(file) && !NEW_FILES.has(file)) problems.push(`${file} is not in SOURCE_MANIFEST.json and not declared new.`);
 }
 

@@ -1,0 +1,21 @@
+{
+  "schema": "fea-core-pu-a1-full-model-cases-1",
+  "base": "history-fixture.json",
+  "note": "Each case is history-fixture.json with the listed fields replaced (dotted paths). 'saved' cases are the configurations PR460 itself ran and saved (common-fea/history-verification.cjs and scaling-cross-app-local.json); 'extra' cases were added for fea-core to cover the left-right schedule, torque mode, the coupled ring and guide clearance.",
+  "cases": [
+    { "id": "history-base", "group": "saved", "patch": {} },
+    { "id": "balanced", "group": "saved", "patch": { "caseId": "balanced", "analysis.segments": 8 } },
+    { "id": "unequal", "group": "saved", "patch": { "caseId": "unequal", "analysis.segments": 8, "preload.left_N": 1500, "preload.right_N": 2500 } },
+    { "id": "exchanged", "group": "saved", "patch": { "caseId": "exchanged", "analysis.segments": 8, "preload.left_N": 2500, "preload.right_N": 1500 } },
+    { "id": "frictionless", "group": "saved", "patch": { "caseId": "frictionless", "analysis.segments": 8, "contact.muUpper": 0, "contact.muLower": 0, "loads.mode": "rotation", "loads.vertical_kN": 0.05, "loads.reverse": "yes", "analysis.maxAngle_deg": 0.05 } },
+    { "id": "reversal", "group": "saved", "patch": { "caseId": "reversal", "analysis.segments": 8, "contact.muUpper": 0.3, "contact.muLower": 0.3, "loads.mode": "rotation", "loads.vertical_kN": 0.05, "loads.reverse": "yes", "analysis.maxAngle_deg": 0.05 } },
+    { "id": "rigid", "group": "saved", "patch": { "caseId": "rigid", "analysis.segments": 8, "geometry.memberModel": "Rigid reference" } },
+    { "id": "segments-16", "group": "saved", "patch": { "analysis.segments": 16 } },
+    { "id": "segments-24", "group": "saved", "patch": { "analysis.segments": 24 } },
+    { "id": "segments-32", "group": "saved", "patch": { "analysis.segments": 32 } },
+    { "id": "left-right", "group": "extra", "patch": { "analysis.segments": 8, "preload.schedule": "left-right" } },
+    { "id": "torque", "group": "extra", "patch": { "analysis.segments": 8, "loads.mode": "torque", "loads.vertical_kN": 0.05, "loads.torque_kNm": 0.02 } },
+    { "id": "coupled-ring", "group": "extra", "patch": { "analysis.segments": 8, "geometry.carrierModel": "Coupled ring reference", "geometry.carrierHarmonics": 8 } },
+    { "id": "guide-clearance", "group": "extra", "patch": { "analysis.segments": 8, "contact.guideClearance_mm": 0.5, "loads.mode": "rotation", "loads.vertical_kN": 0.05, "analysis.maxAngle_deg": 0.2 } }
+  ]
+}

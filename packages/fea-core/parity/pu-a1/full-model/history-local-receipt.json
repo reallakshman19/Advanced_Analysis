@@ -1,0 +1,316 @@
+{
+  "baseline": "2c70c4345a2edede360e092447363e7fddb4c498",
+  "scope": "Actual production worker executed in isolated V8; one full baseline/current assembly, one Gravity checkpoint continuation, corrupt/mismatched inputs, independent M1 nodal assembly and pure bending. Expanded six-fixture/ten restart and 90 full solver timing runs are CI tasks, not local results.",
+  "checks": [
+    {
+      "id": "C1-production-force-history-parity",
+      "pass": true,
+      "detail": {
+        "oldSteps": 65,
+        "newSteps": 65
+      }
+    },
+    {
+      "id": "C2-real-gravity-restart",
+      "pass": true,
+      "detail": {
+        "paused": 49,
+        "resumed": 65,
+        "verification": {
+          "ok": true,
+          "reason": null,
+          "verification": {
+            "coordinates_mm": 0,
+            "force_N": 0,
+            "residual_N": 0.0004133383035878069
+          }
+        }
+      }
+    },
+    {
+      "id": "C3-cut-face-sign-pure-bending",
+      "pass": true,
+      "detail": {
+        "nodalMoments": [
+          1963.4954084936207,
+          -1963.4954084936207
+        ],
+        "cutMoment": -1963.4954084936207,
+        "normal": {
+          "axial_MPa": 0,
+          "innerNormal_MPa": -20.000000000000004,
+          "outerNormal_MPa": 20.000000000000004,
+          "peakAbsNormal_MPa": 20.000000000000004,
+          "neutralRadius_mm": null,
+          "convention": "Positive signed section moment tensions inner fibre. Normal stress only; existing conservative combined screen retained."
+        }
+      }
+    },
+    {
+      "id": "C4-independent-M1-nodal-equilibrium",
+      "pass": true,
+      "detail": {
+        "delta": 0,
+        "maxForce_N": 5.183590019441908e-7,
+        "maxMoment_Nmm": 0.0000046473317522644856
+      }
+    },
+    {
+      "id": "C5-corrupt-checkpoint-negative-control",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "id": "G1-changed-mechanical-case-fresh-path",
+      "pass": true,
+      "detail": {
+        "ok": false,
+        "reason": "Mechanical case or analysis settings changed",
+        "verification": null
+      }
+    },
+    {
+      "id": "G2-restart-does-not-mutate-original",
+      "pass": true,
+      "detail": null
+    }
+  ],
+  "pausedSteps": 49,
+  "fullSteps": 65,
+  "fullEnergy": {
+    "work": 0.8423201125257549,
+    "recoverable": 0.84232009664359,
+    "dissipation": 7.053696204902767e-17,
+    "unmatchedLoadKeys": [],
+    "error": 1.5882164846010518e-8,
+    "relative": 1.5882164846010518e-8
+  },
+  "finalLeg_N": [
+    1845.9024133727476,
+    2221.524711392308
+  ],
+  "memberPath": {
+    "schema": "member-local-equilibrium-1",
+    "nodes": [
+      [
+        -83.14997765149118,
+        -57.147614258637795,
+        -0.000038831820175159025
+      ],
+      [
+        -65.14997766506801,
+        -57.1483132395448,
+        -0.00003883317751249352
+      ],
+      [
+        0,
+        -57.15,
+        0
+      ],
+      [
+        65.14996981470334,
+        -57.148449264233655,
+        0.000032571962019224756
+      ],
+      [
+        349.99996978844393,
+        -57.14438457390671,
+        0.000005051266860932804
+      ],
+      [
+        394.99996978788994,
+        -57.144157903149846,
+        0.00000503005846501844
+      ]
+    ],
+    "referenceIndex": 2,
+    "loads": [
+      {
+        "node": 0,
+        "key": "member0",
+        "force_N": [
+          0.000042673505933214095,
+          -0.8424932230792622
+        ],
+        "moment_Nmm": 0
+      },
+      {
+        "node": 1,
+        "key": "member1",
+        "force_N": [
+          0.00019712788990815293,
+          -3.8918506388355922
+        ],
+        "moment_Nmm": 0
+      },
+      {
+        "node": 2,
+        "key": "member2",
+        "force_N": [
+          0.00030890876794987756,
+          -6.098714831512659
+        ],
+        "moment_Nmm": 0
+      },
+      {
+        "node": 3,
+        "key": "member3",
+        "force_N": [
+          0.0008297626153680519,
+          -16.381812670985656
+        ],
+        "moment_Nmm": 0
+      },
+      {
+        "node": 4,
+        "key": "member4",
+        "force_N": [
+          0.0007819919962261483,
+          -15.438688312927482
+        ],
+        "moment_Nmm": 0
+      },
+      {
+        "node": 5,
+        "key": "member5",
+        "force_N": [
+          0.00010668376483303525,
+          -2.1062330576981556
+        ],
+        "moment_Nmm": 0
+      },
+      {
+        "node": 1,
+        "key": "hardwareL",
+        "force_N": [
+          0.00003998141145046375,
+          -0.7893438202353554
+        ],
+        "moment_Nmm": 0
+      },
+      {
+        "node": 3,
+        "key": "hardwareR",
+        "force_N": [
+          0.00003998141145046375,
+          -0.7893438202353554
+        ],
+        "moment_Nmm": 0
+      },
+      {
+        "node": 4,
+        "key": "payload0",
+        "force_N": [
+          0.002532572649219899,
+          -49.99999993586076
+        ],
+        "moment_Nmm": 0
+      },
+      {
+        "node": 1,
+        "key": "seat-guide-left",
+        "force_N": [
+          87.50511714718681,
+          1845.9024133727476
+        ],
+        "moment_Nmm": 0
+      },
+      {
+        "node": 3,
+        "key": "seat-guide-right",
+        "force_N": [
+          -118.29620393109856,
+          2221.5247113923074
+        ],
+        "moment_Nmm": 0
+      }
+    ],
+    "elements": [
+      {
+        "i": 0,
+        "j": 1,
+        "N": -0.00007540014242598164,
+        "V": -0.8424927044161283,
+        "M1": 0.0000046473317522644856,
+        "M2": -15.164873326817583,
+        "stress": 0.0029578565447536736
+      },
+      {
+        "i": 1,
+        "j": 2,
+        "N": -87.45774870258674,
+        "V": 1840.3809906234994,
+        "M1": 15.164877705895309,
+        "M2": 119885.61559681641,
+        "stress": 13.342474468620702
+      },
+      {
+        "i": 2,
+        "j": 3,
+        "N": -118.24105141516621,
+        "V": -2136.811448642315,
+        "M1": -119878.25008409534,
+        "M2": -19334.95133410042,
+        "stress": 13.757883771041707
+      },
+      {
+        "i": 3,
+        "j": 4,
+        "N": 0.002457423840873551,
+        "V": 67.54492134851301,
+        "M1": 19334.951333916615,
+        "M2": -94.78048760752468,
+        "stress": 1.956995665494967
+      },
+      {
+        "i": 4,
+        "j": 5,
+        "N": 0.00009584285483773175,
+        "V": 2.1062330200465174,
+        "M1": 94.78048676077799,
+        "M2": -8.586491455808892e-7,
+        "stress": 0.011452239483501431
+      }
+    ],
+    "residuals": [
+      [
+        1.0730064985640107e-8,
+        5.163703914456974e-7,
+        0.0000046473317522644856
+      ],
+      [
+        -2.5842965101219306e-8,
+        -5.183590019441908e-7,
+        0.000004379077726213154
+      ],
+      [
+        30.786207130909986,
+        -3971.088644454916,
+        7.3655127210658975
+      ],
+      [
+        -2.9096781872794963e-8,
+        3.303739504190162e-9,
+        -1.838052412495017e-7
+      ],
+      [
+        2.447439467032249e-7,
+        -3.824456484835537e-8,
+        -8.467466869888085e-7
+      ],
+      [
+        -2.3154482338400397e-7,
+        3.8161131588054786e-8,
+        -8.586491455808892e-7
+      ]
+    ],
+    "maxFreeForce_N": 5.183590019441908e-7,
+    "maxFreeMoment_Nmm": 0.0000046473317522644856,
+    "referenceAction_N_Nmm": [
+      30.786207130909986,
+      -3971.088644454916,
+      7.3655127210658975
+    ],
+    "scope": "Local M1 free-node force/moment residual; centre action is the generalized kinematic reference reaction, not a separate physical support. Nut and guide transfer remains planar force-only."
+  }
+}

@@ -1,5 +1,6 @@
 /**
- * fea-core public entry point (phase 1: linear static core).
+ * fea-core public entry point: linear static core (phase 1), nonlinear
+ * kernels and driver (phase 2), staged path driver for app adapters (phase 3).
  *
  * Everything a caller needs is exported here. Modules under linear-solve/
  * are the copied sparse/dense primitives and are exported for checks only.
@@ -28,3 +29,4 @@ export { corotationalBeam2D } from './kernels/corotational-beam.js';
 export { luSolve } from './nonlinear/lu.js';
 export { NONLINEAR_ENGINE, NONLINEAR_DEFAULTS, RUN_STATUS, solveNonlinearStatic, prepareNonlinearModel, createCheckpoint, readCheckpoint } from './nonlinear/driver.js';
 export { stableStringify, fnv1a } from './nonlinear/checkpoint-codec.js';
+export { PATH_DRIVER, PATH_DEFAULTS, newtonSolve, groupedTangent, solveActiveSet, solveStagedPath } from './nonlinear/path-driver.js';

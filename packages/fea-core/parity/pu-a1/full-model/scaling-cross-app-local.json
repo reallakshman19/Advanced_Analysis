@@ -1,0 +1,520 @@
+{
+  "scope": "Actual PU-A1 complete solver and CL-A1 scalar reductions from exact source, analytical not physical. Single cold/warm mixed timing per scale not performance claim; CI runs 30 paired repetitions per scale.",
+  "baseline": "5de3aa5125129c6af44f343d9ae91c6535fb545a",
+  "clHead": "6dbf4988d572c6126d83c53edc06703991ca1721",
+  "checks": [
+    {
+      "id": "C1-actual-complete-path-parity-three-scales",
+      "pass": true,
+      "detail": [
+        {
+          "segments": 16,
+          "rodNodes": 25,
+          "oldMs": 1872,
+          "newMs": 1565,
+          "status": "Completed selected path",
+          "steps": 65,
+          "exact": true
+        },
+        {
+          "segments": 24,
+          "rodNodes": 39,
+          "oldMs": 2623,
+          "newMs": 2398,
+          "status": "Completed selected path",
+          "steps": 66,
+          "exact": true
+        },
+        {
+          "segments": 32,
+          "rodNodes": 51,
+          "oldMs": 3392,
+          "newMs": 3293,
+          "status": "Completed selected path",
+          "steps": 66,
+          "exact": true
+        }
+      ]
+    },
+    {
+      "id": "C2-actual-reversal-parity",
+      "pass": true,
+      "detail": {
+        "steps": 122
+      }
+    },
+    {
+      "id": "C3-cache-exact-layout-identity",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "id": "C4-six-cross-application-scalar-traction-fixtures",
+      "pass": true,
+      "detail": [
+        {
+          "gap": -0.1,
+          "mu": 0.3,
+          "traction": true,
+          "plastic": true
+        },
+        {
+          "gap": -0.1,
+          "mu": 0.3,
+          "traction": true,
+          "plastic": true
+        },
+        {
+          "gap": -0.1,
+          "mu": 0.3,
+          "traction": true,
+          "plastic": true
+        },
+        {
+          "gap": -0.1,
+          "mu": 0.3,
+          "traction": true,
+          "plastic": true
+        },
+        {
+          "gap": 0.1,
+          "mu": 0.3,
+          "traction": true,
+          "plastic": true
+        },
+        {
+          "gap": -0.1,
+          "mu": 0,
+          "traction": true,
+          "plastic": true
+        }
+      ]
+    },
+    {
+      "id": "C5-zero-cap-tangent-distinction-disclosed",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "id": "G1-cache-not-checkpoint-state",
+      "pass": true,
+      "detail": {
+        "ok": true,
+        "reason": null,
+        "verification": {
+          "coordinates_mm": 0,
+          "force_N": 0,
+          "residual_N": 0.0004133383035878069
+        }
+      }
+    },
+    {
+      "id": "G2-worker-source-parity-and-state-isolation",
+      "pass": true,
+      "detail": null
+    }
+  ],
+  "rows": [
+    {
+      "segments": 16,
+      "rodNodes": 25,
+      "oldMs": 1872,
+      "newMs": 1565,
+      "status": "Completed selected path",
+      "steps": 65,
+      "exact": true
+    },
+    {
+      "segments": 24,
+      "rodNodes": 39,
+      "oldMs": 2623,
+      "newMs": 2398,
+      "status": "Completed selected path",
+      "steps": 66,
+      "exact": true
+    },
+    {
+      "segments": 32,
+      "rodNodes": 51,
+      "oldMs": 3392,
+      "newMs": 3293,
+      "status": "Completed selected path",
+      "steps": 66,
+      "exact": true
+    }
+  ],
+  "comparisons": [
+    {
+      "gap": -0.1,
+      "ds": 0.02,
+      "prev": 0,
+      "mu": 0.3,
+      "cap": 30,
+      "pu": {
+        "p": 100,
+        "t": -4,
+        "trial": -4,
+        "plastic": 0,
+        "slip": false,
+        "open": false,
+        "D": 0,
+        "U": 5.04
+      },
+      "clCoupled": {
+        "q": [
+          4,
+          0
+        ],
+        "tangent": [
+          [
+            200,
+            0
+          ],
+          [
+            0,
+            200
+          ]
+        ],
+        "energy": 0.04,
+        "plastic": [
+          0,
+          0
+        ],
+        "state": "stick"
+      },
+      "clVector": {
+        "force": [
+          4,
+          0
+        ],
+        "slip": [
+          0,
+          0
+        ],
+        "tangent": [
+          [
+            200,
+            0
+          ],
+          [
+            0,
+            200
+          ]
+        ],
+        "energy": 0.04
+      },
+      "tractionParity": true,
+      "plasticParity": true
+    },
+    {
+      "gap": -0.1,
+      "ds": 0.5,
+      "prev": 0,
+      "mu": 0.3,
+      "cap": 30,
+      "pu": {
+        "p": 100,
+        "t": -30,
+        "trial": -100,
+        "plastic": 0.35,
+        "slip": true,
+        "open": false,
+        "D": 10.5,
+        "U": 7.25
+      },
+      "clCoupled": {
+        "q": [
+          30,
+          0
+        ],
+        "tangent": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            60
+          ]
+        ],
+        "energy": 12.75,
+        "plastic": [
+          0.35,
+          0
+        ],
+        "state": "slip"
+      },
+      "clVector": {
+        "force": [
+          30,
+          0
+        ],
+        "slip": [
+          0.35,
+          0
+        ],
+        "tangent": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            60
+          ]
+        ],
+        "energy": 12.75
+      },
+      "tractionParity": true,
+      "plasticParity": true
+    },
+    {
+      "gap": -0.1,
+      "ds": -0.5,
+      "prev": 0,
+      "mu": 0.3,
+      "cap": 30,
+      "pu": {
+        "p": 100,
+        "t": 30,
+        "trial": 100,
+        "plastic": -0.35,
+        "slip": true,
+        "open": false,
+        "D": 10.5,
+        "U": 7.25
+      },
+      "clCoupled": {
+        "q": [
+          -30,
+          0
+        ],
+        "tangent": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            60
+          ]
+        ],
+        "energy": 12.75,
+        "plastic": [
+          -0.35,
+          0
+        ],
+        "state": "slip"
+      },
+      "clVector": {
+        "force": [
+          -30,
+          0
+        ],
+        "slip": [
+          -0.35,
+          0
+        ],
+        "tangent": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            60
+          ]
+        ],
+        "energy": 12.75
+      },
+      "tractionParity": true,
+      "plasticParity": true
+    },
+    {
+      "gap": -0.1,
+      "ds": -0.3,
+      "prev": -30,
+      "mu": 0.3,
+      "cap": 30,
+      "pu": {
+        "p": 100,
+        "t": 30,
+        "trial": 30,
+        "plastic": 0,
+        "slip": false,
+        "open": false,
+        "D": 0,
+        "U": 7.25
+      },
+      "clCoupled": {
+        "q": [
+          -30,
+          0
+        ],
+        "tangent": [
+          [
+            200,
+            0
+          ],
+          [
+            0,
+            200
+          ]
+        ],
+        "energy": 2.25,
+        "plastic": [
+          0,
+          0
+        ],
+        "state": "stick"
+      },
+      "clVector": {
+        "force": [
+          -30,
+          0
+        ],
+        "slip": [
+          0,
+          0
+        ],
+        "tangent": [
+          [
+            200,
+            0
+          ],
+          [
+            0,
+            200
+          ]
+        ],
+        "energy": 2.25
+      },
+      "tractionParity": true,
+      "plasticParity": true
+    },
+    {
+      "gap": 0.1,
+      "ds": 0.2,
+      "prev": 20,
+      "mu": 0.3,
+      "cap": 0,
+      "pu": {
+        "p": 0,
+        "t": 0,
+        "trial": -20,
+        "plastic": 0.1,
+        "slip": false,
+        "open": true,
+        "D": 0,
+        "U": 0
+      },
+      "clCoupled": {
+        "q": [
+          0,
+          0
+        ],
+        "tangent": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "energy": 0,
+        "plastic": [
+          0.1,
+          0
+        ],
+        "state": "open-or-zero-friction"
+      },
+      "clVector": {
+        "force": [
+          0,
+          0
+        ],
+        "slip": [
+          0.1,
+          0
+        ],
+        "tangent": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "energy": 0
+      },
+      "tractionParity": true,
+      "plasticParity": true
+    },
+    {
+      "gap": -0.1,
+      "ds": 0,
+      "prev": 0,
+      "mu": 0,
+      "cap": 0,
+      "pu": {
+        "p": 100,
+        "t": 0,
+        "trial": 0,
+        "plastic": 0,
+        "slip": false,
+        "open": false,
+        "D": 0,
+        "U": 5
+      },
+      "clCoupled": {
+        "q": [
+          0,
+          0
+        ],
+        "tangent": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "energy": 0,
+        "plastic": [
+          0,
+          0
+        ],
+        "state": "open-or-zero-friction"
+      },
+      "clVector": {
+        "force": [
+          0,
+          0
+        ],
+        "slip": [
+          0,
+          0
+        ],
+        "tangent": [
+          [
+            200,
+            0
+          ],
+          [
+            0,
+            200
+          ]
+        ],
+        "energy": 0
+      },
+      "tractionParity": true,
+      "plasticParity": true
+    }
+  ]
+}
