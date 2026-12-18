@@ -18,6 +18,7 @@
     "build:pages": "node scripts/advanced-shell-contract-check.mjs && vite build --config vite.pages.config.js && node scripts/bundle-chunk-check.mjs docs/site",
     "build:site": "node scripts/advanced-shell-contract-check.mjs && vite build --base /Advanced_Analysis/ && node scripts/bundle-chunk-check.mjs && vite build --config vite.flange.config.js && node scripts/site-add-flange.mjs",
     "check:advanced-shell": "node scripts/advanced-shell-contract-check.mjs",
+    "check:application-flange-link": "node scripts/application-flange-link-check.mjs",
     "check:master-data-containment": "node scripts/master-data-containment-check.mjs",
     "check:core-fea": "node scripts/run-core-fea-checks.mjs",
     "check:doc-drift": "node scripts/doc-drift-check.mjs",

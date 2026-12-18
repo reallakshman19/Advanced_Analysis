@@ -14,6 +14,9 @@ import { EventBus } from './event-bus.js';
 import { APPLICATION_EVENTS, EVENT_TOPICS } from './event-topics.js';
 import { LoadCalcConsumerController } from './load-calc-consumer-controller.js';
 
+/** Relative address of the flange design page, served beside index.html. */
+export const FLANGE_PAGE_HREF = 'flange.html';
+
 /**
  * Owns only Advanced Analysis top-level navigation and view lifecycle.
  *
@@ -189,7 +192,10 @@ export class ApplicationShellView {
   init(registry) {
     if (!this.navElement) return;
     const byId = new Map(registry.consumers.map((row) => [row.consumerId, row]));
-    this.navElement.replaceChildren(...APPLICATION_NAVIGATION_ORDER_V12.map((id) => this.navigationItem(byId.get(id))));
+    this.navElement.replaceChildren(
+      ...APPLICATION_NAVIGATION_ORDER_V12.map((id) => this.navigationItem(byId.get(id))),
+      this.flangePageItem(),
+    );
     this.navElement.addEventListener('keydown', this.keydownHandler);
   }
 
@@ -231,6 +237,27 @@ export class ApplicationShellView {
     reason.className = 'application-navigation__reason';
     reason.hidden = true;
     wrapper.append(button, reason);
+    return wrapper;
+  }
+
+  /**
+   * A link to the separate flange design page. It is not an application view:
+   * it opens flange.html in a new tab, like the InputXML Analyzer link, and the
+   * relative address resolves against the site's own base path.
+   */
+  flangePageItem() {
+    const documentRef = this.rootElement.ownerDocument;
+    const wrapper = documentRef.createElement('div');
+    wrapper.className = 'application-navigation__item';
+    const link = documentRef.createElement('a');
+    link.className = 'application-navigation__link';
+    link.dataset.role = 'application-flange-link';
+    link.href = FLANGE_PAGE_HREF;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.title = 'Flange design (opens in a new tab)';
+    link.innerHTML = '<span>Flange</span><span class="nav-tab-icon" aria-hidden="true">&#8599;</span>';
+    wrapper.append(link);
     return wrapper;
   }
 

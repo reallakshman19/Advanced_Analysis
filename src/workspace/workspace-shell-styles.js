@@ -37,7 +37,7 @@ export function advancedShellStyles() {
       background: linear-gradient(180deg, #0f172a 0%, #090d16 100%);
       border-bottom: 1px solid rgba(255,255,255,0.08);
     }
-    .brand-group, .top-bar-meta, .meta-pill, .application-navigation button,
+    .brand-group, .top-bar-meta, .meta-pill, .application-navigation button, .application-navigation__link,
     .tab-benchmark-status { display: flex; align-items: center; }
     .brand-group { gap: 12px; }
     .brand-logo {
@@ -77,7 +77,7 @@ export function advancedShellStyles() {
     .application-navigation__status { min-height: 20px; padding: 0 12px; color: #fca5a5; font-size: 11px; }
     .application-navigation__item { min-width: 0; position: relative; }
     .application-navigation__reason { display: none !important; }
-    .application-navigation button {
+    .application-navigation button, .application-navigation__link {
       gap: 6px;
       padding: 7px 13px;
       border: 1px solid rgba(255,255,255,0.06);
@@ -89,8 +89,9 @@ export function advancedShellStyles() {
       white-space: nowrap;
       cursor: pointer;
     }
-    .application-navigation button:hover { border-color: var(--accent-blue); color: #fff; background: rgba(56,189,248,0.08); }
-    .application-navigation button:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
+    .application-navigation__link { text-decoration: none; }
+    .application-navigation button:hover, .application-navigation__link:hover { border-color: var(--accent-blue); color: #fff; background: rgba(56,189,248,0.08); }
+    .application-navigation button:focus-visible, .application-navigation__link:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
     .application-navigation button[aria-disabled="true"] { opacity: 0.65; }
     .application-navigation__button--active {
       border-color: var(--accent-gold) !important;
