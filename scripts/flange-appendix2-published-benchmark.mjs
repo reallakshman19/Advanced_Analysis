@@ -8,7 +8,8 @@
  * from them; each case names its source. Results are compared in Appendix 2's
  * own terms: b = 0.5 sqrt(b0) in inches, and moments and stresses divided by
  * the VIII-2 bolt spacing factor Bsc that the hand calculation applies,
- * because Appendix 2 has none. J does not depend on Bsc.
+ * because Appendix 2 has none (except where a case's source printed them
+ * with Bsc applied: publishedIncludesBsc). J does not depend on Bsc.
  *
  * Gated (exit 1 on failure): each published quantity is within its case's
  * tolerance (see TOLERANCES below), and every FEA ring twist model solves.
@@ -135,7 +136,73 @@ const pvElite = (t) => {
   });
 }
 
-// 4. ORNL/Sub/2913-3 (Rodabaugh and Moore, 1976, osti.gov), Table 14: the
+// 4. PV Elite 2012 (January 2012), VIII-1 2010 edition 2011a addenda: channel
+//    weld neck flange (Flng: 3) in the heat exchanger calculation set that
+//    Pressure Vessel Engineering publishes (pveng.com, HeatExchanger_Calcs.pdf,
+//    pp. 11-15). This PV Elite version applies the bolt spacing factor Bsc to
+//    the moments and stresses it prints, so they are compared as printed. The
+//    flange also seats a pass-partition gasket (length 18.125 in, width
+//    0.1565 in, same m and y), which the hand calculation has no term for; m
+//    and y are scaled by k = 1 + lp bPart / (b pi G), which gives the printed
+//    Hp and Wm2 exactly with the same G and b. PV Elite does not corrode t
+//    ("use corrosion allowance in thickness calcs: No"), so t is entered as
+//    1.75 in plus the 0.0625 in allowance. Bolt root area: 3.232 in2 / 16.
+{
+  const c = 0.0625, k = 1 + (18.125 * 0.1565) / (0.25 * Math.PI * 18.625);
+  const g = { A: 23.5 * IN, B: 18.125 * IN, C: 21.75 * IN, t: (1.75 + c) * IN, g0: 0.1875 * IN, g1: 0.5625 * IN, h: 1.125 * IN,
+    boltCount: 16, boltDia: 0.625 * IN, boltRootArea: (3.232 / 16) * IN * IN, gasketId: 18.125 * IN, gasketOd: 19.125 * IN, faceId: 18.125 * IN, faceOd: 19.75 * IN };
+  cases.push({
+    id: 'PV Elite 2012 sample, channel weld neck flange, 18.125 in bore',
+    source: 'Pressure Vessel Engineering, PV Elite 2012 heat exchanger calculation set (pveng.com), Ch. Flange Flng: 3',
+    confidence: 'High: vendor-published output, every input and result printed; partition gasket folded into m and y',
+    publishedIncludesBsc: true,
+    tolerance: () => 1.5,
+    input: { geometry: g, corrosion: c * IN, gasket: { m: 2.5 * k, y: 2900 * k * PSI }, design: { P: 150 * PSI, Fa: 0, Me: 0 },
+      allowables: { Sfo: 17800 * PSI, Sfa: 20000 * PSI, Sb: 25000 * PSI, Sa: 25000 * PSI }, modulus: { Eop: 26.0e6 * PSI, Eamb: 29.4e6 * PSI } },
+    profile: customProfile('PVELITE-2012-CHANNEL', { ...g, t: 1.75 * IN, B: (18.125 + 2 * c) * IN, g0: (0.1875 - c) * IN, g1: (0.5625 - c) * IN }),
+    published: {
+      'gasket.b': 0.25 * IN, 'gasket.G': 18.625 * IN, 'loads.H': 40867.09 * LBF, 'loads.Hp': 13098.453 * LBF,
+      'loads.HD': 39238.004 * LBF, 'loads.HT': 1629.086 * LBF, 'loads.Wo': 53965.543 * LBF, 'loads.Wg': 50647.352 * LBF,
+      'loads.Am': 2.159 * IN * IN, 'loads.W': 67382.77 * LBF,
+      'arms.hD': 1.5 * IN, 'arms.hT': 1.6562 * IN, 'arms.hG': 1.5625 * IN, 'boltSpacing.Bsc': 1.1893,
+      'moments.Mop': 8129 * 12 * LBF * IN, 'moments.Matm': 10435 * 12 * LBF * IN,
+      'factors.K': 1.288, 'factors.T': 1.803, 'factors.U': 8.595, 'factors.Y': 7.822, 'factors.Z': 4.039,
+      'factors.F': 0.736, 'factors.V': 0.081, 'factors.f': 2.93, 'factors.L': 3.161,
+      'operating.SH': 19821.01 * PSI, 'operating.SR': 1180.33 * PSI, 'operating.ST': 8883.92 * PSI, 'operating.SA': 14352.46 * PSI,
+      'seating.SH': 25442.91 * PSI, 'seating.SR': 1515.11 * PSI, 'seating.ST': 11403.7 * PSI, 'seating.SA': 18423.3 * PSI,
+      'operating.boltStress': 16697.26 * PSI, 'seating.boltStress': 15670.59 * PSI,
+      'operating.J': 0.593, 'seating.J': 0.674,
+    },
+  });
+}
+
+// 5. ASME PTB-3-2013 Example E4.16.1, reworked to VIII-1 in PTB-4-2013:
+//    integral girth flange, values as quoted on Kezar Engineering's
+//    validation page (kezareng.com/validation; the PTB documents are not
+//    freely published). Only operating SH, J and L are quoted, and no bolting:
+//    the quoted results carry no bolt spacing factor, so 60 bolts of 1 in are
+//    entered to give Bsc = 1. The quoted Mo (206,634.6 in-lb) and L match only
+//    with t = 1.4375 in not reduced by the 0.125 in allowance, so t is entered
+//    as 1.5625 in. b0 = 0.2031 in (sketch 2), G = 29.5 in. y, the allowables
+//    and the seating modulus do not enter these results.
+{
+  const c = 0.125, b0 = 0.2031;
+  const g = { A: 32.875 * IN, B: 26.0 * IN, C: 31.25 * IN, t: (1.4375 + c) * IN, g0: 0.4375 * IN, g1: 0.8125 * IN, h: 2.125 * IN,
+    boltCount: 60, boltDia: 1 * IN, boltRootArea: 0.551 * IN * IN, gasketId: (29.5 - 2 * b0) * IN, gasketOd: (29.5 + 2 * b0) * IN,
+    faceId: (29.5 - 2 * b0) * IN, faceOd: (29.5 + 2 * b0) * IN };
+  cases.push({
+    id: 'PTB-4 E4.16.1, integral girth flange, 26 in bore',
+    source: 'ASME PTB-3-2013 / PTB-4-2013 Example E4.16.1, as quoted on kezareng.com/validation',
+    confidence: 'Medium: secondary quotation of three results; bolting not quoted (Bsc = 1)',
+    tolerance: () => 0.5,
+    input: { geometry: g, corrosion: c * IN, gasket: { m: 3.75, y: 1 }, design: { P: 135 * PSI, Fa: 0, Me: 0 },
+      allowables: { Sfo: 1, Sfa: 1, Sb: 1, Sa: 1 }, modulus: { Eop: 26.0e6 * PSI, Eamb: 26.0e6 * PSI } },
+    profile: customProfile('PTB-E4.16.1', { ...g, t: 1.4375 * IN, B: (26 + 2 * c) * IN, g0: (0.4375 - c) * IN, g1: (0.8125 - c) * IN }),
+    published: { 'operating.SH': 17789.3 * PSI, 'operating.J': 0.8319, 'factors.L': 0.9362 },
+  });
+}
+
+// 6. ORNL/Sub/2913-3 (Rodabaugh and Moore, 1976, osti.gov), Table 14: the
 //    controlling VIII-1 flange stress of B16.5 Class 300 weld neck flanges at
 //    rated pressure (720 psi), m 2.75, y 3,700 psi, gasket from the pipe OD
 //    to the raised face, bolts at 25,000 psi. Read from OCR text; hub wall g0
@@ -190,7 +257,7 @@ for (const kase of cases) {
       value = Math.max(hr(hand.operating), hr(hand.seating));
     } else {
       value = pick(hand, key);
-      if (/^(moments|operating|seating)\./.test(key) && !key.endsWith('.J')) value /= Bsc;
+      if (!kase.publishedIncludesBsc && /^(moments|operating|seating)\./.test(key) && !key.endsWith('.J')) value /= Bsc;
     }
     const feaJ = key.endsWith('.J') && fea && !fea.error ? fea[key.split('.')[0]] : null;
     const diff = pct(value, published);

@@ -12,8 +12,9 @@ Run with `npm run check:flange-appendix2-benchmark`
   effective gasket width, which uses Appendix 2's own b = 0.5 sqrt(b0) in inches.
 - The hand calculation applies the VIII-2 bolt spacing factor Bsc to the moments;
   Appendix 2 has none. Moments and stresses are divided by Bsc before comparison
-  (Bsc is 1.000 for every case here except PV Elite, 1.412, and ORNL NPS 8 and 4,
-  1.008 and 1.059). J does not depend on Bsc.
+  (Bsc is 1.000 for every case here except PV Elite 2008, 1.412, and ORNL NPS 8 and 4,
+  1.008 and 1.059). PV Elite 2012 prints its moments and stresses with Bsc (1.1893)
+  applied, so that case is compared as printed. J does not depend on Bsc.
 - The FEA ring twist (`feaRingTwistRigidity`) is run on a profile built from each
   case's dimensions, with a 1.6 mm raised face under the gasket that is not counted in
   the ring thickness. It is printed beside the published J, not gated.
@@ -25,6 +26,8 @@ Run with `npm run check:flange-appendix2-benchmark`
 | 600# straight hub weld neck, 24 in bore | Codeware COMPRESS sample report (lcec.com) | High: all inputs and results printed | 29 | F -1.19% | 1.5% |
 | Channel weld neck flange, 1117.6 mm bore | PV Elite 2008 output in an IJESAT paper | High, with two inferred inputs (below) | 22 | seating ST +1.54% | 2% |
 | Body flange #1000, 980 mm bore | VES output in an AJER 2020 paper | Medium: gasket m, y and bolt root area assumed | 6 | seating SR -5.20% | 2% operating, 6% seating |
+| Channel weld neck flange, 18.125 in bore | PV Elite 2012 sample calculations published by Pressure Vessel Engineering (pveng.com) | High: all inputs and results printed; partition gasket folded into m and y (below) | 37 | seating SH +1.34% | 1.5% |
+| Integral girth flange, 26 in bore | ASME PTB-3/PTB-4-2013 Example E4.16.1, as quoted on kezareng.com/validation | Medium: three results quoted, no bolting | 3 | SH -0.07% | 0.5% |
 | B16.5 Class 300 NPS 16, 24, 8, 4 | ORNL/Sub/2913-3 (1976), Table 14 | Low: OCR text, assumptions below | 1 each | -8.55% to +8.77% | 10% |
 
 ### COMPRESS sample
@@ -55,6 +58,33 @@ Operating SH, SR and ST are within 1.4%. The seating stresses are 5% low. The pa
 gives no gasket factors or bolt root area, so m 5.5, y 18,000 psi (solid flat Monel)
 and the 1-1/8 in 8UN root area are assumed; the seating bolt load W = (Am + Ab) Sa / 2
 depends directly on these, which accounts for a few percent.
+
+### PV Elite 2012 sample
+
+Pressure Vessel Engineering publishes a PV Elite 2012 heat exchanger calculation set
+(https://www.pveng.com/wp-content/uploads/2016/06/HeatExchanger_Calcs.pdf); the channel
+flange (Flng: 3, pp. 11-15) prints every input and result. Gasket loads, bolt loads,
+moment arms, Bsc, moments and bolt stresses match exactly; K, T, U, Y, Z within 0.03%;
+F, V, f, L within 1.1% (curve fits against PV Elite's own); stresses within 1.34%; J
+within 0.3%. Two inputs as PV Elite used them:
+
+- The flange seats a pass-partition gasket, which the hand calculation has no term for.
+  m and y are scaled by k = 1 + lp bPart / (b pi G) = 1.194, which gives the printed Hp
+  and Wm2 exactly with the same G and b.
+- PV Elite does not take the 0.0625 in corrosion allowance off t, so t is entered as
+  1.8125 in (the hand calculation takes the allowance off t).
+
+### PTB-4 E4.16.1
+
+ASME's PTB-3-2013 Example E4.16.1 (reworked to VIII-1 in PTB-4-2013) is not freely
+published; its operating SH (17,789.3 psi), J (0.8319) and L (0.9362) are taken as quoted
+on Kezar Engineering's validation page (https://kezareng.com/validation). The bolting is
+not quoted and the quoted results carry no bolt spacing factor, so 60 bolts of 1 in are
+entered to give Bsc = 1. As in the PV Elite case, the quoted Mo and L match only with
+t = 1.4375 in not reduced by the 0.125 in allowance (with it reduced, L is 6% low).
+
+No published case found so far has external loads (Fa, Me), so the external-load terms
+(Moe and 4 Me / G in the bolt area) are still not checked against a published result.
 
 ### ORNL 1976 Table 14
 

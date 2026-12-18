@@ -14,6 +14,7 @@
  * any result is used for design.
  */
 import pinned from './pipecomponentdata-pinned-rows.json' with { type: 'json' };
+import databaseFill from './flange-database-fill.json' with { type: 'json' };
 
 export const FLANGE_PROFILE_SCHEMA = 'flange-axisymmetric-profile/v1';
 
@@ -36,7 +37,39 @@ export const BORE_SOURCES = Object.freeze({
   SOURCE_LONG_NECK_ID: 'SOURCE_LONG_NECK_ID_COLUMN',
   OWNER_INPUT: 'OWNER_INPUT',
   PIPE_SCHEDULE_TEST_BORE: 'PIPE_SCHEDULE_TEST_BORE',
+  /** Filled by the database: Schedule STD bore from the owner's PV Elite data. */
+  DATABASE_FILL_PVELITE: 'PVELITE_ANSI_FLANGE_DIMENSIONS',
+  /** Filled by the database: Schedule STD pipe ID from PipeComponentData (no PV Elite row). */
+  DATABASE_FILL_PIPECOMPONENTDATA: 'PIPECOMPONENTDATA_PIPE_STD',
 });
+
+const FILLED_BORE_SOURCES = new Set([BORE_SOURCES.DATABASE_FILL_PVELITE, BORE_SOURCES.DATABASE_FILL_PIPECOMPONENTDATA]);
+
+/**
+ * The database fill record for one pinned flange (flange-database-fill.json):
+ * the source bore's status, the filled bore with its source, file and line
+ * where the source bore is not usable, and the PV Elite dimension check.
+ */
+export function flangeDatabaseFill(referenceId) {
+  const row = databaseFill.rows.find((r) => r.referenceId === referenceId);
+  if (!row) throw new Error(`No database fill record for ${referenceId}.`);
+  return row;
+}
+
+/** Bolt root area (mm^2) per bolt size from the owner's PV Elite bolt table, TEMA or UNC series. */
+export function databaseBoltRootAreaMm2(boltSize, threadSeries = 'TEMA') {
+  const entry = databaseFill.boltRootAreaMm2[boltSize];
+  return entry && Number.isFinite(entry[threadSeries]) ? entry[threadSeries] : null;
+}
+
+/** Where the fill came from: files with SHA-256, source order, and what was left unfilled. */
+export function flangeDatabaseFillSource() {
+  return {
+    status: databaseFill.status, sourceOrder: [...databaseFill.sourceOrder],
+    sources: databaseFill.sources.map((s) => ({ ...s })), notFilled: databaseFill.notFilled.map((n) => ({ ...n })),
+    spiralWoundGasketFactors: databaseFill.spiralWoundGasketFactors.map((g) => ({ ...g })),
+  };
+}
 
 /**
  * Dimensions the owner may change from the pinned row: mm, except the bolt
@@ -152,6 +185,12 @@ export function pinnedSource() {
  * pipe schedule), and the source has no bore at all for Class 1500 and 2500.
  * options.boreBasis: how that bore was chosen, recorded on the profile
  * (default OWNER_INPUT; the sweep uses PIPE_SCHEDULE_TEST_BORE).
+ * With no options.bore, the source column is used where it fits the flange;
+ * where it is missing or does not fit (equals the hub diameter at the weld,
+ * or leaves under 1 mm of pipe wall), the Schedule STD bore filled by
+ * flange-database-fill.json is used and recorded on the profile (boreSource,
+ * boreFill with file and line). options.fillBore false turns the fill off,
+ * so such a row throws as before (the sweep uses this for its SOURCE case).
  * options.dimensions: the owner's changes to the row's geometry, keyed as
  * EDITABLE_FLANGE_DIMENSIONS. With none (or none that differ from the row)
  * the profile is exactly the pinned flange. With any, the profile records
@@ -159,7 +198,7 @@ export function pinnedSource() {
  * editedDimensions; it is then no longer a B16.5 flange. The same ordering
  * checks apply either way.
  */
-export function flangeProfileFromPinnedRows(referenceId, { bore: boreInput, boreBasis = BORE_SOURCES.OWNER_INPUT, dimensions: dimensionEdits } = {}) {
+export function flangeProfileFromPinnedRows(referenceId, { bore: boreInput, boreBasis = BORE_SOURCES.OWNER_INPUT, dimensions: dimensionEdits, fillBore = true } = {}) {
   const ref = pinned.rows.find((row) => row.referenceId === referenceId);
   if (!ref) throw new Error(`Unknown pinned flange ${referenceId}.`);
   const f = ref.flange;
@@ -177,18 +216,27 @@ export function flangeProfileFromPinnedRows(referenceId, { bore: boreInput, bore
   const boreKey = Object.keys(raw).find((key) => /long neck id/.test(key));
   let bore;
   let boreSource;
+  let boreFill = null;
   if (boreInput !== undefined) {
-    if (!Object.values(BORE_SOURCES).includes(boreBasis) || boreBasis === BORE_SOURCES.SOURCE_LONG_NECK_ID) {
+    if (!Object.values(BORE_SOURCES).includes(boreBasis) || boreBasis === BORE_SOURCES.SOURCE_LONG_NECK_ID || FILLED_BORE_SOURCES.has(boreBasis)) {
       throw new Error(`${referenceId}: unknown bore basis ${boreBasis}.`);
     }
     bore = number(boreInput, `${referenceId} bore input`);
     boreSource = boreBasis;
   } else {
-    if (!Number.isFinite(Number(raw[boreKey]))) {
-      throw new Error(`${referenceId}: the source has no bore for this flange; supply one with { bore }.`);
+    const fill = flangeDatabaseFill(referenceId);
+    if (fillBore && fill.filledBore) {
+      // The source bore column is missing or does not fit this flange (see fill.sourceBore.status).
+      bore = number(fill.filledBore.boreMm, `${referenceId} filled bore`);
+      boreSource = fill.filledBore.source;
+      boreFill = fill.filledBore;
+    } else {
+      if (!Number.isFinite(Number(raw[boreKey]))) {
+        throw new Error(`${referenceId}: the source has no bore for this flange; supply one with { bore }.`);
+      }
+      bore = number(raw[boreKey], `${referenceId} raw bore`);
+      boreSource = BORE_SOURCES.SOURCE_LONG_NECK_ID;
     }
-    bore = number(raw[boreKey], `${referenceId} raw bore`);
-    boreSource = BORE_SOURCES.SOURCE_LONG_NECK_ID;
   }
   const filletKey = Object.keys(raw).find((key) => /hub rad/.test(key));
   const { dimensions: d, edited } = applyDimensionEdits(referenceId, rowDimensions(ref), dimensionEdits);
@@ -218,6 +266,7 @@ export function flangeProfileFromPinnedRows(referenceId, { bore: boreInput, bore
     hubEndLevel: rfIncluded ? Y : rfHeight + Y,
     bore,
     boreSource,
+    boreFill: boreFill ? Object.freeze({ ...boreFill }) : null,
     boltCircleDia: d.boltCircleDia,
     boltCount: d.boltCount,
     boltSize: f.boltSizeUnc,
@@ -240,7 +289,9 @@ export function flangeProfileFromPinnedRows(referenceId, { bore: boreInput, bore
       rfIncluded
         ? 'B16.5 Class 150/300: the 2 mm raised face is included in tf and Y, so the ring proper is tf - RF height thick.'
         : 'B16.5 Class 400 and above: the raised face is not included in tf and Y, so the ring proper is tf thick and sits on top of the raised face.',
-      boreSource !== BORE_SOURCES.SOURCE_LONG_NECK_ID
+      boreFill
+        ? `Pipe outside diameter = hub diameter at weld (A); pipe bore = Schedule STD bore ${boreFill.boreMm} mm filled from ${boreFill.file} line ${boreFill.line} (${boreFill.sourceValue}), because the source bore column is ${flangeDatabaseFill(referenceId).sourceBore.status.toLowerCase().replaceAll('_', ' ')}. B16.5 leaves the weld neck bore to the purchaser; enter the bore for another schedule.`
+        : boreSource !== BORE_SOURCES.SOURCE_LONG_NECK_ID
         ? `Pipe outside diameter = hub diameter at weld (A); pipe bore = the bore supplied with the input (${boreSource}).`
         : 'Pipe outside diameter = hub diameter at weld (A); pipe bore = the raw CSV long neck ID column (B16.5 leaves the weld neck bore to the purchaser).',
       'Hub taper is straight from X at the ring back face to A at the weld end; the hub-to-ring fillet radius comes from the inputs (hubFilletRadiusFor), not the source.',

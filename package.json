@@ -47,6 +47,7 @@
     "check:flange-appendix2-ui": "node scripts/flange-appendix2-ui-check.mjs",
     "check:flange-appendix2-equations": "node scripts/flange-appendix2-equation-check.mjs",
     "check:flange-appendix2-benchmark": "node scripts/flange-appendix2-published-benchmark.mjs",
+    "check:flange-database": "node scripts/flange-database-check.mjs",
     "check:flange-joint": "node scripts/flange-joint-check.mjs",
     "check:flange-joint-calculix": "node scripts/flange-joint-calculix-check.mjs",
     "check:flange-panel-e2e": "node scripts/flange-panel-e2e-check.mjs",
