@@ -31,6 +31,7 @@ import { FLANGE_SKETCH_FIELDS, FLANGE_SKETCH_TONES, FLANGE_SKETCH_VIEW, createFl
 import { FLANGE_FEA_SCOPE, FLANGE_MECHANISMS, mechanismCaption, mechanismFigure } from './flange-mechanisms.js';
 import { CAVEAT_KINDS, approximateLine, handCaveats, jointCaveatIds, jointCaveats, numberCaveats } from './flange-caveats.js';
 import { GASKET_TABLE_ROWS } from './flange-gasket-table.js';
+import { flangeMaterialTableChoices, validateFlangeMaterialTable } from './flange-material-table.js';
 import { renderScene } from '../sketch-kit/render-svg.js';
 import { bindUndoKeys, mountSketch } from '../sketch-kit/interact.js';
 import { createHistory } from '../sketch-kit/history.js';
@@ -97,8 +98,11 @@ const FIELD_TEXT = Object.freeze({
   gasketType: ['Gasket type', 'Workbook gasket type: gives the gasket factors m and y for the workbook input set.'],
   flangeMaterial: ['Flange material', 'Workbook flange material: allowables Sfo, Sfa and modulus E at the temperatures below.'],
   boltMaterial: ['Bolt material', 'Workbook bolting material: allowables Sb and Sa at the temperatures below.'],
-  designTemp: ['Design temperature, deg C', 'For the workbook material tables. Blank keeps the placeholder allowables.'],
-  ambientTemp: ['Ambient temperature, deg C', 'For the workbook material tables (gasket seating condition).'],
+  designTemp: ['Design temperature, deg C', 'For the workbook material tables and a loaded material table (Sfo, Sb, Eop). Blank keeps the input set values.'],
+  ambientTemp: ['Ambient temperature, deg C', 'For the workbook material tables and a loaded material table (Sfa, Sa, Eamb: gasket seating condition).'],
+  materialTable: ['Material table file', 'A flange-material-table/v1 JSON file from your own computer. It stays in this browser tab: it is not uploaded, not saved and not part of this repo or the published site. Nothing changes until you pick a material below.'],
+  tableFlangeMaterial: ['Flange material from the table', 'Sfo, Sfa, Eop and Eamb from the loaded table at the temperatures above, ahead of the input set. A value typed under Optional entries still wins.'],
+  tableBoltMaterial: ['Bolting material from the table', 'Sb and Sa from the loaded table at the temperatures above, ahead of the input set. A value typed under Optional entries still wins.'],
   methodChoices: ['Method choices', 'Plain method, or the workbook choices: 0.785 for pi/4, 3.14, inch form of b, operating bolt allowable x2, J x1.013.'],
   feaRigidity: ['Rigidity check', 'When to run the FEA ring twist beside the hand J; the larger governs.'],
   excludeRaisedFace: ['Raised face in t', 'Whether the ring thickness t includes the raised face (B16.5 tf includes the 2 mm face for Class 150 and 300).'],
@@ -215,6 +219,62 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
     dimensionsMessage,
     ...DIMENSION_KEYS.map(dimensionInput),
   ]);
+  // Material table: read from a file the owner picks, kept only in this tab's form state.
+  const tableFile = el('input', { type: 'file', dataset: { role: 'material-table-file' }, attrs: { accept: '.json,application/json' } });
+  const tableStatus = el('small', { dataset: { role: 'material-table-status' } });
+  const tableRemove = button('material-table-remove', 'Remove table', () => update({ materialTable: null, tableFlangeMaterial: '', tableBoltMaterial: '' }));
+  const tableFileWrap = el('div', { dataset: { role: 'material-table' } }, [
+    wrapField('materialTable', ...textOf('materialTable', 'Material table file'), tableFile), tableStatus, tableRemove,
+  ]);
+  listen(tableFile, 'change', async () => {
+    const file = tableFile.files?.[0];
+    if (!file) return;
+    let table;
+    try {
+      table = validateFlangeMaterialTable(JSON.parse(await file.text()));
+    } catch (error) {
+      const { wrap, message } = wraps.materialTable;
+      wrap.dataset.invalid = 'true';
+      message.hidden = false;
+      message.textContent = `${file.name} was not loaded: ${error instanceof SyntaxError ? 'it is not JSON' : error.message}`;
+      tableFile.value = '';
+      return;
+    }
+    const choices = flangeMaterialTableChoices(table);
+    tableFile.value = '';
+    commitForm({
+      materialTable: table,
+      tableFlangeMaterial: choices.flange.includes(form.tableFlangeMaterial) ? form.tableFlangeMaterial : '',
+      tableBoltMaterial: choices.bolting.includes(form.tableBoltMaterial) ? form.tableBoltMaterial : '',
+    });
+  });
+  const tableSelect = (field, kind) => {
+    const node = el('select', { dataset: { field } });
+    fields[field] = node;
+    listen(node, 'change', () => update({ [field]: node.value }));
+    const [short, helpText] = textOf(field, field);
+    return { kind, node, wrap: wrapField(field, short, helpText, node) };
+  };
+  const tableSelects = [tableSelect('tableFlangeMaterial', 'flange'), tableSelect('tableBoltMaterial', 'bolting')];
+  /** The table's materials in the two selects, and what is loaded. */
+  function renderMaterialTable() {
+    const table = form.materialTable ?? null;
+    const choices = flangeMaterialTableChoices(table);
+    for (const { kind, node, wrap } of tableSelects) {
+      node.replaceChildren(
+        el('option', { value: '', text: table ? 'Not used (input set value)' : 'Load a table first' }),
+        ...choices[kind].map((name) => el('option', { value: name, text: name })),
+      );
+      node.value = form[node.dataset.field] ?? '';
+      node.disabled = !table;
+      wrap.hidden = !table;
+    }
+    tableRemove.hidden = !table;
+    tableStatus.textContent = table
+      ? `Loaded${table.sourceFile?.name ? ` from ${table.sourceFile.name}` : ''}: ${table.flange.length} flange, ${table.bolting.length} bolting and ${table.modulus.length} modulus rows. Kept in this tab only.`
+      : 'No table loaded: allowables and E come from the input set.';
+  }
+
   const folds = {
     materials: fold('Materials and input set', [el('div', { className: 'fa2-fields' }, [
       select('inputSet', 'Input set', INPUT_SETS, SET_LABELS),
@@ -225,6 +285,8 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
       numberInput('designTemp', 'Design temperature (deg C)'),
       numberInput('ambientTemp', 'Ambient temperature (deg C)'),
       select('threadSeries', 'Bolt thread series (root area)', ['TEMA', 'UNC'], THREAD_LABELS),
+      tableFileWrap,
+      ...tableSelects.map((entry) => entry.wrap),
     ])]),
     method: fold('Method options', [el('div', { className: 'fa2-fields' }, [
       select('methodChoices', 'Method choices', METHOD_CHOICES, METHOD_LABELS),
@@ -238,7 +300,7 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
   const foldOf = (field) => {
     if (field === 'dimensions' || field.startsWith('dimension:')) return folds.dimensions;
     if (field.startsWith('override:')) return folds.overrides;
-    if (['inputSet', 'gasketType', 'flangeMaterial', 'boltMaterial', 'designTemp', 'ambientTemp', 'threadSeries'].includes(field)) return folds.materials;
+    if (['inputSet', 'gasketType', 'flangeMaterial', 'boltMaterial', 'designTemp', 'ambientTemp', 'threadSeries', 'materialTable', 'tableFlangeMaterial', 'tableBoltMaterial'].includes(field)) return folds.materials;
     if (['methodChoices', 'feaRigidity', 'excludeRaisedFace'].includes(field)) return folds.method;
     return null;
   };
@@ -522,6 +584,7 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
   }
 
   function render() {
+    renderMaterialTable();
     markFields();
     if (!model.ok) {
       const error = el('p', { dataset: { role: 'flange-appendix2-error' }, attrs: { role: 'alert' }, className: 'fa2-alert', text: model.error });

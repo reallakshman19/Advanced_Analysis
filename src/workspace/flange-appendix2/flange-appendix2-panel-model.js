@@ -39,6 +39,7 @@ export const FLANGE_APPENDIX2_PANEL_MODEL_SCHEMA = 'flange-appendix2-panel-model
 export const FLANGE_APPENDIX2_PANEL_STATUS = 'EMPIRICAL_HAND_CALCULATION_UI_ONLY';
 
 import { DEFAULT_GASKET_ROW, GASKET_TABLE_SOURCE, gasketTableRow } from './flange-gasket-table.js';
+import { flangeMaterialTableChoices, materialPropertiesFromTable, validateFlangeMaterialTable } from './flange-material-table.js';
 
 export const INPUT_SOURCES = Object.freeze({
   PINNED_STANDARD: 'PINNED_STANDARD',
@@ -46,6 +47,7 @@ export const INPUT_SOURCES = Object.freeze({
   WORKBOOK: 'WORKBOOK',
   OWNER_ENTRY: 'OWNER_ENTRY',
   DATABASE_FILL: 'DATABASE_FILL',
+  REFERENCE_TABLE: 'REFERENCE_TABLE',
 });
 
 export const INPUT_SOURCE_LABELS = Object.freeze({
@@ -54,6 +56,7 @@ export const INPUT_SOURCE_LABELS = Object.freeze({
   WORKBOOK: 'From owner workbook, not checked against controlled ASME',
   OWNER_ENTRY: 'Entered here',
   DATABASE_FILL: 'Filled by the flange database (owner PV Elite data, then PipeComponentData), not checked against controlled ASME',
+  REFERENCE_TABLE: 'From the material table loaded on this page (kept outside this public repo), not checked against controlled ASME',
 });
 
 export const INPUT_SETS = Object.freeze(['PLACEHOLDER', 'WORKBOOK_SOURCED']);
@@ -76,6 +79,7 @@ export const DIMENSION_KEYS = Object.freeze(Object.keys(EDITABLE_FLANGE_DIMENSIO
 const FORM_KEYS = Object.freeze([
   'referenceId', 'bore', 'P', 'Fa', 'Me', 'inputSet', 'threadSeries', 'gasketType', 'methodChoices', 'feaRigidity', 'excludeRaisedFace', 'jointFea', 'jointData', 'gasketRow',
   'flangeMaterial', 'boltMaterial', 'designTemp', 'ambientTemp', 'overrides', 'dimensions',
+  'materialTable', 'tableFlangeMaterial', 'tableBoltMaterial',
 ]);
 
 /** Weld neck raised face flanges the panel offers. */
@@ -106,6 +110,11 @@ export function defaultFlangeAppendix2Form() {
     ambientTemp: 21,
     overrides: Object.freeze({}),
     dimensions: Object.freeze({}),
+    // A flange material table the owner loads from his own computer (flange-material-table.js).
+    // None by default, so the page uses the input set's values as before.
+    materialTable: null,
+    tableFlangeMaterial: '',
+    tableBoltMaterial: '',
   });
 }
 
@@ -164,6 +173,21 @@ function computeModel(form, partial = {}) {
   if (!WORKBOOK_THREAD_SERIES.includes(form.threadSeries)) throw new Error(`Unknown thread series ${form.threadSeries}.`);
   if (!WORKBOOK_GASKET_FACTORS[form.gasketType]) throw new Error(`Unknown gasket type ${form.gasketType}.`);
   if (!flangeAppendix2FlangeChoices().includes(form.referenceId)) throw new Error(`Flange ${form.referenceId} is not an offered weld neck raised face flange.`);
+  const materialTable = form.materialTable ?? null;
+  if (materialTable !== null) {
+    try {
+      validateFlangeMaterialTable(materialTable);
+    } catch (error) {
+      throw fieldError(`Material table: ${error.message}`, 'materialTable');
+    }
+  }
+  const tableChoices = flangeMaterialTableChoices(materialTable);
+  if (form.tableFlangeMaterial && !tableChoices.flange.includes(form.tableFlangeMaterial)) {
+    throw fieldError(`The loaded material table has no flange material ${form.tableFlangeMaterial}.`, 'tableFlangeMaterial');
+  }
+  if (form.tableBoltMaterial && !tableChoices.bolting.includes(form.tableBoltMaterial)) {
+    throw fieldError(`The loaded material table has no bolting material ${form.tableBoltMaterial}.`, 'tableBoltMaterial');
+  }
 
   const boreEntry = optionalNumber(form.bore, 'Bore', 'bore');
   const dimensionEdits = dimensionEditsFromForm(form.dimensions);
@@ -297,14 +321,44 @@ function computeModel(form, partial = {}) {
     record('Design temperature', designTemp ?? '', 'deg C', INPUT_SOURCES.OWNER_ENTRY, designTemp === null ? 'Not entered: design-temperature values stay placeholders' : '');
     record('Ambient temperature', ambientTemp ?? '', 'deg C', INPUT_SOURCES.OWNER_ENTRY, ambientTemp === null ? 'Not entered: ambient values stay placeholders' : '');
   }
+  // A loaded material table: the chosen materials' values at the entered temperatures,
+  // ahead of the workbook table and the placeholders, behind a typed entry.
+  const useTable = materialTable !== null && Boolean(form.tableFlangeMaterial || form.tableBoltMaterial);
+  const loaded = useTable
+    ? materialPropertiesFromTable(materialTable, {
+      flangeMaterial: form.tableFlangeMaterial || null,
+      boltMaterial: form.tableBoltMaterial || null,
+      designTempC: designTemp ?? NaN,
+      ambientTempC: ambientTemp ?? NaN,
+      flangeThicknessMm: profile.flangeThickness,
+      boltDiameterIn: input.geometry.boltDia / 25.4,
+    })
+    : {};
+  if (useTable) {
+    const fileNote = materialTable.sourceFile?.name ? `Table built from ${materialTable.sourceFile.name}` : '';
+    if (form.tableFlangeMaterial) record('Flange material (loaded table)', form.tableFlangeMaterial, '', INPUT_SOURCES.OWNER_ENTRY, fileNote);
+    if (form.tableBoltMaterial) record('Bolting material (loaded table)', form.tableBoltMaterial, '', INPUT_SOURCES.OWNER_ENTRY, fileNote);
+    if (!workbookSet) {
+      record('Design temperature', designTemp ?? '', 'deg C', INPUT_SOURCES.OWNER_ENTRY, designTemp === null ? 'Not entered: design-temperature values stay as the input set gives them' : '');
+      record('Ambient temperature', ambientTemp ?? '', 'deg C', INPUT_SOURCES.OWNER_ENTRY, ambientTemp === null ? 'Not entered: ambient values stay as the input set gives them' : '');
+    }
+  }
+  const tableNotes = [];
   const materialNotes = [];
   const materialValue = (key, target, label, group) => {
     const typed = entry(key, label);
+    const fromLoaded = loaded[key] ?? null;
     const fromTable = material?.[key] ?? null;
     let source;
     if (typed !== null) {
       target[key] = typed;
       source = INPUT_SOURCES.OWNER_ENTRY;
+    } else if (fromLoaded && fromLoaded.value !== null) {
+      target[key] = fromLoaded.value;
+      source = INPUT_SOURCES.REFERENCE_TABLE;
+      tableNotes.push(`${key} ${fromLoaded.note}`);
+      record(label, target[key], 'MPa', source, fromLoaded.note);
+      return;
     } else if (fromTable && fromTable.value !== null) {
       target[key] = fromTable.value;
       source = INPUT_SOURCES.WORKBOOK;
@@ -313,7 +367,9 @@ function computeModel(form, partial = {}) {
       source = setSource(group);
       if (fromTable) materialNotes.push(`${key} stays a placeholder: ${fromTable.note}`);
     }
-    record(label, target[key], 'MPa', source, typed === null && fromTable ? fromTable.note : '');
+    if (typed === null && fromLoaded) tableNotes.push(`${key} not from the loaded table: ${fromLoaded.note}`);
+    const note = typed === null ? [fromLoaded ? `Loaded table: ${fromLoaded.note}` : '', fromTable ? fromTable.note : ''].filter(Boolean).join(' ') : '';
+    record(label, target[key], 'MPa', source, note);
   };
   materialValue('Sb', input.allowables, 'Bolt allowable at design Sb', inputs.boltAllowable);
   materialValue('Sa', input.allowables, 'Bolt allowable at ambient Sa', inputs.boltAllowable);
@@ -345,6 +401,7 @@ function computeModel(form, partial = {}) {
 
   const placeholderQuantities = provenance.filter((row) => row.source === INPUT_SOURCES.PLACEHOLDER).map((row) => row.quantity);
   const workbookQuantities = provenance.filter((row) => row.source === INPUT_SOURCES.WORKBOOK).map((row) => row.quantity);
+  const tableQuantities = provenance.filter((row) => row.source === INPUT_SOURCES.REFERENCE_TABLE).map((row) => row.quantity);
   const notices = [
     `Method: Appendix 2 style integral flange hand calculation, ${APPENDIX_2_HAND_CALC_STATUS}. Confirm every equation against the controlled copy before using a result for design.`,
   ];
@@ -355,6 +412,8 @@ function computeModel(form, partial = {}) {
   if (placeholderQuantities.length) notices.push(`PLACEHOLDER inputs in use (not code values): ${placeholderQuantities.join('; ')}.`);
   if (workbookQuantities.length) notices.push(`Inputs from the owner workbook, not checked against controlled ASME: ${workbookQuantities.join('; ')}.`);
   if (form.methodChoices === 'WORKBOOK') notices.push('Workbook method choices: 0.785 for pi/4, 3.14 in Hp, inch form of b, operating bolt allowable x2, J x1.013.');
+  if (tableQuantities.length) notices.push(`Inputs from the material table loaded on this page (not part of this repo or site), not checked against controlled ASME: ${tableQuantities.join('; ')}.`);
+  if (tableNotes.length) notices.push(`Loaded material table (linear in deg F, 1 ksi = 6.89475728 MPa): ${tableNotes.join(' ')}`);
   if (materialNotes.length) notices.push(`Workbook material tables (linear in deg F, 1 ksi = 6.89475728 MPa): ${materialNotes.join(' ')}`);
   if (raisedFaceRemoved) notices.push(`Raised face left out of the ring thickness: t = ${round(gm.t)} mm instead of tf ${round(profile.flangeThickness)} mm; the hub length h is unchanged.`);
   if (hand.factors.XHcapped) notices.push('XH was above 2 and is capped at 2, as in the workbook.');
