@@ -30,6 +30,7 @@ import { boltPlot, gasketPlot, meshPlot, stressPlot } from './flange-joint-plots
 import { FLANGE_SKETCH_FIELDS, FLANGE_SKETCH_TONES, FLANGE_SKETCH_VIEW, createFlangeSketchAdapter, flangeSketchScene } from './flange-sketch.js';
 import { FLANGE_FEA_SCOPE, FLANGE_MECHANISMS, mechanismCaption, mechanismFigure } from './flange-mechanisms.js';
 import { CAVEAT_KINDS, approximateLine, handCaveats, jointCaveatIds, jointCaveats, numberCaveats } from './flange-caveats.js';
+import { GASKET_TABLE_ROWS } from './flange-gasket-table.js';
 import { renderScene } from '../sketch-kit/render-svg.js';
 import { bindUndoKeys, mountSketch } from '../sketch-kit/interact.js';
 import { createHistory } from '../sketch-kit/history.js';
@@ -41,8 +42,8 @@ export const FLANGE_APPENDIX2_VALIDATION_RECORD_URL = 'https://github.com/realla
 export const FLANGE_APPENDIX2_PANEL_ORDER = 40;
 
 const SET_LABELS = Object.freeze({
-  PLACEHOLDER: 'Placeholders (adapter defaults)',
-  WORKBOOK_SOURCED: 'Bolt root area and gasket factors from owner workbook',
+  PLACEHOLDER: 'Database root area and Table 2-5.1 gasket; placeholder allowables and E',
+  WORKBOOK_SOURCED: 'Owner workbook: root area, gasket factors and material tables',
 });
 const METHOD_LABELS = Object.freeze({
   PLAIN: 'Plain method (pi, SI form of b, no multipliers)',
@@ -90,8 +91,9 @@ const FIELD_TEXT = Object.freeze({
   Me: ['External moment Me, N m', 'External bending moment on the pipe. It enters the bolt load as 4 Me / G and the joint FEA as Fa + 4|Me|/G all round.'],
   jointFea: ['Bolted joint FEA', 'Runs the axisymmetric bolted joint model in the background after each change: preloaded bolts, nonlinear gasket, P, Fa and Me.'],
   jointData: ['FEA gasket and bolt data', 'Placeholder: round gasket curve and a round bolt-length rule. Sourced: a published EN 13555 spiral wound gasket test (one supplier, 23 C) and the bolt length from both flanges, the gasket and the nuts.'],
-  inputSet: ['Input set', 'Placeholders are adapter defaults, not code values. The workbook set takes the bolt root area and gasket factors from your workbook.'],
-  threadSeries: ['Bolt threads', 'Thread series for the bolt root area: 8UN above 1 in as B16.5 specifies, or UNC coarse at every size.'],
+  gasketRow: ['Gasket type', 'Gives the gasket factors m and y from ASME VIII-1 Table 2-5.1, as copied in your PV Elite GasketsApp2.txt. With the workbook input set, the workbook gasket type under Materials applies instead.'],
+  inputSet: ['Input set', 'Placeholders: the bolt root area comes from the flange database (your PV Elite BoltData.txt) and m and y from the gasket type; allowables and moduli are placeholders. The workbook set takes the root area, gasket factors and material tables from your workbook.'],
+  threadSeries: ['Bolt threads', 'Thread series for the bolt root area, for both input sets: 8UN above 1 in as B16.5 specifies, or UNC coarse at every size.'],
   gasketType: ['Gasket type', 'Workbook gasket type: gives the gasket factors m and y for the workbook input set.'],
   flangeMaterial: ['Flange material', 'Workbook flange material: allowables Sfo, Sfa and modulus E at the temperatures below.'],
   boltMaterial: ['Bolt material', 'Workbook bolting material: allowables Sb and Sa at the temperatures below.'],
@@ -247,6 +249,8 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
       numberInput('bore', 'Bore B (mm)'),
       select('jointFea', 'Bolted joint FEA', JOINT_FEA_FORM_CHOICES, JOINT_FEA_LABELS),
       select('jointData', 'FEA gasket and bolt data', JOINT_DATA_FORM_CHOICES, JOINT_DATA_LABELS),
+      select('gasketRow', 'Gasket type (ASME Table 2-5.1)', GASKET_TABLE_ROWS.map((r) => r.id),
+        Object.fromEntries(GASKET_TABLE_ROWS.map((r) => [r.id, `${r.label.replace(/\s+/g, ' ')} (m ${r.m.toFixed(2)}, y ${r.yMpa} MPa)`]))),
       numberInput('Fa', 'Axial force Fa (N)'),
       numberInput('Me', 'External moment Me (N m)'),
     ]),

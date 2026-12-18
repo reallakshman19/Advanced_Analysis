@@ -17,7 +17,8 @@
  *     bore, and each one is checked against PipeComponentData's STD pipe ID.
  *   - Bolt root area per bolt size (TEMA and UNC series), for the sizes the
  *     placeholder input set leaves out.
- *   - Spiral wound gasket factors m and y.
+ *   - Spiral wound gasket factors m and y, and every ASME gasket row (m, y)
+ *     for the page's gasket type choice.
  *
  * The pinned geometry is not changed. Where PV Elite and the pinned row
  * disagree, the difference is recorded under pveliteDimensionCheck and the
@@ -96,6 +97,16 @@ gasketFile.lines.forEach((line, i) => {
   }
 });
 if (gasketRows.length !== 2) throw new Error(`Expected 2 ASME spiral wound rows in GasketsApp2.txt, found ${gasketRows.length}.`);
+// Every ASME row of GasketsApp2.txt (PV Elite's copy of Table 2-5.1), for the
+// page's gasket type choice. Supplier rows are left out.
+const asmeGasketRows = [];
+gasketFile.lines.forEach((line, i) => {
+  const match = line.match(/^\s*([\d.]+)\s+([\d.]+)\s+(.+?)\s*\|\s*(\S.*?)\s*$/);
+  if (match && match[4] === 'ASME') {
+    asmeGasketRows.push({ line: i + 1, label: match[3], m: Number(match[1]), yPsi: Number(match[2]), yMpa: Number((Number(match[2]) * 0.00689476).toFixed(2)) });
+  }
+});
+if (asmeGasketRows.length < 30) throw new Error(`Expected the ASME rows of GasketsApp2.txt, found ${asmeGasketRows.length}.`);
 
 const pinned = JSON.parse(fs.readFileSync(PINNED, 'utf8'));
 const npsNumber = (s) => { const m = String(s).match(/^(\d+)(?:\+(\d+)\/(\d+))?$/); return Number(m[1]) + (m[2] ? Number(m[2]) / Number(m[3]) : 0); };
@@ -207,6 +218,7 @@ const out = {
   note: 'Fills only what the pinned rows lack. The pinned B16.5 geometry is never replaced; PV Elite differences are recorded per row.',
   boltRootAreaMm2,
   spiralWoundGasketFactors: gasketRows.map((g) => ({ ...g, file: gasketFile.name })),
+  asmeGasketFactors: asmeGasketRows.map((g) => ({ ...g, file: gasketFile.name })),
   notFilled: [
     { item: 'Hub-to-ring fillet radius', reason: 'Not in the PV Elite files, and the PipeComponentData hub radius column is not a usable fillet radius; the placeholder rule (0.25 x ring thickness) stays.' },
     { item: 'Design pressure', reason: 'A design input, not a database value; PV Elite has the B16.5 (2009) pressure-temperature ratings, not used here.' },
@@ -223,6 +235,6 @@ for (const r of rows) byStatus[r.sourceBore.status] = (byStatus[r.sourceBore.sta
 const differing = rows.filter((r) => r.pveliteDimensionCheck.differs.length);
 console.log(`${rows.length} pinned rows. Source bore: ${JSON.stringify(byStatus)}.`);
 console.log(`Filled bores: ${filled.length} ${JSON.stringify(bySource)}; worst STD cross-check ${Math.max(...filled.map((r) => Math.abs(r.filledBore.crossCheckDeltaMm ?? 0))).toFixed(3)} mm.`);
-console.log(`Bolt sizes with root areas: ${Object.keys(boltRootAreaMm2).length}. Spiral wound gasket rows: ${gasketRows.map((g) => `${g.label} m ${g.m} y ${g.yPsi} psi`).join('; ')}.`);
+console.log(`Bolt sizes with root areas: ${Object.keys(boltRootAreaMm2).length}. Spiral wound gasket rows: ${gasketRows.map((g) => `${g.label} m ${g.m} y ${g.yPsi} psi`).join('; ')}. ASME gasket rows: ${asmeGasketRows.length}.`);
 console.log(`PV Elite rows that differ from the pinned row in at least one dimension: ${differing.length} (no PV Elite row: ${rows.filter((r) => r.pveliteDimensionCheck.line === null).length}).`);
 if (write) { fs.writeFileSync(OUT, `${JSON.stringify(out, null, 1)}\n`); console.log(`Wrote ${path.basename(OUT.pathname)}.`); }

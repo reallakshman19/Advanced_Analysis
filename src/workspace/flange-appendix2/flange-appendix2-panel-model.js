@@ -38,6 +38,8 @@ import {
 export const FLANGE_APPENDIX2_PANEL_MODEL_SCHEMA = 'flange-appendix2-panel-model/v1';
 export const FLANGE_APPENDIX2_PANEL_STATUS = 'EMPIRICAL_HAND_CALCULATION_UI_ONLY';
 
+import { DEFAULT_GASKET_ROW, GASKET_TABLE_SOURCE, gasketTableRow } from './flange-gasket-table.js';
+
 export const INPUT_SOURCES = Object.freeze({
   PINNED_STANDARD: 'PINNED_STANDARD',
   PLACEHOLDER: 'PLACEHOLDER',
@@ -72,7 +74,7 @@ export const OVERRIDE_KEYS = Object.freeze(['boltRootArea', 'm', 'y', 'Sa', 'Sb'
 export const DIMENSION_KEYS = Object.freeze(Object.keys(EDITABLE_FLANGE_DIMENSIONS));
 
 const FORM_KEYS = Object.freeze([
-  'referenceId', 'bore', 'P', 'Fa', 'Me', 'inputSet', 'threadSeries', 'gasketType', 'methodChoices', 'feaRigidity', 'excludeRaisedFace', 'jointFea', 'jointData',
+  'referenceId', 'bore', 'P', 'Fa', 'Me', 'inputSet', 'threadSeries', 'gasketType', 'methodChoices', 'feaRigidity', 'excludeRaisedFace', 'jointFea', 'jointData', 'gasketRow',
   'flangeMaterial', 'boltMaterial', 'designTemp', 'ambientTemp', 'overrides', 'dimensions',
 ]);
 
@@ -97,6 +99,7 @@ export function defaultFlangeAppendix2Form() {
     excludeRaisedFace: 'OFF',
     jointFea: 'AUTO',
     jointData: 'SOURCED',
+    gasketRow: DEFAULT_GASKET_ROW,
     flangeMaterial: 'ASTM A–105',
     boltMaterial: 'ASTM A–193  GR B7M',
     designTemp: 120, // the owner's stated design temperature for the 18 inch case (owner choice 2026-12-16)
@@ -153,6 +156,7 @@ function computeModel(form, partial = {}) {
   if (!FEA_RIGIDITY_CHOICES.includes(form.feaRigidity)) throw new Error(`Unknown FEA rigidity choice ${form.feaRigidity}.`);
   if (!JOINT_FEA_FORM_CHOICES.includes(form.jointFea)) throw new Error(`Unknown joint FEA choice ${form.jointFea}.`);
   if (!JOINT_DATA_FORM_CHOICES.includes(form.jointData ?? 'SOURCED')) throw new Error(`Unknown joint data choice ${form.jointData}.`);
+  if (!gasketTableRow(form.gasketRow ?? DEFAULT_GASKET_ROW)) throw new Error(`Unknown gasket type ${form.gasketRow}.`);
   if (!EXCLUDE_RAISED_FACE_CHOICES.includes(form.excludeRaisedFace)) throw new Error(`Unknown raised face choice ${form.excludeRaisedFace}.`);
   if (!WORKBOOK_FLANGE_MATERIALS.includes(form.flangeMaterial)) throw new Error(`Unknown workbook flange material ${form.flangeMaterial}.`);
   if (!WORKBOOK_BOLT_MATERIALS.includes(form.boltMaterial)) throw new Error(`Unknown workbook bolting material ${form.boltMaterial}.`);
@@ -203,9 +207,10 @@ function computeModel(form, partial = {}) {
   const entry = (key, label) => optionalNumber(overrides[key], label, `override:${key}`);
 
   const rootAreaEntry = entry('boltRootArea', 'Bolt root area');
-  // The placeholder set gives root areas for two bolt sizes only; the database fills the rest (TEMA series, as those two are).
-  const filledRootArea = rootAreaEntry === null && !Number.isFinite(inputs.boltRootArea[profile.boltSize])
-    ? databaseBoltRootAreaMm2(profile.boltSize, workbookSet ? form.threadSeries : 'TEMA')
+  // Without the workbook set the root area is the database's (PV Elite BoltData.txt) for the
+  // row's bolt size and the chosen thread series; the workbook set keeps its own table.
+  const filledRootArea = rootAreaEntry === null && (!workbookSet || !Number.isFinite(inputs.boltRootArea[profile.boltSize]))
+    ? databaseBoltRootAreaMm2(profile.boltSize, form.threadSeries ?? 'TEMA')
     : null;
   if (rootAreaEntry === null && filledRootArea === null && !Number.isFinite(inputs.boltRootArea[profile.boltSize])) {
     throw fieldError(`No ${workbookSet ? 'workbook' : 'placeholder'} bolt root area for bolt size ${profile.boltSize}; enter one, or use the workbook-sourced input set.`, 'override:boltRootArea');
@@ -252,15 +257,26 @@ function computeModel(form, partial = {}) {
 
   record('Bolt root area per bolt', input.geometry.boltRootArea, 'mm2',
     rootAreaEntry !== null ? INPUT_SOURCES.OWNER_ENTRY : filledRootArea !== null ? INPUT_SOURCES.DATABASE_FILL : setSource(inputs.boltRootArea),
-    filledRootArea !== null ? `${workbookSet ? form.threadSeries : 'TEMA'} series, PV Elite BoltData.txt (the placeholder set has no value for ${profile.boltSize})`
+    filledRootArea !== null ? `${form.threadSeries ?? 'TEMA'} series, bolt size ${profile.boltSize}, from PV Elite BoltData.txt${workbookSet ? ' (the workbook table has no value for this size)' : ''}`
       : rootAreaEntry === null && workbookSet ? `${form.threadSeries} series` : '');
 
   const gasket = { m: entry('m', 'Gasket factor m'), y: entry('y', 'Gasket seating stress y') };
+  // Without the workbook set, m and y come from the chosen gasket type's Table 2-5.1 row;
+  // the workbook set keeps the workbook's gasket table.
+  const gasketRow = workbookSet ? null : gasketTableRow(form.gasketRow ?? DEFAULT_GASKET_ROW);
+  const tableNote = gasketRow
+    ? `${gasketRow.label}: m ${gasketRow.m.toFixed(2)}, y ${gasketRow.yPsi} psi (${gasketRow.yMpa} MPa); ${GASKET_TABLE_SOURCE.table}, line ${gasketRow.line}`
+    : '';
+  if (gasketRow) {
+    input.gasket.m = gasketRow.m;
+    input.gasket.y = gasketRow.yMpa;
+  }
   for (const key of ['m', 'y']) {
     if (gasket[key] !== null) input.gasket[key] = gasket[key];
   }
-  record('Gasket factor m', input.gasket.m, '', gasket.m === null ? setSource(inputs.gasket) : INPUT_SOURCES.OWNER_ENTRY);
-  record('Gasket seating stress y', input.gasket.y, 'MPa', gasket.y === null ? setSource(inputs.gasket) : INPUT_SOURCES.OWNER_ENTRY);
+  const gasketSource = (key) => (gasket[key] !== null ? INPUT_SOURCES.OWNER_ENTRY : gasketRow ? INPUT_SOURCES.DATABASE_FILL : setSource(inputs.gasket));
+  record('Gasket factor m', input.gasket.m, '', gasketSource('m'), gasket.m === null ? tableNote : '');
+  record('Gasket seating stress y', input.gasket.y, 'MPa', gasketSource('y'), gasket.y === null ? tableNote : '');
 
   // Workbook set: allowables and moduli from the workbook's material tables at
   // the entered temperatures; a value the tables cannot give keeps its placeholder.
