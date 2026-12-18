@@ -47,6 +47,17 @@ import {
   equivalentAxialForce,
   flangeProfileFromPinnedRows,
 } from '../src/core/flange-axisymmetric/index.js';
+import { SOURCED_SPIRAL_WOUND_GASKET, sourcedBoltLength } from '../src/workspace/flange-appendix2/flange-joint-data.js';
+import { boltNominalDiameterMm } from '../src/core/flange-axisymmetric/index.js';
+
+// The page default since PR 260: the sourced EN 13555 gasket curve and the
+// bolt length from the joint stack, built here on their own.
+function sourcedJointOptions(profile) {
+  const d = boltNominalDiameterMm(profile.boltSize);
+  const stack = sourcedBoltLength(profile, d);
+  const allowance = (stack.effectiveLength - (2 * profile.flangeThickness + profile.gasket.thickness)) / d;
+  return { gasketCurve: SOURCED_SPIRAL_WOUND_GASKET, effectiveLengthAllowance: allowance };
+}
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const wbCase = JSON.parse(read('src/core/flange-axisymmetric/appendix2-workbook-18in-cl300-case.json'));
@@ -126,11 +137,13 @@ function countingRunner(inner) {
 
 function directJoint(model, { withExternal }) {
   const profile = flangeProfileFromPinnedRows(ID, { bore: BORE });
+  const sourced = sourcedJointOptions(profile);
   return analyseFlangeJoint(profile, {
     material: { ...PLACEHOLDER_INPUTS.material, elasticModulus: model.input.modulus.Eamb },
     preload: model.handCalc.loads.W,
     pressure: model.input.design.P,
-    bolt: { rootArea: model.input.geometry.boltRootArea },
+    bolt: { rootArea: model.input.geometry.boltRootArea, effectiveLengthAllowance: sourced.effectiveLengthAllowance },
+    gasketCurve: sourced.gasketCurve,
     externalLoads: withExternal ? { axialForce: FA, momentNm: ME, gasketReactionDiameter: model.handCalc.gasket.G } : null,
   });
 }

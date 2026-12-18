@@ -1,0 +1,130 @@
+/**
+ * What each flange result rests on that is not a code value, test data or a
+ * full model: placeholders, assumptions and model simplifications. The panel
+ * numbers these, lists them above each results table and puts the number
+ * next to every value that rests on one, so no limit sits only in a folded
+ * note. Text only: no DOM here.
+ */
+
+export const CAVEAT_KINDS = Object.freeze({
+  placeholder: Object.freeze({ label: 'Placeholder', meaning: 'A round value, not a code value or test data. The result is not for design.' }),
+  assumed: Object.freeze({ label: 'Assumed', meaning: 'A sourced value or an engineering rule, chosen for you. Check it fits your joint.' }),
+  simplified: Object.freeze({ label: 'Simplified', meaning: 'The model leaves something out. The text says which way it errs.' }),
+});
+const KIND_ORDER = Object.freeze(['placeholder', 'assumed', 'simplified']);
+
+const listOf = (items, max = 4) => (items.length <= max ? items.join('; ') : `${items.slice(0, max).join('; ')} and ${items.length - max} more`);
+
+/** Limits of the hand calculation for a panel model that built. */
+export function handCaveats(model) {
+  if (!model?.ok) return [];
+  const out = [];
+  const placeholders = model.provenance.filter((row) => row.source === 'PLACEHOLDER').map((row) => row.quantity);
+  if (model.usesPlaceholders) {
+    out.push({
+      id: 'inputs', kind: 'placeholder', title: 'Placeholder inputs',
+      why: `These checks use values that are not code values: ${listOf(placeholders)}.`,
+      fix: 'Pick the workbook input set under Materials and input set, or enter the code values under Optional entries.',
+    });
+  } else if (model.usesWorkbookInputs) {
+    out.push({
+      id: 'inputs', kind: 'assumed', title: 'Workbook inputs',
+      why: 'Allowables and gasket factors come from your workbook and entries; they are not checked against a controlled ASME copy.',
+      fix: 'Check the values in Where each input came from against your controlled copy.',
+    });
+  }
+  return out;
+}
+
+/**
+ * Limits of the joint FEA for a finished run (the run result from
+ * flange-joint-run.js) and the panel model it came from.
+ */
+export function jointCaveats(result, model) {
+  if (!result) return [];
+  const out = [];
+  const sourced = result.jointData === 'SOURCED';
+  if (model?.ok && model.usesPlaceholders) {
+    out.push({
+      id: 'inputs', kind: 'placeholder', title: 'Placeholder inputs feed the FEA',
+      why: 'The preload is the hand calculation bolt load W and the stiffness its modulus, both from placeholder inputs.',
+      fix: 'Pick the workbook input set or enter the code values.',
+    });
+  }
+  out.push(sourced
+    ? {
+      id: 'gasket', kind: 'assumed', title: 'Gasket curve from one supplier',
+      why: 'Loading and unloading taken from a published EN 13555 test of one product (Flexitallic CGI spiral wound, graphite filled) at 23 C. Your gasket, and hot values, may differ.',
+      fix: 'Give your supplier\'s EN 13555 data for the gasket you use.',
+    }
+    : {
+      id: 'gasket', kind: 'placeholder', title: 'Placeholder gasket curve',
+      why: 'Round numbers shaped like a spiral wound gasket curve, not test data. The published curve moves the bolt stress by about 3% or less on the flanges tried; the lowest gasket stress can move more.',
+      fix: 'Pick Sourced under FEA gasket and bolt data, or give your supplier\'s EN 13555 data.',
+    });
+  const shortBy = result.raisedFaceIncludedInTf === false && Number.isFinite(result.bolt?.stackEffectiveLength)
+    ? result.bolt.stackEffectiveLength - result.bolt.effectiveLength : 0;
+  out.push(sourced
+    ? {
+      id: 'bolt', kind: 'assumed', title: 'Bolt length from the joint stack',
+      why: `Effective length ${result.bolt.effectiveLength.toFixed(1)} mm: both flanges and the gasket, plus one heavy hex nut height (half at each end). Stiffness uses the root area, so the bolt is a little too soft.`,
+      fix: 'Give the stud diameter and length if they differ from B16.5 and B18.2.2.',
+    }
+    : {
+      id: 'bolt', kind: 'placeholder', title: 'Placeholder bolt length',
+      why: `Effective length ${result.bolt.effectiveLength.toFixed(1)} mm from 2 tf + gasket + 1 x d, a round rule.${shortBy > 0.5 ? ` It leaves out both raised faces on this Class 400+ flange, so the bolt is ${shortBy.toFixed(1)} mm short and too stiff.` : ''}`,
+      fix: 'Pick Sourced under FEA gasket and bolt data.',
+    });
+  out.push({
+    id: 'ring', kind: 'simplified', title: 'Bolts as one ring',
+    why: 'The bolt load is spread evenly round the bolt circle and the ring is softened for the holes. The model cannot show the gasket stress between bolts or the stress at a hole edge.',
+    fix: 'Needs a 3D model of one bolt pitch (a 360/n degree sector with symmetry faces). This solver is axisymmetric only.',
+  });
+  out.push({
+    id: 'thermal', kind: 'simplified', title: 'Operating at room temperature',
+    why: 'Both steps use the ambient modulus and no temperature load, so thermal growth of the flanges and bolts is not in the operating result.',
+    fix: 'Needs the design-temperature modulus and a thermal load step in the joint model.',
+  });
+  if (result.equivalentAxialForce && result.externalLoads && result.externalLoads.momentNm) {
+    out.push({
+      id: 'moment', kind: 'simplified', title: 'Me applied all round',
+      why: 'An axisymmetric model cannot carry a bending moment, so it pulls Fa + 4|Me|/G evenly all round. This overstates the bolt load change and the gasket unloading (on the safe side) and shows no compression side.',
+      fix: 'Needs the moment as a load that varies as cos(theta) round the flange: elements with a first Fourier harmonic, or a 3D model. Neither is in this solver.',
+    });
+  }
+  return out;
+}
+
+/**
+ * Which joint limits each value rests on. step: BOLT_UP or OPERATING.
+ * quantity: boltForce, boltStress, gasket, twist, vonMises, handJ.
+ * Bolt-up is force controlled, so its bolt load is the preload whatever the
+ * gasket curve or bolt length; the bolt length acts only in operation.
+ */
+export function jointCaveatIds(quantity, step) {
+  if (quantity === 'handJ') return ['inputs'];
+  const boltOnly = quantity === 'boltForce' || quantity === 'boltStress';
+  if (step === 'BOLT_UP') return boltOnly ? ['inputs'] : ['inputs', 'gasket', 'ring'];
+  return boltOnly ? ['inputs', 'gasket', 'bolt', 'thermal', 'moment'] : ['inputs', 'gasket', 'bolt', 'ring', 'thermal', 'moment'];
+}
+
+/** Number the limits in a fixed kind order (placeholders first). */
+export function numberCaveats(caveats) {
+  const sorted = [...caveats].sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind));
+  return sorted.map((c, index) => Object.freeze({ ...c, number: index + 1 }));
+}
+
+/** One line for the verdict: what makes the results approximate, or null. */
+export function approximateLine(hand, joint) {
+  const parts = [];
+  const handPlaceholder = hand.find((c) => c.kind === 'placeholder');
+  if (handPlaceholder) parts.push('the hand check uses placeholder inputs');
+  else if (hand.length) parts.push('the hand check uses workbook inputs not checked against ASME');
+  const jointPlaceholders = joint.filter((c) => c.kind === 'placeholder' && c.id !== 'inputs').map((c) => c.title.replace(/^Placeholder /, '').toLowerCase());
+  if (jointPlaceholders.length) parts.push(`the joint FEA uses a placeholder ${jointPlaceholders.join(' and ')}`);
+  if (joint.some((c) => c.id === 'gasket' && c.kind === 'assumed')) parts.push('the joint FEA gasket curve is one supplier\'s test at 23 C');
+  const phrase = { ring: 'bolts as one ring', thermal: 'no temperature', moment: 'Me pulled evenly all round' };
+  const simplified = joint.filter((c) => c.kind === 'simplified').map((c) => phrase[c.id] ?? c.title.toLowerCase());
+  if (simplified.length) parts.push(`the FEA is simplified (${simplified.join(', ')})`);
+  return parts.length ? `Approximate: ${parts.join('; ')}.` : null;
+}

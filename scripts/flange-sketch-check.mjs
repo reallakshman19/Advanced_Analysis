@@ -43,6 +43,8 @@ import {
   pinnedFlangeDimensions,
   analyseFlangeJoint,
 } from '../src/core/flange-axisymmetric/index.js';
+import { SOURCED_SPIRAL_WOUND_GASKET, sourcedBoltLength } from '../src/workspace/flange-appendix2/flange-joint-data.js';
+import { boltNominalDiameterMm } from '../src/core/flange-axisymmetric/index.js';
 import { createFlangeAppendix2PanelModel } from '../src/workspace/flange-appendix2/flange-appendix2-panel-model.js';
 import { jointRunInputFromPanelModel, runFlangeJointForPanel } from '../src/workspace/flange-appendix2/flange-joint-run.js';
 import { FLANGE_SKETCH_FIELDS, createFlangeSketchAdapter, flangeSketchScene, profileFieldValue } from '../src/workspace/flange-appendix2/flange-sketch.js';
@@ -50,6 +52,15 @@ import { mountFlangeAppendix2Panel } from '../src/workspace/flange-appendix2/fla
 import { checkAdapter } from '../src/workspace/sketch-kit/adapter-contract.js';
 import { renderScene } from '../src/workspace/sketch-kit/render-svg.js';
 import { validateScene, walkItems } from '../src/workspace/sketch-kit/scene.js';
+
+// The page default since PR 260: the sourced EN 13555 gasket curve and the
+// bolt length from the joint stack, built here on their own.
+function sourcedJointOptions(profile) {
+  const d = boltNominalDiameterMm(profile.boltSize);
+  const stack = sourcedBoltLength(profile, d);
+  const allowance = (stack.effectiveLength - (2 * profile.flangeThickness + profile.gasket.thickness)) / d;
+  return { gasketCurve: SOURCED_SPIRAL_WOUND_GASKET, effectiveLengthAllowance: allowance };
+}
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const wbCase = JSON.parse(read('src/core/flange-axisymmetric/appendix2-workbook-18in-cl300-case.json'));
@@ -162,9 +173,11 @@ gate('4 a thicker ring lowers J in the hand calculation, the FEA ring twist and 
   assert.equal(jointBase.geometrySource, GEOMETRY_SOURCES.PINNED_STANDARD);
   assert.ok(jointThick.OPERATING.ringTwistDeg < jointBase.OPERATING.ringTwistDeg, 'joint twist falls');
   // Same as calling the joint model directly on the edited profile.
+  const sourced = sourcedJointOptions(thick.profile);
   const directJoint = analyseFlangeJoint(thick.profile, {
     material: { ...PLACEHOLDER_INPUTS.material, elasticModulus: runThick.elasticModulus, poissonRatio: runThick.poissonRatio },
-    preload: runThick.preload, pressure: runThick.pressure, bolt: { rootArea: runThick.boltRootArea }, externalLoads: runThick.externalLoads,
+    preload: runThick.preload, pressure: runThick.pressure, externalLoads: runThick.externalLoads,
+    bolt: { rootArea: runThick.boltRootArea, effectiveLengthAllowance: sourced.effectiveLengthAllowance }, gasketCurve: sourced.gasketCurve,
   });
   const rel = Math.abs(directJoint.OPERATING.results.ringTwistDeg - jointThick.OPERATING.ringTwistDeg) / directJoint.OPERATING.results.ringTwistDeg;
   assert.ok(rel < 1e-12, `joint run equals direct (${rel})`);

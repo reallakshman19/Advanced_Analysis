@@ -65,12 +65,14 @@ export const FEA_RIGIDITY_CHOICES = Object.freeze(['AUTO', 'ALWAYS', 'OFF']);
 export const EXCLUDE_RAISED_FACE_CHOICES = Object.freeze(['OFF', 'ON']);
 /** Run the bolted joint FEA (bolts, gasket, Fa and Me in the model) after each change, or not. */
 export const JOINT_FEA_FORM_CHOICES = Object.freeze(['AUTO', 'OFF']);
+/** Gasket curve and bolt length the joint FEA uses: the model's placeholders (default) or sourced values (flange-joint-data.js). */
+export const JOINT_DATA_FORM_CHOICES = Object.freeze(['PLACEHOLDER', 'SOURCED']);
 export const OVERRIDE_KEYS = Object.freeze(['boltRootArea', 'm', 'y', 'Sa', 'Sb', 'Sfa', 'Sfo', 'Eop', 'Eamb']);
 /** Flange dimensions the owner may change from the pinned row (form.dimensions; blank keeps the row value). */
 export const DIMENSION_KEYS = Object.freeze(Object.keys(EDITABLE_FLANGE_DIMENSIONS));
 
 const FORM_KEYS = Object.freeze([
-  'referenceId', 'bore', 'P', 'Fa', 'Me', 'inputSet', 'threadSeries', 'gasketType', 'methodChoices', 'feaRigidity', 'excludeRaisedFace', 'jointFea',
+  'referenceId', 'bore', 'P', 'Fa', 'Me', 'inputSet', 'threadSeries', 'gasketType', 'methodChoices', 'feaRigidity', 'excludeRaisedFace', 'jointFea', 'jointData',
   'flangeMaterial', 'boltMaterial', 'designTemp', 'ambientTemp', 'overrides', 'dimensions',
 ]);
 
@@ -94,6 +96,7 @@ export function defaultFlangeAppendix2Form() {
     feaRigidity: 'AUTO',
     excludeRaisedFace: 'OFF',
     jointFea: 'AUTO',
+    jointData: 'SOURCED',
     flangeMaterial: 'ASTM A–105',
     boltMaterial: 'ASTM A–193  GR B7M',
     designTemp: 120, // the owner's stated design temperature for the 18 inch case (owner choice 2026-12-16)
@@ -112,7 +115,7 @@ export function dimensionEditsFromForm(dimensions = {}) {
   if (unknown.length) throw new Error(`Unknown flange dimensions: ${unknown.sort().join(', ')}.`);
   const out = {};
   for (const key of DIMENSION_KEYS) {
-    const value = optionalNumber(dimensions?.[key], EDITABLE_FLANGE_DIMENSIONS[key].name);
+    const value = optionalNumber(dimensions?.[key], EDITABLE_FLANGE_DIMENSIONS[key].name, `dimension:${key}`);
     if (value !== null) out[key] = value;
   }
   return out;
@@ -124,25 +127,32 @@ export function dimensionEditsFromForm(dimensions = {}) {
  */
 export function createFlangeAppendix2PanelModel(formValue = {}) {
   const form = { ...defaultFlangeAppendix2Form(), ...formValue };
+  const partial = {};
   try {
     const unknown = Object.keys(formValue).filter((key) => !FORM_KEYS.includes(key));
     if (unknown.length) throw new Error(`Unknown form fields: ${unknown.sort().join(', ')}.`);
-    return computeModel(form);
+    return computeModel(form, partial);
   } catch (error) {
+    // errorField: the form field the error is about (a data-field name), or null.
+    // profile: the flange as chosen, when it was built before the error, so the
+    // drawing can show the new flange while another entry is wrong.
     return Object.freeze({
       schema: FLANGE_APPENDIX2_PANEL_MODEL_SCHEMA,
       status: FLANGE_APPENDIX2_PANEL_STATUS,
       ok: false,
       form,
       error: error instanceof Error ? error.message : String(error),
+      errorField: typeof error?.field === 'string' ? error.field : null,
+      profile: partial.profile ?? null,
     });
   }
 }
 
-function computeModel(form) {
+function computeModel(form, partial = {}) {
   if (!INPUT_SETS.includes(form.inputSet)) throw new Error(`Unknown input set ${form.inputSet}.`);
   if (!FEA_RIGIDITY_CHOICES.includes(form.feaRigidity)) throw new Error(`Unknown FEA rigidity choice ${form.feaRigidity}.`);
   if (!JOINT_FEA_FORM_CHOICES.includes(form.jointFea)) throw new Error(`Unknown joint FEA choice ${form.jointFea}.`);
+  if (!JOINT_DATA_FORM_CHOICES.includes(form.jointData ?? 'SOURCED')) throw new Error(`Unknown joint data choice ${form.jointData}.`);
   if (!EXCLUDE_RAISED_FACE_CHOICES.includes(form.excludeRaisedFace)) throw new Error(`Unknown raised face choice ${form.excludeRaisedFace}.`);
   if (!WORKBOOK_FLANGE_MATERIALS.includes(form.flangeMaterial)) throw new Error(`Unknown workbook flange material ${form.flangeMaterial}.`);
   if (!WORKBOOK_BOLT_MATERIALS.includes(form.boltMaterial)) throw new Error(`Unknown workbook bolting material ${form.boltMaterial}.`);
@@ -151,7 +161,7 @@ function computeModel(form) {
   if (!WORKBOOK_GASKET_FACTORS[form.gasketType]) throw new Error(`Unknown gasket type ${form.gasketType}.`);
   if (!flangeAppendix2FlangeChoices().includes(form.referenceId)) throw new Error(`Flange ${form.referenceId} is not an offered weld neck raised face flange.`);
 
-  const boreEntry = optionalNumber(form.bore, 'Bore');
+  const boreEntry = optionalNumber(form.bore, 'Bore', 'bore');
   const dimensionEdits = dimensionEditsFromForm(form.dimensions);
   const rowDimensions = pinnedFlangeDimensions(form.referenceId);
   let profile;
@@ -159,9 +169,11 @@ function computeModel(form) {
     profile = flangeProfileFromPinnedRows(form.referenceId, { ...(boreEntry === null ? {} : { bore: boreEntry }), dimensions: dimensionEdits });
   } catch (error) {
     // The bore hint is for the row as pinned; with edited dimensions the error is the edit's.
-    if (boreEntry !== null || Object.keys(dimensionEdits).some((key) => dimensionEdits[key] !== rowDimensions[key])) throw error;
-    throw new Error(`${error.message} Enter the bore: B16.5 leaves the weld neck bore to the pipe schedule, and the source's bore column does not fit this flange.`);
+    const edits = Object.keys(dimensionEdits).some((key) => dimensionEdits[key] !== rowDimensions[key]);
+    if (boreEntry !== null || edits) throw fieldError(error.message, edits ? 'dimensions' : 'bore');
+    throw fieldError(`${error.message} Enter the bore: B16.5 leaves the weld neck bore to the pipe schedule, and the source's bore column does not fit this flange.`, 'bore');
   }
+  partial.profile = profile;
 
   const workbookSet = form.inputSet === 'WORKBOOK_SOURCED';
   const inputs = workbookSet
@@ -169,7 +181,7 @@ function computeModel(form) {
     : PLACEHOLDER_INPUTS;
   const setSource = (entry) => (entry.status === WORKBOOK_SOURCED_STATUS ? INPUT_SOURCES.WORKBOOK : INPUT_SOURCES.PLACEHOLDER);
 
-  const pressureEntry = optionalNumber(form.P, 'Design pressure');
+  const pressureEntry = optionalNumber(form.P, 'Design pressure', 'P');
   const placeholderPressure = PLACEHOLDER_INPUTS.designPressure[form.referenceId];
   let P;
   let pSource;
@@ -180,15 +192,15 @@ function computeModel(form) {
     P = placeholderPressure;
     pSource = INPUT_SOURCES.PLACEHOLDER;
   } else {
-    throw new Error(`Enter a design pressure for ${form.referenceId}; there is no placeholder for this flange.`);
+    throw fieldError(`Enter a design pressure for ${form.referenceId}; there is no placeholder for this flange.`, 'P');
   }
-  const Fa = optionalNumber(form.Fa, 'Axial force Fa') ?? 0;
-  const Me = optionalNumber(form.Me, 'External moment Me') ?? 0;
+  const Fa = optionalNumber(form.Fa, 'Axial force Fa', 'Fa') ?? 0;
+  const Me = optionalNumber(form.Me, 'External moment Me', 'Me') ?? 0;
 
   const overrides = form.overrides ?? {};
   const unknownOverrides = Object.keys(overrides).filter((key) => !OVERRIDE_KEYS.includes(key));
   if (unknownOverrides.length) throw new Error(`Unknown override fields: ${unknownOverrides.sort().join(', ')}.`);
-  const entry = (key, label) => optionalNumber(overrides[key], label);
+  const entry = (key, label) => optionalNumber(overrides[key], label, `override:${key}`);
 
   const rootAreaEntry = entry('boltRootArea', 'Bolt root area');
   // The placeholder set gives root areas for two bolt sizes only; the database fills the rest (TEMA series, as those two are).
@@ -196,7 +208,7 @@ function computeModel(form) {
     ? databaseBoltRootAreaMm2(profile.boltSize, workbookSet ? form.threadSeries : 'TEMA')
     : null;
   if (rootAreaEntry === null && filledRootArea === null && !Number.isFinite(inputs.boltRootArea[profile.boltSize])) {
-    throw new Error(`No ${workbookSet ? 'workbook' : 'placeholder'} bolt root area for bolt size ${profile.boltSize}; enter one, or use the workbook-sourced input set.`);
+    throw fieldError(`No ${workbookSet ? 'workbook' : 'placeholder'} bolt root area for bolt size ${profile.boltSize}; enter one, or use the workbook-sourced input set.`, 'override:boltRootArea');
   }
   const rootAreaValue = rootAreaEntry ?? filledRootArea;
   const rootAreaInputs = rootAreaValue === null ? inputs : { ...inputs, boltRootArea: { ...inputs.boltRootArea, [profile.boltSize]: rootAreaValue } };
@@ -252,8 +264,8 @@ function computeModel(form) {
 
   // Workbook set: allowables and moduli from the workbook's material tables at
   // the entered temperatures; a value the tables cannot give keeps its placeholder.
-  const designTemp = optionalNumber(form.designTemp, 'Design temperature');
-  const ambientTemp = optionalNumber(form.ambientTemp, 'Ambient temperature');
+  const designTemp = optionalNumber(form.designTemp, 'Design temperature', 'designTemp');
+  const ambientTemp = optionalNumber(form.ambientTemp, 'Ambient temperature', 'ambientTemp');
   let material = null;
   if (workbookSet) {
     material = materialPropertiesFromWorkbook({
@@ -409,11 +421,18 @@ function computeModel(form) {
   });
 }
 
-function optionalNumber(value, label) {
+function optionalNumber(value, label, field = null) {
   if (value === undefined || value === null || value === '') return null;
   const n = typeof value === 'number' ? value : Number(String(value).trim());
-  if (!Number.isFinite(n)) throw new Error(`${label} must be a number.`);
+  if (!Number.isFinite(n)) throw fieldError(`${label} must be a number.`, field);
   return n;
+}
+
+/** An input error that names the form field it is about, so the panel can mark that box. */
+function fieldError(message, field) {
+  const error = new Error(message);
+  if (field) error.field = field;
+  return error;
 }
 
 function round(value) {
