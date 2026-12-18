@@ -240,6 +240,7 @@ npm run check
 | `test/path-driver.test.js` | Staged path driver on small problems: Newton, cutbacks and minimum step, event refinement, pause and resume, checkpoint refusals, input refusals |
 | `test/pu-a1-full-model.test.js` | PU-A1 full U-bolt model on fea-core against R10 step by step for 14 cases, PR460's saved history receipt and scaling rows, pause and resume, checkpoint refusals, a run without screens, equilibrium per step |
 | `test/pu-a1-seat.test.js` | Coupled and progressive seat against R10 (PR460 head beb1680): kernels, 16 assemblies, unassessed seats, seat law per step, pause and resume, refusals |
+| `test/kernel-fast-paths.test.js` | Penalty contact equal bit for bit to its frictionReturn-based form on 3,200+ inputs, edges included; contact and beam refusals and messages unchanged |
 | `test/q4-plane.test.js` | Q4 plane stress and strain constants, patch test on a distorted element, Jacobian and PCG refusals |
 | `test/cl-a1-workbench-parity.test.js` | All 35 FEA Benchmark Workbench cases against the workbench's own results, both tangent conventions, CL-A1 return-map edges, refusals |
 | `parity/lfea/capture-lfea-parity.mjs --check` | The LFEA fixture still matches a fresh run of the LFEA solver |
@@ -248,8 +249,21 @@ npm run check
 
 Bundle build and byte-identical rebuild check, phase 0 golden capture,
 iterative refinement, element releases, offsets and member loads, a sparse
-nonsymmetric solver for large nonlinear models (both drivers use dense LU, so
-the PU-A1 adapter runs about 1.5 to 2 times slower than R10). The CL-A1
+nonsymmetric solver for large nonlinear models (both drivers use dense LU; on
+PU-A1's model, n about 58, the LU is about 6% of run time). The CL-A1
 adapter covers the solvers the workbench runs; CL-A1's pin contact, bearing
 and joint stand inside it as CL-A1 wrote them, and the CL-A1 app itself
 still runs its own copies until its owner opts in.
+
+## Speed on PU-A1
+
+A profile on Dec 17 2026 (31 PU-A1 parity cases, warm runs, Node 22) found
+that fea-core and R10 do the same work (260k residual evaluations, 8k linear
+solves, same steps) and fea-core was about 1.65 times slower per evaluation.
+The time went into the penalty contact kernel, which built the general return
+map's tangent and state records on every call, and into the beam kernel's
+per-call input loops. From 0.4.1 the contact kernel computes the 1D return
+directly and both kernels check inputs with one fast test, keeping the full
+named refusals for bad input. Results are the same bit for bit
+(test/kernel-fast-paths.test.js); fea-core's run time on those cases fell by
+about 48%, to slightly under R10's.

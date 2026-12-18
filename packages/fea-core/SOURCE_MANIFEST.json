@@ -277,7 +277,7 @@
           "lines": "1332 (coulomb), fixedCapFriction"
         }
       ],
-      "note": "The one friction algorithm in fea-core: elastic predictor and radial return with the cap fixed per evaluation and a consistent tangent, the arithmetic of PU-A1 fixedCapFriction (1 to 3 tangential directions). penaltyCoulomb1D keeps coulomb()'s arithmetic in SI names. CL-A1's vector return and the CAESAR stick-spring/constant-force method are the same law and are not copied."
+      "note": "The one friction algorithm in fea-core: elastic predictor and radial return with the cap fixed per evaluation and a consistent tangent, the arithmetic of PU-A1 fixedCapFriction (1 to 3 tangential directions). penaltyCoulomb1D keeps coulomb()'s arithmetic in SI names; from 0.4.1 it computes the 1D return directly (same arithmetic as frictionReturn with one direction, checked bit for bit) instead of building the full return record. CL-A1's vector return and the CAESAR stick-spring/constant-force method are the same law and are not copied."
     },
     {
       "file": "src/kernels/annular-seat.js",
@@ -322,7 +322,7 @@
           "lines": "1325 (beam)"
         }
       ],
-      "note": "Planar corotational beam arithmetic of beam() kept, in SI names; returns end forces, axial force, shear, end moments, energy and extreme-fibre stress."
+      "note": "Planar corotational beam arithmetic of beam() kept, in SI names; returns end forces, axial force, shear, end moments, energy and extreme-fibre stress. From 0.4.1 inputs are checked with one fast test first; the named refusals run only for bad input."
     },
     {
       "file": "src/nonlinear/driver.js",

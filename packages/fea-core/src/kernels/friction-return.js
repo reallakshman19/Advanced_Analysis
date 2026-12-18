@@ -94,9 +94,47 @@ export function frictionReturn({ trial, stiffness, cap }) {
   });
 }
 
+/** Fast test for valid penalty contact inputs; refuseContactInputs names the problem. */
+function contactInputsValid(g, ds, prev, kn, kt, mu) {
+  return Number.isFinite(g) && Number.isFinite(ds) && Number.isFinite(prev) && Number.isFinite(kn) && Number.isFinite(kt) && Number.isFinite(mu)
+    && kn > 0 && kt >= 0 && mu >= 0;
+}
+
+function refuseContactInputs(values) {
+  for (const [name, v] of Object.entries(values)) {
+    if (!Number.isFinite(v)) fail(`Penalty contact input ${name} must be finite.`, 'CONTACT_INPUT_INVALID', { name, value: v });
+  }
+  const { normalStiffness: kn, tangentialStiffness: kt, mu } = values;
+  if (!(kn > 0)) fail('Normal penalty stiffness must be positive.', 'CONTACT_INPUT_INVALID', { normalStiffness: kn });
+  if (kt < 0 || mu < 0) fail('Tangential stiffness and friction coefficient must not be negative.', 'CONTACT_INPUT_INVALID', { tangentialStiffness: kt, mu });
+}
+
 /**
- * PU-A1's 1D penalty contact with Coulomb friction, written on top of
- * `frictionReturn`.
+ * Traction of `frictionReturn` in one direction, without building its
+ * tangent, state or energy records: t = -force for the trial
+ * e = ds - prev/kt, stiffness kt > 0 and cap mu*p. Same arithmetic as
+ * frictionReturn with n = 1 (hypot of one number is its absolute value, and
+ * the unit direction is e/d), so the result is the same to the last bit; a
+ * check in test/pu-a1-kernels.test.js compares the two. Inputs it cannot
+ * handle go to frictionReturn itself, which refuses them.
+ */
+function returnTraction1D(ds, prev, kt, cap) {
+  const e = ds - prev / kt;
+  const d = Math.abs(e);
+  const limit = cap / kt;
+  if (!Number.isFinite(d) || !Number.isFinite(limit)) {
+    const f = frictionReturn({ trial: [e], stiffness: kt, cap }).force[0];
+    return f === 0 ? 0 : -f;
+  }
+  if (cap === 0) return 0;
+  const q = d > limit ? (e / d) * cap : kt * e;
+  return q === 0 ? 0 : -q;
+}
+
+/**
+ * PU-A1's 1D penalty contact with Coulomb friction, on the arithmetic of
+ * `frictionReturn` (through returnTraction1D, which skips the tangent
+ * records this kernel never returns).
  *
  * Mirrors PU-A1 R10 coulomb(g, ds, prev, kn, kt, mu): normal pressure
  * p = max(0, -kn*g); tangential traction t = clamp(prev - kt*ds, +-mu*p).
@@ -111,18 +149,15 @@ export function penaltyCoulomb1D({ gap, slipIncrement, previousTraction, normalS
   const prev = previousTraction;
   const kn = normalStiffness;
   const kt = tangentialStiffness;
-  for (const [name, v] of Object.entries({ gap: g, slipIncrement: ds, previousTraction: prev, normalStiffness: kn, tangentialStiffness: kt, mu })) {
-    if (!Number.isFinite(v)) fail(`Penalty contact input ${name} must be finite.`, 'CONTACT_INPUT_INVALID', { name, value: v });
+  if (!contactInputsValid(g, ds, prev, kn, kt, mu)) {
+    refuseContactInputs({ gap: g, slipIncrement: ds, previousTraction: prev, normalStiffness: kn, tangentialStiffness: kt, mu });
   }
-  if (!(kn > 0)) fail('Normal penalty stiffness must be positive.', 'CONTACT_INPUT_INVALID', { normalStiffness: kn });
-  if (kt < 0 || mu < 0) fail('Tangential stiffness and friction coefficient must not be negative.', 'CONTACT_INPUT_INVALID', { tangentialStiffness: kt, mu });
   const p = Math.max(0, -kn * g);
   const trial = prev - kt * ds;
   let t;
   let plastic;
   if (kt > 0) {
-    const r = frictionReturn({ trial: [ds - prev / kt], stiffness: kt, cap: mu * p });
-    t = r.force[0] === 0 ? 0 : -r.force[0];
+    t = returnTraction1D(ds, prev, kt, mu * p);
     plastic = ds + (t - prev) / kt;
   } else {
     t = Math.max(-mu * p, Math.min(mu * p, trial));

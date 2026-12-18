@@ -2,6 +2,24 @@ import { fail } from '../errors.js';
 
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
+const point3 = (p) => Array.isArray(p) && p.length === 3 && Number.isFinite(p[0]) && Number.isFinite(p[1]) && Number.isFinite(p[2]);
+const positive = (v) => Number.isFinite(v) && v > 0;
+
+/** Fast test for valid beam inputs; refuseBeamInputs names the problem. */
+function beamInputsValid(start, end, restLength, restAngle, E, A, I, depth) {
+  return point3(start) && point3(end) && positive(restLength) && positive(E) && positive(A) && positive(I) && positive(depth) && Number.isFinite(restAngle);
+}
+
+function refuseBeamInputs({ start, end, restLength, restAngle, E, A, I, depth }) {
+  if (!Array.isArray(start) || start.length !== 3 || !start.every(Number.isFinite)) fail('Beam start must be [x, y, rotation].', 'BEAM_INPUT_INVALID', { start: start ?? null });
+  if (!Array.isArray(end) || end.length !== 3 || !end.every(Number.isFinite)) fail('Beam end must be [x, y, rotation].', 'BEAM_INPUT_INVALID', { end: end ?? null });
+  for (const [name, v] of Object.entries({ restLength, E, A, I, depth })) {
+    if (!Number.isFinite(v)) fail(`Beam input ${name} must be given.`, 'BEAM_INPUT_MISSING', { name, value: v ?? null });
+    if (!(v > 0)) fail(`Beam input ${name} must be positive.`, 'BEAM_INPUT_INVALID', { name, value: v });
+  }
+  if (!Number.isFinite(restAngle)) fail('Beam input restAngle must be given.', 'BEAM_INPUT_MISSING', { name: 'restAngle' });
+}
+
 /**
  * Planar corotational Euler-Bernoulli beam: the beam-stiffness kernel PU-A1
  * uses for the U-bolt rod and the flexible M1 member.
@@ -20,13 +38,7 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
  * is PU-A1's combined fibre/shear screen value (Pa) using `depth`.
  */
 export function corotationalBeam2D({ start, end, restLength, restAngle, E, A, I, depth }) {
-  if (!Array.isArray(start) || start.length !== 3 || !start.every(Number.isFinite)) fail('Beam start must be [x, y, rotation].', 'BEAM_INPUT_INVALID', { start: start ?? null });
-  if (!Array.isArray(end) || end.length !== 3 || !end.every(Number.isFinite)) fail('Beam end must be [x, y, rotation].', 'BEAM_INPUT_INVALID', { end: end ?? null });
-  for (const [name, v] of Object.entries({ restLength, E, A, I, depth })) {
-    if (!Number.isFinite(v)) fail(`Beam input ${name} must be given.`, 'BEAM_INPUT_MISSING', { name, value: v ?? null });
-    if (!(v > 0)) fail(`Beam input ${name} must be positive.`, 'BEAM_INPUT_INVALID', { name, value: v });
-  }
-  if (!Number.isFinite(restAngle)) fail('Beam input restAngle must be given.', 'BEAM_INPUT_MISSING', { name: 'restAngle' });
+  if (!beamInputsValid(start, end, restLength, restAngle, E, A, I, depth)) refuseBeamInputs({ start, end, restLength, restAngle, E, A, I, depth });
   const a = start;
   const b = end;
   const L = restLength;
