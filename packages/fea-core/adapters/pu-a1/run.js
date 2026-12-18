@@ -327,3 +327,5 @@ export { validateCase, toSI, preloadTargets } from './input.js';
 export { createUBoltModel, appView } from './app-model.js';
 export { installedStateSignature, installedStateReceipt, checkInstalledState } from './installed-state.js';
 export { stateView, stateToSI, seatComplianceView, seatProfileView } from './views.js';
+// The app's own section and lever screens call the beam kernel directly.
+export { corotationalBeam2D } from '../../src/kernels/corotational-beam.js';
