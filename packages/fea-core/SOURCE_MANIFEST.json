@@ -1,0 +1,268 @@
+{
+  "schema": "fea-core-source-manifest/v1",
+  "package": "packages/fea-core",
+  "copiedAt": "2026-12-16",
+  "treatments": {
+    "COPIED": "Code body unchanged; only headers and import paths differ.",
+    "COPIED_IN_PART": "Named functions copied with arithmetic unchanged; the rest of the file is new.",
+    "ADAPTED": "Algorithm and rules kept, code rewritten for per-node DOF sets and plain model records.",
+    "COPIED_TEST_ONLY": "Used only by checks; never imported by src/.",
+    "GENERATED": "Produced by a script in this package from the named sources."
+  },
+  "files": [
+    {
+      "file": "src/linear-solve/sparse-matrix.js",
+      "treatment": "COPIED",
+      "sources": [
+        {
+          "repository": "reallakshman19/advanced_analysis",
+          "commit": "11eca8e40e560fc2e5f0866489f0b419e1b5afb1",
+          "path": "src/core/shared-linear-solve/sparse-matrix.js",
+          "gitBlob": "ca5a0e7b8a031001a26e54a5118cec19600c165f"
+        }
+      ],
+      "note": "Body unchanged. Two header comment lines added; the error class import points at ../errors.js instead of ./errors.js. src/core/lafea-linear-solve holds a functionally identical copy (names and comments differ); shared-linear-solve was taken as the source."
+    },
+    {
+      "file": "src/linear-solve/sparse-cholesky.js",
+      "treatment": "COPIED",
+      "sources": [
+        {
+          "repository": "reallakshman19/advanced_analysis",
+          "commit": "11eca8e40e560fc2e5f0866489f0b419e1b5afb1",
+          "path": "src/core/shared-linear-solve/sparse-cholesky.js",
+          "gitBlob": "ae9ddad2bef132b0b6a5f1a6df8b265e3c1266c3"
+        }
+      ],
+      "note": "Body unchanged. Two header comment lines added; the error class import points at ../errors.js instead of ./errors.js. src/core/lafea-linear-solve holds a functionally identical copy (names and comments differ); shared-linear-solve was taken as the source."
+    },
+    {
+      "file": "src/linear-solve/sparse-ldlt.js",
+      "treatment": "COPIED",
+      "sources": [
+        {
+          "repository": "reallakshman19/advanced_analysis",
+          "commit": "11eca8e40e560fc2e5f0866489f0b419e1b5afb1",
+          "path": "src/core/shared-linear-solve/sparse-ldlt.js",
+          "gitBlob": "80f684555fe3108817d0c98ec11c62da39f2730b"
+        }
+      ],
+      "note": "Body unchanged. Two header comment lines added; the error class import points at ../errors.js instead of ./errors.js. src/core/lafea-linear-solve holds a functionally identical copy (names and comments differ); shared-linear-solve was taken as the source."
+    },
+    {
+      "file": "src/linear-solve/bc-elimination.js",
+      "treatment": "COPIED",
+      "sources": [
+        {
+          "repository": "reallakshman19/advanced_analysis",
+          "commit": "11eca8e40e560fc2e5f0866489f0b419e1b5afb1",
+          "path": "src/core/shared-linear-solve/bc-elimination.js",
+          "gitBlob": "374e07200c5fe90b2726f373a766de338814fbbb"
+        }
+      ],
+      "note": "Body unchanged. Two header comment lines added; the error class import points at ../errors.js instead of ./errors.js. src/core/lafea-linear-solve holds a functionally identical copy (names and comments differ); shared-linear-solve was taken as the source."
+    },
+    {
+      "file": "src/linear-solve/diagonal-scaling.js",
+      "treatment": "COPIED",
+      "sources": [
+        {
+          "repository": "reallakshman19/advanced_analysis",
+          "commit": "11eca8e40e560fc2e5f0866489f0b419e1b5afb1",
+          "path": "src/core/shared-linear-solve/diagonal-scaling.js",
+          "gitBlob": "12055d9a89919edbb820d19a4e2cd6b5e85a5d23"
+        }
+      ],
+      "note": "Body unchanged. Two header comment lines added; the error class import points at ../errors.js instead of ./errors.js. src/core/lafea-linear-solve holds a functionally identical copy (names and comments differ); shared-linear-solve was taken as the source."
+    },
+    {
+      "file": "src/linear-solve/condition-estimate.js",
+      "treatment": "COPIED",
+      "sources": [
+        {
+          "repository": "reallakshman19/advanced_analysis",
+          "commit": "11eca8e40e560fc2e5f0866489f0b419e1b5afb1",
+          "path": "src/core/shared-linear-solve/condition-estimate.js",
+          "gitBlob": "b245ce20104571f9b828aceea1a61e263e28aa75"
+        }
+      ],
+      "note": "Body unchanged. Two header comment lines added. src/core/lafea-linear-solve holds a functionally identical copy; shared-linear-solve was taken as the source."
+    },
+    {
+      "file": "src/linear-solve/dense.js",
+      "treatment": "COPIED",
+      "sources": [
+        {
+          "repository": "reallakshman19/advanced_analysis",
+          "commit": "11eca8e40e560fc2e5f0866489f0b419e1b5afb1",
+          "path": "src/core/linear-fea-solver/linear-algebra.js",
+          "gitBlob": "4da9ec2f7f2ca319093e421dab3bbd225b57c5c9"
+        }
+      ],
+      "note": "Body unchanged; header comment lines added."
+    },
+    {
+      "file": "src/dof-map.js",
+      "treatment": "ADAPTED",
+      "sources": [
+        {
+          "repository": "reallakshman19/advanced_analysis",
+          "commit": "11eca8e40e560fc2e5f0866489f0b419e1b5afb1",
+          "path": "src/core/linear-fea-solver/dof-map.js",
+          "gitBlob": "9c36638457ad01cb09ee76cc81da0e92f06d1015"
+        }
+      ],
+      "note": "Ordering rules kept (canonical ASCII node order, UX..RZ within a node). Changed: each node carries the union of DOFs its elements and springs declare instead of always six; the LFEA sealed-contract and hash bindings are removed."
+    },
+    {
+      "file": "src/assembly.js",
+      "treatment": "ADAPTED",
+      "sources": [
+        {
+          "repository": "reallakshman19/advanced_analysis",
+          "commit": "11eca8e40e560fc2e5f0866489f0b419e1b5afb1",
+          "path": "src/core/linear-fea-solver/assembly.js",
+          "gitBlob": "25ed22fe83ddeac69232cd6b40982fa9254654ee"
+        }
+      ],
+      "note": "Triplet sort (row, col, tag), ordered duplicate summation and 1e-9 symmetry gate kept. Changed: element blocks of any size and DOF set; LFEA record checks replaced by requireModel."
+    },
+    {
+      "file": "src/factorize.js",
+      "treatment": "ADAPTED",
+      "sources": [
+        {
+          "repository": "reallakshman19/advanced_analysis",
+          "commit": "11eca8e40e560fc2e5f0866489f0b419e1b5afb1",
+          "path": "src/core/linear-fea-solver/factorization.js",
+          "gitBlob": "2547f806e8383c71f5c51de0c03aa56a9db99bfd"
+        },
+        {
+          "repository": "reallakshman19/advanced_analysis",
+          "commit": "11eca8e40e560fc2e5f0866489f0b419e1b5afb1",
+          "path": "src/core/linear-fea-solver/scaling.js",
+          "gitBlob": "2c9e65bb9149baea0bbf19b09975f4e19a615297"
+        }
+      ],
+      "note": "1/sqrt(Kii) scaling, Cholesky then LDLT classification, near-zero and negative pivot refusals with node/DOF attribution, sparse and dense backends kept. Not copied: iterative refinement, the factorization reuse cache, PCG."
+    },
+    {
+      "file": "src/mechanism.js",
+      "treatment": "ADAPTED",
+      "sources": [
+        {
+          "repository": "reallakshman19/advanced_analysis",
+          "commit": "11eca8e40e560fc2e5f0866489f0b419e1b5afb1",
+          "path": "src/core/linear-fea-solver/mechanism-diagnostics.js",
+          "gitBlob": "52ef0858004fa8aeacb3449d48303288b5fe0a4f"
+        }
+      ],
+      "note": "Connected-component floating-part detection kept; elements of any node count."
+    },
+    {
+      "file": "src/qualification.js",
+      "treatment": "ADAPTED",
+      "sources": [
+        {
+          "repository": "reallakshman19/advanced_analysis",
+          "commit": "11eca8e40e560fc2e5f0866489f0b419e1b5afb1",
+          "path": "src/core/linear-fea-solver/qualification.js",
+          "gitBlob": "600dfb7103a56b743f569035bd438b9b0b8889b9"
+        }
+      ],
+      "note": "Normalised residual, global force and moment equilibrium about the first canonical node, and energy balance kept; sums use only the DOFs each node carries."
+    },
+    {
+      "file": "src/solve.js",
+      "treatment": "ADAPTED",
+      "sources": [
+        {
+          "repository": "reallakshman19/advanced_analysis",
+          "commit": "11eca8e40e560fc2e5f0866489f0b419e1b5afb1",
+          "path": "src/core/linear-fea-solver/solve.js",
+          "gitBlob": "988771ec9ec9d75ad1a9d1946cbd69a578da2828"
+        },
+        {
+          "repository": "reallakshman19/advanced_analysis",
+          "commit": "11eca8e40e560fc2e5f0866489f0b419e1b5afb1",
+          "path": "scripts/lfea-b3.3-solver-fixtures.mjs",
+          "gitBlob": "3542f604a480ac5bcd1c28bb21116e758275d999"
+        }
+      ],
+      "note": "Pipeline order kept (map, assemble, partition prescribed values, factorise, solve, reactions R = KU - F, qualify). Default limits are the LFEA B-3.3 fixture solver profile values in scripts/lfea-b3.3-solver-fixtures.mjs. LFEA compilation, load-case and hash plumbing removed."
+    },
+    {
+      "file": "src/dofs.js",
+      "treatment": "ADAPTED",
+      "sources": [
+        {
+          "repository": "reallakshman19/advanced_analysis",
+          "commit": "11eca8e40e560fc2e5f0866489f0b419e1b5afb1",
+          "path": "src/core/linear-fea-contract/conventions.js",
+          "gitBlob": "981f68b25f0a0f6131cdbc1f87b6297bf9f0f03f"
+        }
+      ],
+      "note": "DOF_ORDER copied as data; per-node DOF sets and the SI declaration are new."
+    },
+    {
+      "file": "src/elements/frame3d.js",
+      "treatment": "COPIED_IN_PART",
+      "sources": [
+        {
+          "repository": "reallakshman19/advanced_analysis",
+          "commit": "11eca8e40e560fc2e5f0866489f0b419e1b5afb1",
+          "path": "src/core/linear-fea-frame-element/frame-element-stiffness.js",
+          "gitBlob": "7f50234bc14f431a14fcc4f43fd67dec35fde8db"
+        }
+      ],
+      "note": "shearFlexibility, frameLocalStiffness, frameTransformationMatrix and transformStiffnessToGlobal copied with arithmetic unchanged; LFEA contract helpers replaced by local equivalents. localAxes, frame3dElement and planeFrameXYElement are new. Releases, offsets and member loads not copied in phase 1."
+    },
+    {
+      "file": "parity/pu-a1/pu-a1-r10-oracle.js",
+      "treatment": "COPIED_TEST_ONLY",
+      "sources": [
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "fe86cd0e9e64758dd0b927da21e2b62d3fba2840",
+          "path": "converters/engineering-calculations/supports/pu-a1-r10.html",
+          "gitBlob": "cb1f5022824968e6df16e3d0b6c55a45155a34bf",
+          "lines": "235 (beamK), 1324 (finite), 1343-1344 (linear)"
+        }
+      ],
+      "note": "Test oracle, not part of fea-core. Only export keywords added and one leading space removed."
+    },
+    {
+      "file": "parity/pu-a1/mechanism-m1.json",
+      "treatment": "COPIED_TEST_ONLY",
+      "sources": [
+        {
+          "repository": "reallakshman19/3D_Converters",
+          "commit": "5de3aa5125129c6af44f343d9ae91c6535fb545a",
+          "pullRequest": 460,
+          "path": "converters/engineering-calculations/supports/pu-a1-external/mechanism-verification-results.json",
+          "gitBlob": "347684358c10bd8eef0fd00206fce15dc1d6a1bc"
+        }
+      ],
+      "note": "Rows M1-1..M1-3 copied unchanged from draft PR460's head; PR460 is not merged."
+    },
+    {
+      "file": "parity/lfea/lfea-b3.3-cantilever.json",
+      "treatment": "GENERATED",
+      "sources": [
+        {
+          "repository": "reallakshman19/advanced_analysis",
+          "commit": "11eca8e40e560fc2e5f0866489f0b419e1b5afb1",
+          "path": "scripts/lfea-b3.3-solver-fixtures.mjs",
+          "gitBlob": "3542f604a480ac5bcd1c28bb21116e758275d999"
+        },
+        {
+          "repository": "reallakshman19/advanced_analysis",
+          "commit": "11eca8e40e560fc2e5f0866489f0b419e1b5afb1",
+          "path": "src/core/linear-fea-solver/solve.js",
+          "gitBlob": "988771ec9ec9d75ad1a9d1946cbd69a578da2828"
+        }
+      ],
+      "note": "Written by parity/lfea/capture-lfea-parity.mjs from the live LFEA solver; CI regenerates it and fails on any difference."
+    }
+  ]
+}

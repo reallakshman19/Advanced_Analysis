@@ -1,0 +1,87 @@
+{
+  "schema": "fea-core-pu-a1-parity/v1",
+  "source": {
+    "repository": "reallakshman19/3D_Converters",
+    "pullRequest": 460,
+    "commit": "5de3aa5125129c6af44f343d9ae91c6535fb545a",
+    "path": "converters/engineering-calculations/supports/pu-a1-external/mechanism-verification-results.json",
+    "gitBlob": "347684358c10bd8eef0fd00206fce15dc1d6a1bc",
+    "producedBy": "converters/engineering-calculations/supports/pu-a1-external/mechanism-verification.js (blob c10205fb4b605077110dc6c8447669b4841be29c)",
+    "baseline": "072b6038f625e6f7149f9b4c15ffc3a2639f7434",
+    "note": "Rows M1-1..M1-3 copied unchanged. They are the only linear structural solves among PR460's 59 mechanism checks; the rest need preload, contact, ring and pressure kernels planned for phase 2. Units N, mm, MPa. PU-A1 prescribes tip deflection delta and rotation theta on an Euler-Bernoulli cantilever and reports the tip reaction ('app') against F ('reference')."
+  },
+  "rows": [
+    {
+      "id": "M1-1",
+      "method": "RG.beam",
+      "quantity": "cantilever tip reaction",
+      "unit": "N",
+      "inputs": {
+        "L": 500,
+        "E": 200000,
+        "b": 40,
+        "h": 60,
+        "F": 100,
+        "delta": 0.028935185185185185,
+        "theta": 8.680555555555556e-05
+      },
+      "reference": 100,
+      "app": 100.00004573217987,
+      "error_pct": 4.573217986525435e-05,
+      "basis": "Euler–Bernoulli small-displacement comparison",
+      "detail": {
+        "rootMoment_Nmm": 49999.99988836734,
+        "referenceMoment_Nmm": 50000,
+        "tipMoment_Nmm": 0.00011163266014704853
+      }
+    },
+    {
+      "id": "M1-2",
+      "method": "RG.beam",
+      "quantity": "cantilever tip reaction",
+      "unit": "N",
+      "inputs": {
+        "L": 750,
+        "E": 193000,
+        "b": 50,
+        "h": 80,
+        "F": 200,
+        "delta": 0.06830877590673576,
+        "theta": 0.0001366175518134715
+      },
+      "reference": 200,
+      "app": 200.00028775942235,
+      "error_pct": 0.00014387971116747167,
+      "basis": "Euler–Bernoulli small-displacement comparison",
+      "detail": {
+        "rootMoment_Nmm": 149999.9991704731,
+        "referenceMoment_Nmm": 150000,
+        "tipMoment_Nmm": 0.0008295268853764082
+      }
+    },
+    {
+      "id": "M1-3",
+      "method": "RG.beam",
+      "quantity": "cantilever tip reaction",
+      "unit": "N",
+      "inputs": {
+        "L": 1000,
+        "E": 210000,
+        "b": 60,
+        "h": 100,
+        "F": 300,
+        "delta": 0.09523809523809523,
+        "theta": 0.00014285714285714287
+      },
+      "reference": 300,
+      "app": 300.00053786847377,
+      "error_pct": 0.0001792894912533427,
+      "basis": "Euler–Bernoulli small-displacement comparison",
+      "detail": {
+        "rootMoment_Nmm": 299999.998185941,
+        "referenceMoment_Nmm": 300000,
+        "tipMoment_Nmm": 0.001814059002297995
+      }
+    }
+  ]
+}
