@@ -33,6 +33,8 @@ import { createHistory } from '../sketch-kit/history.js';
 
 export const FLANGE_APPENDIX2_PANEL_ID = 'FLANGE_APPENDIX2_HAND_CALC';
 export const FLANGE_APPENDIX2_PANEL_LABEL = 'Flange Appendix 2 hand calculation';
+/** The validation record (docs/validation/flange-appendix2/, written by scripts/flange-validation-record.mjs) on the repository's main branch. */
+export const FLANGE_APPENDIX2_VALIDATION_RECORD_URL = 'https://github.com/reallakshman19/Advanced_Analysis/blob/main/docs/validation/flange-appendix2/index.md';
 export const FLANGE_APPENDIX2_PANEL_ORDER = 40;
 
 const SET_LABELS = Object.freeze({
@@ -111,6 +113,12 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
   const intro = el('p', {
     text: 'Empirical integral flange check (Appendix 2 loads and moment arms, VIII-2 4.16 factors). Results are for comparison with the axisymmetric FEA; confirm the method against the controlled ASME copy before design use.',
   });
+
+  const validationRecord = el('p', { dataset: { role: 'flange-appendix2-validation-record' } }, [
+    el('span', { text: 'The hand calculation is checked against published worked examples, side by side with equations and basis: ' }),
+    el('a', { text: 'validation record', attrs: { href: FLANGE_APPENDIX2_VALIDATION_RECORD_URL, target: '_blank', rel: 'noopener noreferrer' } }),
+    el('span', { text: '.' }),
+  ]);
 
   const fields = {};
   const select = (field, label, choices, labels = {}) => {
@@ -201,7 +209,7 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
 
   const output = el('div', { dataset: { role: 'flange-appendix2-output' }, attrs: { 'aria-live': 'polite' } });
   const jointOutput = el('div', { dataset: { role: 'flange-joint-output' }, attrs: { 'aria-live': 'polite' } });
-  section.append(heading, intro, sketchNode, formNode, output, jointOutput);
+  section.append(heading, intro, validationRecord, sketchNode, formNode, output, jointOutput);
   hostElement.append(section);
 
   function table(role, headers, rows) {
