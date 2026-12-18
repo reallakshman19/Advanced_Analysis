@@ -1,0 +1,4895 @@
+{
+ "schema": "flange-appendix2-validation-record/v1",
+ "solverStatus": "TRANSCRIBED_FROM_OWNER_WORKBOOK_NOT_VERIFIED_AGAINST_CONTROLLED_EDITION",
+ "options": {
+  "areaPiOver4": 0.7853981634,
+  "gasketPi": 3.141592654,
+  "effectiveWidth": "INCH_FORM",
+  "narrowGasketLimit": 6,
+  "operatingBoltAllowableMultiplier": 1,
+  "rigidityFactor": 1,
+  "KR": 0.3
+ },
+ "hashes": {
+  "src/core/flange-axisymmetric/appendix2-hand-calc.js": "4213458bbb0fc994af4354e92f5b66b6c81c7d0b40e406eb5e801a44548c3c74",
+  "scripts/lib/flange-appendix2-published-cases.mjs": "f2e9cf8c0d44a7b7a291ecdad73f4f3591e853ea4ed005d8ea96ba244d862c1a",
+  "scripts/flange-validation-record.mjs": "7aa879fce5ecb08c257e2e77619f142d005a67c8b9c5d013dcd31d1f3a9fbde4"
+ },
+ "equations": [
+  {
+   "group": "Gasket",
+   "rows": [
+    {
+     "symbol": "N",
+     "expression": "(min(gasket OD, facing OD) − max(gasket ID, facing ID)) / 2",
+     "path": "gasket.N",
+     "unit": "mm",
+     "basis": "ASME VIII-1 Mandatory Appendix 2, Table 2-5.2 (width N)"
+    },
+    {
+     "symbol": "b0",
+     "expression": "N / 2 (flat ring gasket on a raised face)",
+     "path": "gasket.b0",
+     "unit": "mm",
+     "basis": "ASME VIII-1 Mandatory Appendix 2, Table 2-5.2, facing sketch 1a"
+    },
+    {
+     "symbol": "b",
+     "expression": "b0 when b0 ≤ narrowGasketLimit; else 0.5·√(b0/25.4)·25.4 (INCH_FORM, the inch rule 0.5√b0) or 2.5√b0 (SI_2_5)",
+     "path": "gasket.b",
+     "unit": "mm",
+     "basis": "ASME VIII-1 Mandatory Appendix 2, 2-5(c)(1) and Table 2-5.2"
+    },
+    {
+     "symbol": "G",
+     "expression": "mean contact diameter when b0 ≤ narrowGasketLimit; else contact OD − 2b",
+     "path": "gasket.G",
+     "unit": "mm",
+     "basis": "ASME VIII-1 Mandatory Appendix 2, 2-3 (definition of G)"
+    }
+   ]
+  },
+  {
+   "group": "Bolt loads",
+   "rows": [
+    {
+     "symbol": "H",
+     "expression": "(π/4)·G²·P",
+     "path": "loads.H",
+     "unit": "N",
+     "basis": "ASME VIII-1 Mandatory Appendix 2, 2-3 and 2-5(c)"
+    },
+    {
+     "symbol": "Hp",
+     "expression": "2b·π·G·m·P",
+     "path": "loads.Hp",
+     "unit": "N",
+     "basis": "ASME VIII-1 Mandatory Appendix 2, 2-3 and 2-5(c)"
+    },
+    {
+     "symbol": "HD",
+     "expression": "(π/4)·B²·P",
+     "path": "loads.HD",
+     "unit": "N",
+     "basis": "ASME VIII-1 Mandatory Appendix 2, 2-3"
+    },
+    {
+     "symbol": "HT",
+     "expression": "H − HD",
+     "path": "loads.HT",
+     "unit": "N",
+     "basis": "ASME VIII-1 Mandatory Appendix 2, 2-3"
+    },
+    {
+     "symbol": "Wm1",
+     "expression": "H + Hp",
+     "path": "loads.Wo",
+     "unit": "N",
+     "basis": "ASME VIII-1 Mandatory Appendix 2, 2-5(c)(1)"
+    },
+    {
+     "symbol": "HG",
+     "expression": "Wm1 − H",
+     "path": "loads.HG",
+     "unit": "N",
+     "basis": "ASME VIII-1 Mandatory Appendix 2, 2-3"
+    },
+    {
+     "symbol": "Wm2",
+     "expression": "π·b·G·y",
+     "path": "loads.Wg",
+     "unit": "N",
+     "basis": "ASME VIII-1 Mandatory Appendix 2, 2-5(c)(2)"
+    },
+    {
+     "symbol": "Am",
+     "expression": "max((Wm1 + Fa + 4000·Me/G) / Sb, Wm2 / Sa)  (the Fa, Me terms are the workbook's)",
+     "path": "loads.Am",
+     "unit": "mm2",
+     "basis": "ASME VIII-1 Mandatory Appendix 2, 2-5(d); external loads: ASME VIII-2 4.16"
+    },
+    {
+     "symbol": "Ab",
+     "expression": "n × root area per bolt",
+     "path": "loads.Ab",
+     "unit": "mm2",
+     "basis": "ASME VIII-1 Mandatory Appendix 2, 2-3"
+    },
+    {
+     "symbol": "W",
+     "expression": "(Am + Ab)·Sa / 2",
+     "path": "loads.W",
+     "unit": "N",
+     "basis": "ASME VIII-1 Mandatory Appendix 2, 2-5(e)"
+    }
+   ]
+  },
+  {
+   "group": "Bolt spacing",
+   "rows": [
+    {
+     "symbol": "Bs",
+     "expression": "C·sin(π/n)",
+     "path": "boltSpacing.Bs",
+     "unit": "mm",
+     "basis": "ASME VIII-2 4.16 (bolt spacing)"
+    },
+    {
+     "symbol": "Bs,max",
+     "expression": "2a + 6t / (m + 0.5)",
+     "path": "boltSpacing.BsMax",
+     "unit": "mm",
+     "basis": "ASME VIII-2 4.16 (maximum bolt spacing)"
+    },
+    {
+     "symbol": "Bsc",
+     "expression": "max(√(Bs / (2a + t)), 1); multiplies MD, MT, MG and seating Mo, divides J",
+     "path": "boltSpacing.Bsc",
+     "unit": "",
+     "basis": "ASME VIII-2 4.16 (bolt spacing correction factor); Appendix 2 has none"
+    }
+   ]
+  },
+  {
+   "group": "Moment arms",
+   "rows": [
+    {
+     "symbol": "R",
+     "expression": "(C − B)/2 − g1",
+     "path": "corroded.R",
+     "unit": "mm",
+     "basis": "ASME VIII-1 Mandatory Appendix 2, 2-3"
+    },
+    {
+     "symbol": "hD",
+     "expression": "R + g1/2",
+     "path": "arms.hD",
+     "unit": "mm",
+     "basis": "ASME VIII-1 Mandatory Appendix 2, Table 2-6 (integral flanges)"
+    },
+    {
+     "symbol": "hT",
+     "expression": "(R + g1 + hG)/2",
+     "path": "arms.hT",
+     "unit": "mm",
+     "basis": "ASME VIII-1 Mandatory Appendix 2, Table 2-6 (integral flanges)"
+    },
+    {
+     "symbol": "hG",
+     "expression": "(C − G)/2",
+     "path": "arms.hG",
+     "unit": "mm",
+     "basis": "ASME VIII-1 Mandatory Appendix 2, Table 2-6"
+    }
+   ]
+  },
+  {
+   "group": "Moments",
+   "rows": [
+    {
+     "symbol": "MD",
+     "expression": "HD·hD·Bsc",
+     "path": "moments.MD",
+     "unit": "N mm",
+     "basis": "ASME VIII-1 Mandatory Appendix 2, 2-6"
+    },
+    {
+     "symbol": "MT",
+     "expression": "HT·hT·Bsc",
+     "path": "moments.MT",
+     "unit": "N mm",
+     "basis": "ASME VIII-1 Mandatory Appendix 2, 2-6"
+    },
+    {
+     "symbol": "MG",
+     "expression": "HG·hG·Bsc",
+     "path": "moments.MG",
+     "unit": "N mm",
+     "basis": "ASME VIII-1 Mandatory Appendix 2, 2-6"
+    },
+    {
+     "symbol": "Moe",
+     "expression": "4000·Me·(I / (0.3846·Ip + I))·(hD / (C − 2hD)) + Fa·hD",
+     "path": "moments.Moe",
+     "unit": "N mm",
+     "basis": "ASME VIII-2 4.16 (external moment term)"
+    },
+    {
+     "symbol": "Mo, design",
+     "expression": "MD + MT + MG + Moe",
+     "path": "moments.Mop",
+     "unit": "N mm",
+     "basis": "ASME VIII-1 Mandatory Appendix 2, 2-6"
+    },
+    {
+     "symbol": "Mo, seating",
+     "expression": "W·hG·Bsc",
+     "path": "moments.Matm",
+     "unit": "N mm",
+     "basis": "ASME VIII-1 Mandatory Appendix 2, 2-6"
+    }
+   ]
+  },
+  {
+   "group": "Shape factors",
+   "rows": [
+    {
+     "symbol": "K",
+     "expression": "A / B",
+     "path": "factors.K",
+     "unit": "",
+     "basis": "ASME VIII-1 Mandatory Appendix 2, Fig. 2-7.1"
+    },
+    {
+     "symbol": "T",
+     "expression": "(K²(1 + 8.55246·log10 K) − 1) / ((1.0472 + 1.9448K²)(K − 1))",
+     "path": "factors.T",
+     "unit": "",
+     "basis": "ASME VIII-1 Mandatory Appendix 2, Fig. 2-7.1 (equation form)"
+    },
+    {
+     "symbol": "U",
+     "expression": "(K²(1 + 8.55246·log10 K) − 1) / (1.36136(K² − 1)(K − 1))",
+     "path": "factors.U",
+     "unit": "",
+     "basis": "ASME VIII-1 Mandatory Appendix 2, Fig. 2-7.1 (equation form)"
+    },
+    {
+     "symbol": "Y",
+     "expression": "(0.66845 + 5.7169·K²·log10 K / (K² − 1)) / (K − 1)",
+     "path": "factors.Y",
+     "unit": "",
+     "basis": "ASME VIII-1 Mandatory Appendix 2, Fig. 2-7.1 (equation form)"
+    },
+    {
+     "symbol": "Z",
+     "expression": "(K² + 1) / (K² − 1)",
+     "path": "factors.Z",
+     "unit": "",
+     "basis": "ASME VIII-1 Mandatory Appendix 2, Fig. 2-7.1 (equation form)"
+    },
+    {
+     "symbol": "h0",
+     "expression": "√(B·g0)",
+     "path": "factors.h0",
+     "unit": "mm",
+     "basis": "ASME VIII-1 Mandatory Appendix 2, 2-3"
+    },
+    {
+     "symbol": "XG",
+     "expression": "g1 / g0",
+     "path": "factors.XG",
+     "unit": "",
+     "basis": "ASME VIII-2 4.16 (flange factors in equation form)"
+    },
+    {
+     "symbol": "XH",
+     "expression": "min(h / h0, 2)  (the cap at 2 is the workbook's)",
+     "path": "factors.XH",
+     "unit": "",
+     "basis": "ASME VIII-2 4.16 (flange factors in equation form)"
+    },
+    {
+     "symbol": "F",
+     "expression": "VIII-2 curve fit in ln XG, ln XH (integralHubFactors)",
+     "path": "factors.F",
+     "unit": "",
+     "basis": "ASME VIII-2 4.16; ASME VIII-1 Mandatory Appendix 2, Fig. 2-7.2"
+    },
+    {
+     "symbol": "V",
+     "expression": "VIII-2 curve fit, V1 for XH ≤ 0.5 else V2",
+     "path": "factors.V",
+     "unit": "",
+     "basis": "ASME VIII-2 4.16; ASME VIII-1 Mandatory Appendix 2, Fig. 2-7.3"
+    },
+    {
+     "symbol": "f",
+     "expression": "max(VIII-2 curve fit, 1)",
+     "path": "factors.f",
+     "unit": "",
+     "basis": "ASME VIII-2 4.16; ASME VIII-1 Mandatory Appendix 2, Fig. 2-7.6"
+    },
+    {
+     "symbol": "e",
+     "expression": "F / h0",
+     "path": "factors.e",
+     "unit": "1/mm",
+     "basis": "ASME VIII-1 Mandatory Appendix 2, 2-3"
+    },
+    {
+     "symbol": "d",
+     "expression": "U·g0²·h0 / V",
+     "path": "factors.d",
+     "unit": "mm3",
+     "basis": "ASME VIII-1 Mandatory Appendix 2, 2-3"
+    },
+    {
+     "symbol": "L",
+     "expression": "(t·e + 1)/T + t³/d",
+     "path": "factors.L",
+     "unit": "",
+     "basis": "ASME VIII-1 Mandatory Appendix 2, 2-3"
+    }
+   ]
+  },
+  {
+   "group": "Stresses (M = Mo, design or seating)",
+   "rows": [
+    {
+     "symbol": "SH",
+     "expression": "f·M / (L·g1²·B)",
+     "path": "operating.SH",
+     "unit": "MPa",
+     "basis": "ASME VIII-1 Mandatory Appendix 2, 2-7"
+    },
+    {
+     "symbol": "SR",
+     "expression": "((4/3)·t·e + 1)·M / (L·t²·B)",
+     "path": "operating.SR",
+     "unit": "MPa",
+     "basis": "ASME VIII-1 Mandatory Appendix 2, 2-7 (prints 1.33)"
+    },
+    {
+     "symbol": "ST",
+     "expression": "Y·M / (t²·B) − Z·SR",
+     "path": "operating.ST",
+     "unit": "MPa",
+     "basis": "ASME VIII-1 Mandatory Appendix 2, 2-7"
+    },
+    {
+     "symbol": "SA",
+     "expression": "(SH + max(SR, ST)) / 2",
+     "path": "operating.SA",
+     "unit": "MPa",
+     "basis": "ASME VIII-1 Mandatory Appendix 2, 2-8"
+    },
+    {
+     "symbol": "Bolt stress",
+     "expression": "Wm1 / Ab (design), Wm2 / Ab (seating)",
+     "path": "operating.boltStress",
+     "unit": "MPa",
+     "basis": "workbook check, compared with Sb and Sa"
+    }
+   ]
+  },
+  {
+   "group": "Rigidity",
+   "rows": [
+    {
+     "symbol": "I",
+     "expression": "0.0874·L·g0²·h0·B / V",
+     "path": "inertia.I",
+     "unit": "mm4",
+     "basis": "ASME VIII-2 4.16 (flange moment of inertia)"
+    },
+    {
+     "symbol": "Ip",
+     "expression": "polar moment of the ring and hub rectangles (Kab + Kcd)",
+     "path": "inertia.Ip",
+     "unit": "mm4",
+     "basis": "ASME VIII-2 4.16 (flange moment of inertia)"
+    },
+    {
+     "symbol": "J",
+     "expression": "52.14·V·M / (Bsc·L·E·g0²·KR·h0), KR = 0.3",
+     "path": "operating.J",
+     "unit": "",
+     "basis": "ASME VIII-1 Mandatory Appendix 2, 2-14"
+    }
+   ]
+  },
+  {
+   "group": "Acceptance",
+   "rows": [
+    {
+     "symbol": "SH",
+     "expression": "≤ 1.5·Sf",
+     "path": null,
+     "unit": "",
+     "basis": "ASME VIII-1 Mandatory Appendix 2, 2-8"
+    },
+    {
+     "symbol": "SR, ST, SA",
+     "expression": "≤ Sf",
+     "path": null,
+     "unit": "",
+     "basis": "ASME VIII-1 Mandatory Appendix 2, 2-8"
+    },
+    {
+     "symbol": "Bolt stress",
+     "expression": "≤ Sb (design), ≤ Sa (seating)",
+     "path": null,
+     "unit": "",
+     "basis": "workbook check"
+    },
+    {
+     "symbol": "J",
+     "expression": "≤ 1",
+     "path": null,
+     "unit": "",
+     "basis": "ASME VIII-1 Mandatory Appendix 2, 2-14"
+    }
+   ]
+  }
+ ],
+ "cases": [
+  {
+   "key": "compress-600-straight-hub",
+   "id": "COMPRESS sample, 600# straight hub weld neck, 24 in bore",
+   "source": "Codeware COMPRESS sample report, published on lcec.com",
+   "sourceDetail": "COMPRESS 2016 Build 7600, ASME VIII-1 2015; Standard HB Flange 600#, p. 42/183; https://www.lcec.com/objects/catalog/product/extras/110420_5.pdf",
+   "confidence": "High: every input and result is printed",
+   "publishedIncludesBsc": false,
+   "notes": [
+    "Results at the MAWP (1067.68 psi) as printed.",
+    "Corrosion 0.125 in is applied in the inputs (B grown, g0 = g1 reduced) and the hand calculation is given corrosion 0.",
+    "Bolt root area per bolt is the printed Ab (33.72 in2) over 24 bolts."
+   ],
+   "status": "PASS",
+   "worst": {
+    "quantity": "factors.F",
+    "diffPercent": -1.193697652
+   },
+   "inputs": [
+    {
+     "key": "A",
+     "label": "Flange outside diameter",
+     "source": 37,
+     "sourceUnit": "in",
+     "appInSourceUnit": 37,
+     "app": 939.8,
+     "appUnit": "mm",
+     "match": "same"
+    },
+    {
+     "key": "B",
+     "label": "Flange inside diameter (bore)",
+     "source": 24,
+     "sourceUnit": "in",
+     "appInSourceUnit": 24.25,
+     "app": 615.95,
+     "appUnit": "mm",
+     "match": "differs, see assumptions"
+    },
+    {
+     "key": "C",
+     "label": "Bolt circle diameter",
+     "source": 33,
+     "sourceUnit": "in",
+     "appInSourceUnit": 33,
+     "app": 838.2,
+     "appUnit": "mm",
+     "match": "same"
+    },
+    {
+     "key": "t",
+     "label": "Flange (ring) thickness",
+     "source": 4,
+     "sourceUnit": "in",
+     "appInSourceUnit": 4,
+     "app": 101.6,
+     "appUnit": "mm",
+     "match": "same"
+    },
+    {
+     "key": "g0",
+     "label": "Hub thickness at small end",
+     "source": 3.03,
+     "sourceUnit": "in",
+     "appInSourceUnit": 2.905,
+     "app": 73.787,
+     "appUnit": "mm",
+     "match": "differs, see assumptions"
+    },
+    {
+     "key": "g1",
+     "label": "Hub thickness at back of flange",
+     "source": 3.03,
+     "sourceUnit": "in",
+     "appInSourceUnit": 2.905,
+     "app": 73.787,
+     "appUnit": "mm",
+     "match": "differs, see assumptions"
+    },
+    {
+     "key": "h",
+     "label": "Hub length",
+     "source": 6,
+     "sourceUnit": "in",
+     "appInSourceUnit": 6,
+     "app": 152.4,
+     "appUnit": "mm",
+     "match": "same"
+    },
+    {
+     "key": "corrosion",
+     "label": "Corrosion allowance taken by the hand calculation",
+     "source": 0.125,
+     "sourceUnit": "in",
+     "appInSourceUnit": 0,
+     "app": 0,
+     "appUnit": "mm",
+     "match": "differs, see assumptions"
+    },
+    {
+     "key": "boltCount",
+     "label": "Number of bolts n",
+     "source": 24,
+     "sourceUnit": "",
+     "appInSourceUnit": 24,
+     "app": 24,
+     "appUnit": "",
+     "match": "same"
+    },
+    {
+     "key": "boltDia",
+     "label": "Bolt nominal diameter a",
+     "source": 1.5,
+     "sourceUnit": "in",
+     "appInSourceUnit": 1.5,
+     "app": 38.1,
+     "appUnit": "mm",
+     "match": "same"
+    },
+    {
+     "key": "Ab",
+     "label": "Total bolt root area Ab",
+     "source": 33.72,
+     "sourceUnit": "in2",
+     "appInSourceUnit": 33.72,
+     "app": 21754.7952,
+     "appUnit": "mm2",
+     "match": "same"
+    },
+    {
+     "key": "gasketId",
+     "label": "Gasket inside diameter",
+     "source": 27,
+     "sourceUnit": "in",
+     "appInSourceUnit": 27,
+     "app": 685.8,
+     "appUnit": "mm",
+     "match": "same"
+    },
+    {
+     "key": "gasketOd",
+     "label": "Gasket outside diameter",
+     "source": 29.5,
+     "sourceUnit": "in",
+     "appInSourceUnit": 29.5,
+     "app": 749.3,
+     "appUnit": "mm",
+     "match": "same"
+    },
+    {
+     "key": "faceId",
+     "label": "Facing inside diameter",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 685.8,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "faceOd",
+     "label": "Facing outside diameter",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 749.3,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "b0",
+     "label": "Basic gasket seating width b0 (computed)",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 15.875,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "G",
+     "label": "Gasket load reaction diameter G (computed)",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 729.2195369,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "m",
+     "label": "Gasket factor m",
+     "source": 2,
+     "sourceUnit": "",
+     "appInSourceUnit": 2,
+     "app": 2,
+     "appUnit": "",
+     "match": "same"
+    },
+    {
+     "key": "y",
+     "label": "Gasket seating stress y",
+     "source": 2500,
+     "sourceUnit": "psi",
+     "appInSourceUnit": 2500,
+     "app": 17.23689322,
+     "appUnit": "MPa",
+     "match": "same"
+    },
+    {
+     "key": "P",
+     "label": "Design pressure",
+     "source": 1067.68,
+     "sourceUnit": "psi",
+     "appInSourceUnit": 1067.68,
+     "app": 7.361394463,
+     "appUnit": "MPa",
+     "match": "same"
+    },
+    {
+     "key": "Fa",
+     "label": "External axial force",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 0,
+     "appUnit": "N",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "Me",
+     "label": "External moment",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 0,
+     "appUnit": "N m",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "Sfo",
+     "label": "Flange allowable stress, design",
+     "source": 17800,
+     "sourceUnit": "psi",
+     "appInSourceUnit": 17800,
+     "app": 122.7266798,
+     "appUnit": "MPa",
+     "match": "same"
+    },
+    {
+     "key": "Sfa",
+     "label": "Flange allowable stress, seating",
+     "source": 20000,
+     "sourceUnit": "psi",
+     "appInSourceUnit": 20000,
+     "app": 137.8951458,
+     "appUnit": "MPa",
+     "match": "same"
+    },
+    {
+     "key": "Sb",
+     "label": "Bolt allowable stress, design",
+     "source": 25000,
+     "sourceUnit": "psi",
+     "appInSourceUnit": 25000,
+     "app": 172.3689323,
+     "appUnit": "MPa",
+     "match": "same"
+    },
+    {
+     "key": "Sa",
+     "label": "Bolt allowable stress, seating",
+     "source": 25000,
+     "sourceUnit": "psi",
+     "appInSourceUnit": 25000,
+     "app": 172.3689323,
+     "appUnit": "MPa",
+     "match": "same"
+    },
+    {
+     "key": "Eop",
+     "label": "Flange modulus, design",
+     "source": 25850000,
+     "sourceUnit": "psi",
+     "appInSourceUnit": 25850000,
+     "app": 178229.4759,
+     "appUnit": "MPa",
+     "match": "same"
+    },
+    {
+     "key": "Eamb",
+     "label": "Flange modulus, seating",
+     "source": 29200000,
+     "sourceUnit": "psi",
+     "appInSourceUnit": 29200000,
+     "app": 201326.9129,
+     "appUnit": "MPa",
+     "match": "same"
+    }
+   ],
+   "results": [
+    {
+     "quantity": "gasket.b",
+     "published": 10.04062,
+     "hand": 10.04023157,
+     "diffPercent": -0.0038685755,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "in",
+     "source": 0.3953,
+     "appInSourceUnit": 0.3952847075
+    },
+    {
+     "quantity": "gasket.G",
+     "published": 729.21876,
+     "hand": 729.2195369,
+     "diffPercent": 0.0001065329053,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "in",
+     "source": 28.7094,
+     "appInSourceUnit": 28.70943058
+    },
+    {
+     "quantity": "loads.Wo",
+     "published": 3749853.268,
+     "hand": 3751729.642,
+     "diffPercent": 0.05003859768,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "lb",
+     "source": 843000.55,
+     "appInSourceUnit": 843422.3757
+    },
+    {
+     "quantity": "loads.Wg",
+     "published": 396284.4128,
+     "hand": 396470.5098,
+     "diffPercent": 0.04696046857,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "lb",
+     "source": 89088.28,
+     "appInSourceUnit": 89130.11627
+    },
+    {
+     "quantity": "loads.HD",
+     "published": 2192408.288,
+     "hand": 2193516.425,
+     "diffPercent": 0.0505442827,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "lb",
+     "source": 492872.99,
+     "appInSourceUnit": 493122.1091
+    },
+    {
+     "quantity": "loads.HT",
+     "published": 880475.8266,
+     "hand": 880927.4032,
+     "diffPercent": 0.0512877954,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "lb",
+     "source": 197938.84,
+     "appInSourceUnit": 198040.3585
+    },
+    {
+     "quantity": "loads.HG",
+     "published": 676969.1094,
+     "hand": 677285.8142,
+     "diffPercent": 0.04678275348,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "lb",
+     "source": 152188.71,
+     "appInSourceUnit": 152259.9081
+    },
+    {
+     "quantity": "arms.hD",
+     "published": 74.2315,
+     "hand": 74.2315,
+     "diffPercent": 1.914396815e-14,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "in",
+     "source": 2.9225,
+     "appInSourceUnit": 2.9225
+    },
+    {
+     "quantity": "arms.hT",
+     "published": 82.80908,
+     "hand": 82.80761579,
+     "diffPercent": -0.001768181077,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "in",
+     "source": 3.2602,
+     "appInSourceUnit": 3.260142354
+    },
+    {
+     "quantity": "arms.hG",
+     "published": 54.49062,
+     "hand": 54.49023157,
+     "diffPercent": -0.0007128363843,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "in",
+     "source": 2.1453,
+     "appInSourceUnit": 2.145284708
+    },
+    {
+     "quantity": "moments.Mop",
+     "published": 272544501.5,
+     "hand": 272680973.3,
+     "diffPercent": 0.05007319341,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "in-lb",
+     "source": 2412222.1,
+     "appInSourceUnit": 2413429.977
+    },
+    {
+     "quantity": "moments.Matm",
+     "published": 204331764,
+     "hand": 204381428.3,
+     "diffPercent": 0.02430571386,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "in-lb",
+     "source": 1808488.5,
+     "appInSourceUnit": 1808928.066
+    },
+    {
+     "quantity": "factors.K",
+     "published": 1.5258,
+     "hand": 1.525773196,
+     "diffPercent": -0.001756725895,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "",
+     "source": 1.5258,
+     "appInSourceUnit": 1.525773196
+    },
+    {
+     "quantity": "factors.T",
+     "published": 1.6995,
+     "hand": 1.699506336,
+     "diffPercent": 0.0003728149619,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "",
+     "source": 1.6995,
+     "appInSourceUnit": 1.699506336
+    },
+    {
+     "quantity": "factors.Z",
+     "published": 2.506,
+     "hand": 2.506042417,
+     "diffPercent": 0.001692616392,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "",
+     "source": 2.506,
+     "appInSourceUnit": 2.506042417
+    },
+    {
+     "quantity": "factors.Y",
+     "published": 4.7689,
+     "hand": 4.768897553,
+     "diffPercent": -0.00005131593663,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "",
+     "source": 4.7689,
+     "appInSourceUnit": 4.768897553
+    },
+    {
+     "quantity": "factors.U",
+     "published": 5.2405,
+     "hand": 5.240535018,
+     "diffPercent": 0.0006682252349,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "",
+     "source": 5.2405,
+     "appInSourceUnit": 5.240535018
+    },
+    {
+     "quantity": "factors.F",
+     "published": 0.9089,
+     "hand": 0.898050482,
+     "diffPercent": -1.193697652,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "",
+     "source": 0.9089,
+     "appInSourceUnit": 0.898050482
+    },
+    {
+     "quantity": "factors.V",
+     "published": 0.5501,
+     "hand": 0.5528962257,
+     "diffPercent": 0.5083122529,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "",
+     "source": 0.5501,
+     "appInSourceUnit": 0.5528962257
+    },
+    {
+     "quantity": "factors.f",
+     "published": 1,
+     "hand": 1,
+     "diffPercent": 0,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "",
+     "source": 1,
+     "appInSourceUnit": 1
+    },
+    {
+     "quantity": "factors.L",
+     "published": 0.9381,
+     "hand": 0.9355664374,
+     "diffPercent": -0.2700738342,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "",
+     "source": 0.9381,
+     "appInSourceUnit": 0.9355664374
+    },
+    {
+     "quantity": "operating.SH",
+     "published": 86.63262535,
+     "hand": 86.91105779,
+     "diffPercent": 0.3213944396,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "psi",
+     "source": 12565,
+     "appInSourceUnit": 12605.38321
+    },
+    {
+     "quantity": "operating.SR",
+     "published": 72.01573989,
+     "hand": 71.9990897,
+     "diffPercent": -0.02312021061,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "psi",
+     "source": 10445,
+     "appInSourceUnit": 10442.58509
+    },
+    {
+     "quantity": "operating.ST",
+     "published": 23.94549207,
+     "hand": 24.08919043,
+     "diffPercent": 0.6001060935,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "psi",
+     "source": 3473,
+     "appInSourceUnit": 3493.841685
+    },
+    {
+     "quantity": "seating.SH",
+     "published": 64.94861367,
+     "hand": 65.14208127,
+     "diffPercent": 0.2978779535,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "psi",
+     "source": 9420,
+     "appInSourceUnit": 9448.060103
+    },
+    {
+     "quantity": "seating.SR",
+     "published": 53.99284434,
+     "hand": 53.96517627,
+     "diffPercent": -0.05124396176,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "psi",
+     "source": 7831,
+     "appInSourceUnit": 7826.987085
+    },
+    {
+     "quantity": "seating.ST",
+     "published": 17.95394798,
+     "hand": 18.05547004,
+     "diffPercent": 0.5654581472,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "psi",
+     "source": 2604,
+     "appInSourceUnit": 2618.72453
+    },
+    {
+     "quantity": "operating.J",
+     "published": 0.1343,
+     "hand": 0.1353853606,
+     "diffPercent": 0.8081612923,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "",
+     "source": 0.1343,
+     "appInSourceUnit": 0.1353853606
+    },
+    {
+     "quantity": "seating.J",
+     "published": 0.0891,
+     "hand": 0.08983301925,
+     "diffPercent": 0.8226927645,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "",
+     "source": 0.0891,
+     "appInSourceUnit": 0.08983301925
+    }
+   ],
+   "equationValues": {
+    "gasket.N": 31.75,
+    "gasket.b0": 15.875,
+    "gasket.b": 10.04023157,
+    "gasket.G": 729.2195369,
+    "loads.H": 3074443.828,
+    "loads.Hp": 677285.8142,
+    "loads.HD": 2193516.425,
+    "loads.HT": 880927.4032,
+    "loads.Wo": 3751729.642,
+    "loads.HG": 677285.8142,
+    "loads.Wg": 396470.5098,
+    "loads.Am": 21765.69521,
+    "loads.Ab": 21754.7952,
+    "loads.W": 3750790.231,
+    "boltSpacing.Bs": 109.4070543,
+    "boltSpacing.BsMax": 320.04,
+    "boltSpacing.Bsc": 1,
+    "corroded.R": 37.338,
+    "arms.hD": 74.2315,
+    "arms.hT": 82.80761579,
+    "arms.hG": 54.49023157,
+    "moments.MD": 162828014.5,
+    "moments.MT": 72947497.94,
+    "moments.MG": 36905460.86,
+    "moments.Moe": 0,
+    "moments.Mop": 272680973.3,
+    "moments.Matm": 204381428.3,
+    "factors.K": 1.525773196,
+    "factors.T": 1.699506336,
+    "factors.U": 5.240535018,
+    "factors.Y": 4.768897553,
+    "factors.Z": 2.506042417,
+    "factors.h0": 213.1879515,
+    "factors.XG": 1,
+    "factors.XH": 0.7148621625,
+    "factors.F": 0.898050482,
+    "factors.V": 0.5528962257,
+    "factors.f": 1,
+    "factors.e": 0.004212482347,
+    "factors.d": 11001562.37,
+    "factors.L": 0.9355664374,
+    "operating.SH": {
+     "operating": 86.91105779,
+     "seating": 65.14208127
+    },
+    "operating.SR": {
+     "operating": 71.9990897,
+     "seating": 53.96517627
+    },
+    "operating.ST": {
+     "operating": 24.08919043,
+     "seating": 18.05547004
+    },
+    "operating.SA": {
+     "operating": 79.45507375,
+     "seating": 59.55362877
+    },
+    "operating.boltStress": {
+     "operating": 172.4552958,
+     "seating": 18.22451125
+    },
+    "inertia.I": 105732929.1,
+    "inertia.Ip": 51816423.52,
+    "operating.J": {
+     "operating": 0.1353853606,
+     "seating": 0.08983301925
+    }
+   }
+  },
+  {
+   "key": "pvelite-2008-ijesat-channel",
+   "id": "PV Elite example, channel weld neck flange, 1117.6 mm bore",
+   "source": "IJESAT paper on circular weld neck forged flange design, PV Elite 2008 output",
+   "sourceDetail": "https://ijesat.com/ijesat/files/IEEEFlangeJournalPaper1Updated_1775889194.pdf",
+   "confidence": "High: inputs and results printed; ring thickness and y as PV Elite used them (see note)",
+   "publishedIncludesBsc": false,
+   "notes": [
+    "Ring thickness 32.5 mm: the listed 34 mm less the 1.5 mm corrosion allowance, as PV Elite used it. With 34 mm, operating SR is 9.2% low.",
+    "Gasket seating stress y = 1 psi: the paper prints 0.01 MPa, but PV Elite's seating load Wm2 matches 1 psi. Wm2 does not govern.",
+    "Gasket OD 1180 mm inferred from the printed G and b.",
+    "Moments and stresses compared after dividing the hand values by Bsc (Appendix 2 prints them without it)."
+   ],
+   "status": "PASS",
+   "worst": {
+    "quantity": "seating.ST",
+    "diffPercent": 1.544085704
+   },
+   "inputs": [
+    {
+     "key": "A",
+     "label": "Flange outside diameter",
+     "source": 1325,
+     "sourceUnit": "mm",
+     "appInSourceUnit": 1325,
+     "app": 1325,
+     "appUnit": "mm",
+     "match": "same"
+    },
+    {
+     "key": "B",
+     "label": "Flange inside diameter (bore)",
+     "source": 1117.6,
+     "sourceUnit": "mm",
+     "appInSourceUnit": 1120.6,
+     "app": 1120.6,
+     "appUnit": "mm",
+     "match": "differs, see assumptions"
+    },
+    {
+     "key": "C",
+     "label": "Bolt circle diameter",
+     "source": 1230,
+     "sourceUnit": "mm",
+     "appInSourceUnit": 1230,
+     "app": 1230,
+     "appUnit": "mm",
+     "match": "same"
+    },
+    {
+     "key": "t",
+     "label": "Flange (ring) thickness",
+     "source": 34,
+     "sourceUnit": "mm",
+     "appInSourceUnit": 32.5,
+     "app": 32.5,
+     "appUnit": "mm",
+     "match": "differs, see assumptions"
+    },
+    {
+     "key": "g0",
+     "label": "Hub thickness at small end",
+     "source": 18,
+     "sourceUnit": "mm",
+     "appInSourceUnit": 16.5,
+     "app": 16.5,
+     "appUnit": "mm",
+     "match": "differs, see assumptions"
+    },
+    {
+     "key": "g1",
+     "label": "Hub thickness at back of flange",
+     "source": 18,
+     "sourceUnit": "mm",
+     "appInSourceUnit": 16.5,
+     "app": 16.5,
+     "appUnit": "mm",
+     "match": "differs, see assumptions"
+    },
+    {
+     "key": "h",
+     "label": "Hub length",
+     "source": 50,
+     "sourceUnit": "mm",
+     "appInSourceUnit": 50,
+     "app": 50,
+     "appUnit": "mm",
+     "match": "same"
+    },
+    {
+     "key": "corrosion",
+     "label": "Corrosion allowance taken by the hand calculation",
+     "source": 1.5,
+     "sourceUnit": "mm",
+     "appInSourceUnit": 0,
+     "app": 0,
+     "appUnit": "mm",
+     "match": "differs, see assumptions"
+    },
+    {
+     "key": "boltCount",
+     "label": "Number of bolts n",
+     "source": 24,
+     "sourceUnit": "",
+     "appInSourceUnit": 24,
+     "app": 24,
+     "appUnit": "",
+     "match": "same"
+    },
+    {
+     "key": "boltDia",
+     "label": "Bolt nominal diameter a",
+     "source": 24,
+     "sourceUnit": "mm",
+     "appInSourceUnit": 24,
+     "app": 24,
+     "appUnit": "mm",
+     "match": "same"
+    },
+    {
+     "key": "Ab",
+     "label": "Total bolt root area Ab",
+     "source": 7506,
+     "sourceUnit": "mm2",
+     "appInSourceUnit": 7506,
+     "app": 7506,
+     "appUnit": "mm2",
+     "match": "same"
+    },
+    {
+     "key": "gasketId",
+     "label": "Gasket inside diameter",
+     "source": 1117.6,
+     "sourceUnit": "mm",
+     "appInSourceUnit": 1117.6,
+     "app": 1117.6,
+     "appUnit": "mm",
+     "match": "same"
+    },
+    {
+     "key": "gasketOd",
+     "label": "Gasket outside diameter",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 1180,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "faceId",
+     "label": "Facing inside diameter",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 1117.6,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "faceOd",
+     "label": "Facing outside diameter",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 1180,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "b0",
+     "label": "Basic gasket seating width b0 (computed)",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 15.6,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "G",
+     "label": "Gasket load reaction diameter G (computed)",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 1160.094222,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "m",
+     "label": "Gasket factor m",
+     "source": 1,
+     "sourceUnit": "",
+     "appInSourceUnit": 1,
+     "app": 1,
+     "appUnit": "",
+     "match": "same"
+    },
+    {
+     "key": "y",
+     "label": "Gasket seating stress y",
+     "source": 0.01,
+     "sourceUnit": "MPa",
+     "appInSourceUnit": 0.00689475729,
+     "app": 0.00689475729,
+     "appUnit": "MPa",
+     "match": "differs, see assumptions"
+    },
+    {
+     "key": "P",
+     "label": "Design pressure",
+     "source": 0.6895,
+     "sourceUnit": "MPa",
+     "appInSourceUnit": 0.6895,
+     "app": 0.6895,
+     "appUnit": "MPa",
+     "match": "same"
+    },
+    {
+     "key": "Fa",
+     "label": "External axial force",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 0,
+     "appUnit": "N",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "Me",
+     "label": "External moment",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 0,
+     "appUnit": "N m",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "Sfo",
+     "label": "Flange allowable stress, design",
+     "source": 118,
+     "sourceUnit": "MPa",
+     "appInSourceUnit": 118,
+     "app": 118,
+     "appUnit": "MPa",
+     "match": "same"
+    },
+    {
+     "key": "Sfa",
+     "label": "Flange allowable stress, seating",
+     "source": 118,
+     "sourceUnit": "MPa",
+     "appInSourceUnit": 118,
+     "app": 118,
+     "appUnit": "MPa",
+     "match": "same"
+    },
+    {
+     "key": "Sb",
+     "label": "Bolt allowable stress, design",
+     "source": 172.37,
+     "sourceUnit": "MPa",
+     "appInSourceUnit": 172.37,
+     "app": 172.37,
+     "appUnit": "MPa",
+     "match": "same"
+    },
+    {
+     "key": "Sa",
+     "label": "Bolt allowable stress, seating",
+     "source": 172.37,
+     "sourceUnit": "MPa",
+     "appInSourceUnit": 172.37,
+     "app": 172.37,
+     "appUnit": "MPa",
+     "match": "same"
+    },
+    {
+     "key": "Eop",
+     "label": "Flange modulus, design",
+     "source": 196094,
+     "sourceUnit": "MPa",
+     "appInSourceUnit": 196094,
+     "app": 196094,
+     "appUnit": "MPa",
+     "match": "same"
+    },
+    {
+     "key": "Eamb",
+     "label": "Flange modulus, seating",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 196094,
+     "appUnit": "MPa",
+     "match": "not printed by the source"
+    }
+   ],
+   "results": [
+    {
+     "quantity": "gasket.b",
+     "published": 9.953,
+     "hand": 9.952889028,
+     "diffPercent": -0.001114962172,
+     "tolerancePercent": 2,
+     "pass": true,
+     "unit": "mm",
+     "source": 9.953,
+     "appInSourceUnit": 9.952889028
+    },
+    {
+     "quantity": "gasket.G",
+     "published": 1160.094,
+     "hand": 1160.094222,
+     "diffPercent": 0.00001913158502,
+     "tolerancePercent": 2,
+     "pass": true,
+     "unit": "mm",
+     "source": 1160.094,
+     "appInSourceUnit": 1160.094222
+    },
+    {
+     "quantity": "loads.H",
+     "published": 728790.462,
+     "hand": 728803.8855,
+     "diffPercent": 0.001841875962,
+     "tolerancePercent": 2,
+     "pass": true,
+     "unit": "kgf",
+     "source": 74315.945,
+     "appInSourceUnit": 74317.31381
+    },
+    {
+     "quantity": "loads.Hp",
+     "published": 50020.5541,
+     "hand": 50021.48314,
+     "diffPercent": 0.001857304876,
+     "tolerancePercent": 2,
+     "pass": true,
+     "unit": "kgf",
+     "source": 5100.677,
+     "appInSourceUnit": 5100.771735
+    },
+    {
+     "quantity": "loads.Wo",
+     "published": 778810.9671,
+     "hand": 778825.3686,
+     "diffPercent": 0.00184916294,
+     "tolerancePercent": 2,
+     "pass": true,
+     "unit": "kgf",
+     "source": 79416.617,
+     "appInSourceUnit": 79418.08554
+    },
+    {
+     "quantity": "loads.Wg",
+     "published": 253.9137818,
+     "hand": 250.0986117,
+     "diffPercent": -1.502545506,
+     "tolerancePercent": 2,
+     "pass": true,
+     "unit": "kgf",
+     "source": 25.892,
+     "appInSourceUnit": 25.50296092
+    },
+    {
+     "quantity": "loads.Am",
+     "published": 4518.2,
+     "hand": 4518.334795,
+     "diffPercent": 0.002983374828,
+     "tolerancePercent": 2,
+     "pass": true,
+     "unit": "mm2",
+     "source": 4518.2,
+     "appInSourceUnit": 4518.334795
+    },
+    {
+     "quantity": "loads.Ab",
+     "published": 7506,
+     "hand": 7506,
+     "diffPercent": 0,
+     "tolerancePercent": 2,
+     "pass": true,
+     "unit": "mm2",
+     "source": 7506,
+     "appInSourceUnit": 7506
+    },
+    {
+     "quantity": "moments.MD",
+     "published": 31587219.65,
+     "hand": 31587198.27,
+     "diffPercent": -0.00006767897654,
+     "tolerancePercent": 2,
+     "pass": true,
+     "unit": "kgf-m",
+     "source": 3221,
+     "appInSourceUnit": 3220.99782
+    },
+    {
+     "quantity": "moments.MT",
+     "published": 2186882.95,
+     "hand": 2186548.274,
+     "diffPercent": -0.01530378972,
+     "tolerancePercent": 2,
+     "pass": true,
+     "unit": "kgf-m",
+     "source": 223,
+     "appInSourceUnit": 222.9658725
+    },
+    {
+     "quantity": "moments.MG",
+     "published": 1745583.7,
+     "hand": 1748395.349,
+     "diffPercent": 0.1610721427,
+     "tolerancePercent": 2,
+     "pass": true,
+     "unit": "kgf-m",
+     "source": 178,
+     "appInSourceUnit": 178.2867084
+    },
+    {
+     "quantity": "moments.Mop",
+     "published": 35519686.3,
+     "hand": 35522141.9,
+     "diffPercent": 0.00691333581,
+     "tolerancePercent": 2,
+     "pass": true,
+     "unit": "kgf-m",
+     "source": 3622,
+     "appInSourceUnit": 3622.250401
+    },
+    {
+     "quantity": "moments.Matm",
+     "published": 36225765.1,
+     "hand": 36222283.39,
+     "diffPercent": -0.009611156444,
+     "tolerancePercent": 2,
+     "pass": true,
+     "unit": "kgf-m",
+     "source": 3694,
+     "appInSourceUnit": 3693.644964
+    },
+    {
+     "quantity": "operating.SH",
+     "published": 166.54,
+     "hand": 166.419488,
+     "diffPercent": -0.07236220622,
+     "tolerancePercent": 2,
+     "pass": true,
+     "unit": "MPa",
+     "source": 166.54,
+     "appInSourceUnit": 166.419488
+    },
+    {
+     "quantity": "operating.SR",
+     "published": 55.36,
+     "hand": 55.3494244,
+     "diffPercent": -0.01910332235,
+     "tolerancePercent": 2,
+     "pass": true,
+     "unit": "MPa",
+     "source": 55.36,
+     "appInSourceUnit": 55.3494244
+    },
+    {
+     "quantity": "operating.ST",
+     "published": 16.8,
+     "hand": 16.92882735,
+     "diffPercent": 0.7668294508,
+     "tolerancePercent": 2,
+     "pass": true,
+     "unit": "MPa",
+     "source": 16.8,
+     "appInSourceUnit": 16.92882735
+    },
+    {
+     "quantity": "operating.SA",
+     "published": 110.95,
+     "hand": 110.8844562,
+     "diffPercent": -0.05907508674,
+     "tolerancePercent": 2,
+     "pass": true,
+     "unit": "MPa",
+     "source": 110.95,
+     "appInSourceUnit": 110.8844562
+    },
+    {
+     "quantity": "seating.SH",
+     "published": 170,
+     "hand": 169.6996164,
+     "diffPercent": -0.1766962163,
+     "tolerancePercent": 2,
+     "pass": true,
+     "unit": "MPa",
+     "source": 170,
+     "appInSourceUnit": 169.6996164
+    },
+    {
+     "quantity": "seating.SR",
+     "published": 56,
+     "hand": 56.44036167,
+     "diffPercent": 0.7863601243,
+     "tolerancePercent": 2,
+     "pass": true,
+     "unit": "MPa",
+     "source": 56,
+     "appInSourceUnit": 56.44036167
+    },
+    {
+     "quantity": "seating.ST",
+     "published": 17,
+     "hand": 17.26249457,
+     "diffPercent": 1.544085704,
+     "tolerancePercent": 2,
+     "pass": true,
+     "unit": "MPa",
+     "source": 17,
+     "appInSourceUnit": 17.26249457
+    },
+    {
+     "quantity": "seating.SA",
+     "published": 113,
+     "hand": 113.0699891,
+     "diffPercent": 0.06193721324,
+     "tolerancePercent": 2,
+     "pass": true,
+     "unit": "MPa",
+     "source": 113,
+     "appInSourceUnit": 113.0699891
+    },
+    {
+     "quantity": "operating.J",
+     "published": 0.681,
+     "hand": 0.6721323377,
+     "diffPercent": -1.302153058,
+     "tolerancePercent": 2,
+     "pass": true,
+     "unit": "",
+     "source": 0.681,
+     "appInSourceUnit": 0.6721323377
+    }
+   ],
+   "equationValues": {
+    "gasket.N": 31.2,
+    "gasket.b0": 15.6,
+    "gasket.b": 9.952889028,
+    "gasket.G": 1160.094222,
+    "loads.H": 728803.8855,
+    "loads.Hp": 50021.48314,
+    "loads.HD": 680025.797,
+    "loads.HT": 48778.08842,
+    "loads.Wo": 778825.3686,
+    "loads.HG": 50021.48314,
+    "loads.Wg": 250.0986117,
+    "loads.Am": 4518.334795,
+    "loads.Ab": 7506,
+    "loads.W": 1036317.294,
+    "boltSpacing.Bs": 160.5472164,
+    "boltSpacing.BsMax": 178,
+    "boltSpacing.Bsc": 1.412223551,
+    "corroded.R": 38.2,
+    "arms.hD": 46.45,
+    "arms.hT": 44.82644451,
+    "arms.hG": 34.95288903,
+    "moments.MD": 44608185.33,
+    "moments.MT": 3087894.969,
+    "moments.MG": 2469125.089,
+    "moments.Moe": 0,
+    "moments.Mop": 50165205.38,
+    "moments.Matm": 51153961.69,
+    "factors.K": 1.182402284,
+    "factors.T": 1.846001976,
+    "factors.U": 12.82905812,
+    "factors.Y": 11.67446826,
+    "factors.Z": 6.024176811,
+    "factors.h0": 135.9775717,
+    "factors.XG": 1,
+    "factors.XH": 0.367707699,
+    "factors.F": 0.9111042178,
+    "factors.V": 0.5529448349,
+    "factors.f": 1,
+    "factors.e": 0.00670040071,
+    "factors.d": 858910.9442,
+    "factors.L": 0.699642941,
+    "operating.SH": {
+     "operating": 235.0215204,
+     "seating": 239.653795
+    },
+    "operating.SR": {
+     "operating": 78.1657607,
+     "seating": 79.706408
+    },
+    "operating.ST": {
+     "operating": 23.90728868,
+     "seating": 24.37850139
+    },
+    "operating.SA": {
+     "operating": 156.5936405,
+     "seating": 159.6801015
+    },
+    "operating.boltStress": {
+     "operating": 103.7603742,
+     "seating": 0.0333198257
+    },
+    "inertia.I": 4587666.838,
+    "inertia.Ip": 1002441.627,
+    "operating.J": {
+     "operating": 0.6721323377,
+     "seating": 0.6853800674
+    }
+   }
+  },
+  {
+   "key": "ves-ajer-body-flange-1000",
+   "id": "VES example, body flange #1000, 980 mm bore",
+   "source": "AJER 2020 paper comparing flange design codes, VES software output",
+   "sourceDetail": "https://www.ajer.org/papers/Vol-9-issue-3/J09036876.pdf",
+   "confidence": "Medium: gasket m, y and bolt root area assumed",
+   "publishedIncludesBsc": false,
+   "notes": [
+    "Not printed by the source and assumed: m 5.5 and y 18,000 psi (solid flat Monel), and the 1-1/8 in 8UN bolt root area 0.728 in2.",
+    "The seating bolt load W = (Am + Ab) Sa / 2 depends directly on these, which accounts for the 5% seating difference."
+   ],
+   "status": "PASS",
+   "worst": {
+    "quantity": "seating.SR",
+    "diffPercent": -5.196779361
+   },
+   "inputs": [
+    {
+     "key": "A",
+     "label": "Flange outside diameter",
+     "source": 1160,
+     "sourceUnit": "mm",
+     "appInSourceUnit": 1160,
+     "app": 1160,
+     "appUnit": "mm",
+     "match": "same"
+    },
+    {
+     "key": "B",
+     "label": "Flange inside diameter (bore)",
+     "source": 980,
+     "sourceUnit": "mm",
+     "appInSourceUnit": 980,
+     "app": 980,
+     "appUnit": "mm",
+     "match": "same"
+    },
+    {
+     "key": "C",
+     "label": "Bolt circle diameter",
+     "source": 1100,
+     "sourceUnit": "mm",
+     "appInSourceUnit": 1100,
+     "app": 1100,
+     "appUnit": "mm",
+     "match": "same"
+    },
+    {
+     "key": "t",
+     "label": "Flange (ring) thickness",
+     "source": 99,
+     "sourceUnit": "mm",
+     "appInSourceUnit": 99,
+     "app": 99,
+     "appUnit": "mm",
+     "match": "same"
+    },
+    {
+     "key": "g0",
+     "label": "Hub thickness at small end",
+     "source": 10,
+     "sourceUnit": "mm",
+     "appInSourceUnit": 10,
+     "app": 10,
+     "appUnit": "mm",
+     "match": "same"
+    },
+    {
+     "key": "g1",
+     "label": "Hub thickness at back of flange",
+     "source": 20,
+     "sourceUnit": "mm",
+     "appInSourceUnit": 20,
+     "app": 20,
+     "appUnit": "mm",
+     "match": "same"
+    },
+    {
+     "key": "h",
+     "label": "Hub length",
+     "source": 30,
+     "sourceUnit": "mm",
+     "appInSourceUnit": 30,
+     "app": 30,
+     "appUnit": "mm",
+     "match": "same"
+    },
+    {
+     "key": "corrosion",
+     "label": "Corrosion allowance taken by the hand calculation",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 0,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "boltCount",
+     "label": "Number of bolts n",
+     "source": 48,
+     "sourceUnit": "",
+     "appInSourceUnit": 48,
+     "app": 48,
+     "appUnit": "",
+     "match": "same"
+    },
+    {
+     "key": "boltDia",
+     "label": "Bolt nominal diameter a",
+     "source": 1.125,
+     "sourceUnit": "in",
+     "appInSourceUnit": 1.125,
+     "app": 28.575,
+     "appUnit": "mm",
+     "match": "same"
+    },
+    {
+     "key": "Ab",
+     "label": "Total bolt root area Ab",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 22544.47104,
+     "appUnit": "mm2",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "gasketId",
+     "label": "Gasket inside diameter",
+     "source": 1018,
+     "sourceUnit": "mm",
+     "appInSourceUnit": 1018,
+     "app": 1018,
+     "appUnit": "mm",
+     "match": "same"
+    },
+    {
+     "key": "gasketOd",
+     "label": "Gasket outside diameter",
+     "source": 1050,
+     "sourceUnit": "mm",
+     "appInSourceUnit": 1050,
+     "app": 1050,
+     "appUnit": "mm",
+     "match": "same"
+    },
+    {
+     "key": "faceId",
+     "label": "Facing inside diameter",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 1018,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "faceOd",
+     "label": "Facing outside diameter",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 1050,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "b0",
+     "label": "Basic gasket seating width b0 (computed)",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 8,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "G",
+     "label": "Gasket load reaction diameter G (computed)",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 1035.745176,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "m",
+     "label": "Gasket factor m",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 5.5,
+     "appUnit": "",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "y",
+     "label": "Gasket seating stress y",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 124.1056312,
+     "appUnit": "MPa",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "P",
+     "label": "Design pressure",
+     "source": 2,
+     "sourceUnit": "MPa",
+     "appInSourceUnit": 2,
+     "app": 2,
+     "appUnit": "MPa",
+     "match": "same"
+    },
+    {
+     "key": "Fa",
+     "label": "External axial force",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 0,
+     "appUnit": "N",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "Me",
+     "label": "External moment",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 0,
+     "appUnit": "N m",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "Sfo",
+     "label": "Flange allowable stress, design",
+     "source": 138,
+     "sourceUnit": "MPa",
+     "appInSourceUnit": 138,
+     "app": 138,
+     "appUnit": "MPa",
+     "match": "same"
+    },
+    {
+     "key": "Sfa",
+     "label": "Flange allowable stress, seating",
+     "source": 138,
+     "sourceUnit": "MPa",
+     "appInSourceUnit": 138,
+     "app": 138,
+     "appUnit": "MPa",
+     "match": "same"
+    },
+    {
+     "key": "Sb",
+     "label": "Bolt allowable stress, design",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 172.3689323,
+     "appUnit": "MPa",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "Sa",
+     "label": "Bolt allowable stress, seating",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 172.3689323,
+     "appUnit": "MPa",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "Eop",
+     "label": "Flange modulus, design",
+     "source": 195000,
+     "sourceUnit": "MPa",
+     "appInSourceUnit": 195000,
+     "app": 195000,
+     "appUnit": "MPa",
+     "match": "same"
+    },
+    {
+     "key": "Eamb",
+     "label": "Flange modulus, seating",
+     "source": 202000,
+     "sourceUnit": "MPa",
+     "appInSourceUnit": 202000,
+     "app": 202000,
+     "appUnit": "MPa",
+     "match": "same"
+    }
+   ],
+   "results": [
+    {
+     "quantity": "operating.SH",
+     "published": 159.979,
+     "hand": 158.2872301,
+     "diffPercent": -1.057495007,
+     "tolerancePercent": 2,
+     "pass": true,
+     "unit": "MPa",
+     "source": 159.979,
+     "appInSourceUnit": 158.2872301
+    },
+    {
+     "quantity": "operating.SR",
+     "published": 6.831,
+     "hand": 6.73851836,
+     "diffPercent": -1.353852151,
+     "tolerancePercent": 2,
+     "pass": true,
+     "unit": "MPa",
+     "source": 6.831,
+     "appInSourceUnit": 6.73851836
+    },
+    {
+     "quantity": "operating.ST",
+     "published": 81.386,
+     "hand": 80.39103428,
+     "diffPercent": -1.222526877,
+     "tolerancePercent": 2,
+     "pass": true,
+     "unit": "MPa",
+     "source": 81.386,
+     "appInSourceUnit": 80.39103428
+    },
+    {
+     "quantity": "seating.SH",
+     "published": 180.968,
+     "hand": 172.0740842,
+     "diffPercent": -4.914634514,
+     "tolerancePercent": 6,
+     "pass": true,
+     "unit": "MPa",
+     "source": 180.968,
+     "appInSourceUnit": 172.0740842
+    },
+    {
+     "quantity": "seating.SR",
+     "published": 7.727,
+     "hand": 7.325444859,
+     "diffPercent": -5.196779361,
+     "tolerancePercent": 6,
+     "pass": true,
+     "unit": "MPa",
+     "source": 7.727,
+     "appInSourceUnit": 7.325444859
+    },
+    {
+     "quantity": "seating.ST",
+     "published": 92.063,
+     "hand": 87.39311185,
+     "diffPercent": -5.072491822,
+     "tolerancePercent": 6,
+     "pass": true,
+     "unit": "MPa",
+     "source": 92.063,
+     "appInSourceUnit": 87.39311185
+    }
+   ],
+   "equationValues": {
+    "gasket.N": 16,
+    "gasket.b0": 8,
+    "gasket.b": 7.127411872,
+    "gasket.G": 1035.745176,
+    "loads.H": 1685100.144,
+    "loads.Hp": 510219.8245,
+    "loads.HD": 1508592.792,
+    "loads.HT": 176507.3518,
+    "loads.Wo": 2195319.969,
+    "loads.HG": 510219.8245,
+    "loads.Wg": 2878234.244,
+    "loads.Am": 16698.10335,
+    "loads.Ab": 22544.47104,
+    "loads.W": 3382100.323,
+    "boltSpacing.Bs": 71.94344215,
+    "boltSpacing.BsMax": 156.15,
+    "boltSpacing.Bsc": 1,
+    "corroded.R": 40,
+    "arms.hD": 50,
+    "arms.hT": 46.06370594,
+    "arms.hG": 32.12741187,
+    "moments.MD": 75429639.61,
+    "moments.MT": 8130582.75,
+    "moments.MG": 16392042.45,
+    "moments.Moe": 0,
+    "moments.Mop": 99952264.81,
+    "moments.Matm": 108658130.1,
+    "factors.K": 1.183673469,
+    "factors.T": 1.845497086,
+    "factors.U": 12.74914108,
+    "factors.Y": 11.60174361,
+    "factors.Z": 5.986500519,
+    "factors.h0": 98.99494937,
+    "factors.XG": 2,
+    "factors.XH": 0.3030457634,
+    "factors.F": 0.8707596621,
+    "factors.V": 0.3022425721,
+    "factors.f": 2.071764205,
+    "factors.e": 0.008796000883,
+    "factors.d": 417578.691,
+    "factors.L": 3.337344337,
+    "operating.SH": {
+     "operating": 158.2872301,
+     "seating": 172.0740842
+    },
+    "operating.SR": {
+     "operating": 6.73851836,
+     "seating": 7.325444859
+    },
+    "operating.ST": {
+     "operating": 80.39103428,
+     "seating": 87.39311185
+    },
+    "operating.SA": {
+     "operating": 119.3391322,
+     "seating": 129.733598
+    },
+    "operating.boltStress": {
+     "operating": 97.37731103,
+     "seating": 127.669185
+    },
+    "inertia.I": 9362588.328,
+    "inertia.Ip": 11426104.98,
+    "operating.J": {
+     "operating": 0.8149845587,
+     "seating": 0.855267974
+    }
+   }
+  },
+  {
+   "key": "pvelite-2012-pveng-channel",
+   "id": "PV Elite 2012 sample, channel weld neck flange, 18.125 in bore",
+   "source": "Pressure Vessel Engineering, PV Elite 2012 heat exchanger calculation set (pveng.com), Ch. Flange Flng: 3",
+   "sourceDetail": "PV Elite 2012 (January 2012), ASME VIII-1 2010 edition, 2011a addenda; pp. 11-15; https://www.pveng.com/wp-content/uploads/2016/06/HeatExchanger_Calcs.pdf",
+   "confidence": "High: vendor-published output, every input and result printed; partition gasket folded into m and y",
+   "publishedIncludesBsc": true,
+   "notes": [
+    "Pass-partition gasket (length 18.125 in, width bPart 0.1565 in, mPart 2.5, yPart 2900 psi): the hand calculation has no term for it, so m and y are multiplied by k = 1 + lp bPart / (b pi G) = 1.19391, which reproduces the printed Hp and Wm2 exactly.",
+    "PV Elite does not take the 0.0625 in corrosion allowance off t, so t is entered as 1.8125 in (the hand calculation takes the allowance off t).",
+    "Bolt root area per bolt is the printed Ab (3.232 in2) over 16 bolts (5/8 in UNC).",
+    "This PV Elite version prints moments and stresses with the bolt spacing factor Bsc applied (1.1893), so they are compared as printed."
+   ],
+   "status": "PASS",
+   "worst": {
+    "quantity": "seating.SH",
+    "diffPercent": 1.34108193
+   },
+   "inputs": [
+    {
+     "key": "A",
+     "label": "Flange outside diameter",
+     "source": 23.5,
+     "sourceUnit": "in",
+     "appInSourceUnit": 23.5,
+     "app": 596.9,
+     "appUnit": "mm",
+     "match": "same"
+    },
+    {
+     "key": "B",
+     "label": "Flange inside diameter (bore)",
+     "source": 18.125,
+     "sourceUnit": "in",
+     "appInSourceUnit": 18.125,
+     "app": 460.375,
+     "appUnit": "mm",
+     "match": "same"
+    },
+    {
+     "key": "C",
+     "label": "Bolt circle diameter",
+     "source": 21.75,
+     "sourceUnit": "in",
+     "appInSourceUnit": 21.75,
+     "app": 552.45,
+     "appUnit": "mm",
+     "match": "same"
+    },
+    {
+     "key": "t",
+     "label": "Flange (ring) thickness",
+     "source": 1.75,
+     "sourceUnit": "in",
+     "appInSourceUnit": 1.8125,
+     "app": 46.0375,
+     "appUnit": "mm",
+     "match": "differs, see assumptions"
+    },
+    {
+     "key": "g0",
+     "label": "Hub thickness at small end",
+     "source": 0.1875,
+     "sourceUnit": "in",
+     "appInSourceUnit": 0.1875,
+     "app": 4.7625,
+     "appUnit": "mm",
+     "match": "same"
+    },
+    {
+     "key": "g1",
+     "label": "Hub thickness at back of flange",
+     "source": 0.5625,
+     "sourceUnit": "in",
+     "appInSourceUnit": 0.5625,
+     "app": 14.2875,
+     "appUnit": "mm",
+     "match": "same"
+    },
+    {
+     "key": "h",
+     "label": "Hub length",
+     "source": 1.125,
+     "sourceUnit": "in",
+     "appInSourceUnit": 1.125,
+     "app": 28.575,
+     "appUnit": "mm",
+     "match": "same"
+    },
+    {
+     "key": "corrosion",
+     "label": "Corrosion allowance taken by the hand calculation",
+     "source": 0.0625,
+     "sourceUnit": "in",
+     "appInSourceUnit": 0.0625,
+     "app": 1.5875,
+     "appUnit": "mm",
+     "match": "same"
+    },
+    {
+     "key": "boltCount",
+     "label": "Number of bolts n",
+     "source": 16,
+     "sourceUnit": "",
+     "appInSourceUnit": 16,
+     "app": 16,
+     "appUnit": "",
+     "match": "same"
+    },
+    {
+     "key": "boltDia",
+     "label": "Bolt nominal diameter a",
+     "source": 0.625,
+     "sourceUnit": "in",
+     "appInSourceUnit": 0.625,
+     "app": 15.875,
+     "appUnit": "mm",
+     "match": "same"
+    },
+    {
+     "key": "Ab",
+     "label": "Total bolt root area Ab",
+     "source": 3.232,
+     "sourceUnit": "in2",
+     "appInSourceUnit": 3.232,
+     "app": 2085.15712,
+     "appUnit": "mm2",
+     "match": "same"
+    },
+    {
+     "key": "gasketId",
+     "label": "Gasket inside diameter",
+     "source": 18.125,
+     "sourceUnit": "in",
+     "appInSourceUnit": 18.125,
+     "app": 460.375,
+     "appUnit": "mm",
+     "match": "same"
+    },
+    {
+     "key": "gasketOd",
+     "label": "Gasket outside diameter",
+     "source": 19.125,
+     "sourceUnit": "in",
+     "appInSourceUnit": 19.125,
+     "app": 485.775,
+     "appUnit": "mm",
+     "match": "same"
+    },
+    {
+     "key": "faceId",
+     "label": "Facing inside diameter",
+     "source": 18.125,
+     "sourceUnit": "in",
+     "appInSourceUnit": 18.125,
+     "app": 460.375,
+     "appUnit": "mm",
+     "match": "same"
+    },
+    {
+     "key": "faceOd",
+     "label": "Facing outside diameter",
+     "source": 19.75,
+     "sourceUnit": "in",
+     "appInSourceUnit": 19.75,
+     "app": 501.65,
+     "appUnit": "mm",
+     "match": "same"
+    },
+    {
+     "key": "b0",
+     "label": "Basic gasket seating width b0 (computed)",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 6.35,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "G",
+     "label": "Gasket load reaction diameter G (computed)",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 473.075,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "m",
+     "label": "Gasket factor m",
+     "source": 2.5,
+     "sourceUnit": "",
+     "appInSourceUnit": 2.984781684,
+     "app": 2.984781684,
+     "appUnit": "",
+     "match": "differs, see assumptions"
+    },
+    {
+     "key": "y",
+     "label": "Gasket seating stress y",
+     "source": 2900,
+     "sourceUnit": "psi",
+     "appInSourceUnit": 3462.346753,
+     "app": 23.87204052,
+     "appUnit": "MPa",
+     "match": "differs, see assumptions"
+    },
+    {
+     "key": "P",
+     "label": "Design pressure",
+     "source": 150,
+     "sourceUnit": "psi",
+     "appInSourceUnit": 150,
+     "app": 1.034213594,
+     "appUnit": "MPa",
+     "match": "same"
+    },
+    {
+     "key": "Fa",
+     "label": "External axial force",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 0,
+     "appUnit": "N",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "Me",
+     "label": "External moment",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 0,
+     "appUnit": "N m",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "Sfo",
+     "label": "Flange allowable stress, design",
+     "source": 17800,
+     "sourceUnit": "psi",
+     "appInSourceUnit": 17800,
+     "app": 122.7266798,
+     "appUnit": "MPa",
+     "match": "same"
+    },
+    {
+     "key": "Sfa",
+     "label": "Flange allowable stress, seating",
+     "source": 20000,
+     "sourceUnit": "psi",
+     "appInSourceUnit": 20000,
+     "app": 137.8951458,
+     "appUnit": "MPa",
+     "match": "same"
+    },
+    {
+     "key": "Sb",
+     "label": "Bolt allowable stress, design",
+     "source": 25000,
+     "sourceUnit": "psi",
+     "appInSourceUnit": 25000,
+     "app": 172.3689323,
+     "appUnit": "MPa",
+     "match": "same"
+    },
+    {
+     "key": "Sa",
+     "label": "Bolt allowable stress, seating",
+     "source": 25000,
+     "sourceUnit": "psi",
+     "appInSourceUnit": 25000,
+     "app": 172.3689323,
+     "appUnit": "MPa",
+     "match": "same"
+    },
+    {
+     "key": "Eop",
+     "label": "Flange modulus, design",
+     "source": 26000000,
+     "sourceUnit": "psi",
+     "appInSourceUnit": 26000000,
+     "app": 179263.6895,
+     "appUnit": "MPa",
+     "match": "same"
+    },
+    {
+     "key": "Eamb",
+     "label": "Flange modulus, seating",
+     "source": 29400000,
+     "sourceUnit": "psi",
+     "appInSourceUnit": 29400000,
+     "app": 202705.8643,
+     "appUnit": "MPa",
+     "match": "same"
+    }
+   ],
+   "results": [
+    {
+     "quantity": "gasket.b",
+     "published": 6.35,
+     "hand": 6.35,
+     "diffPercent": -4.196118518e-14,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "in",
+     "source": 0.25,
+     "appInSourceUnit": 0.25
+    },
+    {
+     "quantity": "gasket.G",
+     "published": 473.075,
+     "hand": 473.075,
+     "diffPercent": 0,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "in",
+     "source": 18.625,
+     "appInSourceUnit": 18.625
+    },
+    {
+     "quantity": "loads.H",
+     "published": 181785.8731,
+     "hand": 181785.8684,
+     "diffPercent": -0.000002575570671,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "lb",
+     "source": 40867.09,
+     "appInSourceUnit": 40867.08895
+    },
+    {
+     "quantity": "loads.Hp",
+     "published": 58264.82176,
+     "hand": 58264.81938,
+     "diffPercent": -0.000004092552424,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "lb",
+     "source": 13098.453,
+     "appInSourceUnit": 13098.45246
+    },
+    {
+     "quantity": "loads.HD",
+     "published": 174539.3375,
+     "hand": 174539.3258,
+     "diffPercent": -0.000006749952708,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "lb",
+     "source": 39238.004,
+     "appInSourceUnit": 39238.00135
+    },
+    {
+     "quantity": "loads.HT",
+     "published": 7246.535558,
+     "hand": 7246.542658,
+     "diffPercent": 0.00009796818134,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "lb",
+     "source": 1629.086,
+     "appInSourceUnit": 1629.087596
+    },
+    {
+     "quantity": "loads.Wo",
+     "published": 240050.6949,
+     "hand": 240050.6878,
+     "diffPercent": -0.0000029437707,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "lb",
+     "source": 53965.543,
+     "appInSourceUnit": 53965.54141
+    },
+    {
+     "quantity": "loads.Wg",
+     "published": 225290.6459,
+     "hand": 225290.6349,
+     "diffPercent": -0.000004882327184,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "lb",
+     "source": 50647.352,
+     "appInSourceUnit": 50647.34953
+    },
+    {
+     "quantity": "loads.Am",
+     "published": 1392.90044,
+     "hand": 1392.656349,
+     "diffPercent": -0.01752397188,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "in2",
+     "source": 2.159,
+     "appInSourceUnit": 2.158621657
+    },
+    {
+     "quantity": "loads.W",
+     "published": 299733.494,
+     "hand": 299733.4971,
+     "diffPercent": 0.00000101973248,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "lb",
+     "source": 67382.77,
+     "appInSourceUnit": 67382.77069
+    },
+    {
+     "quantity": "arms.hD",
+     "published": 38.1,
+     "hand": 38.1,
+     "diffPercent": -9.324707818e-14,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "in",
+     "source": 1.5,
+     "appInSourceUnit": 1.5
+    },
+    {
+     "quantity": "arms.hT",
+     "published": 42.06748,
+     "hand": 42.06875,
+     "diffPercent": 0.003018959063,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "in",
+     "source": 1.6562,
+     "appInSourceUnit": 1.65625
+    },
+    {
+     "quantity": "arms.hG",
+     "published": 39.6875,
+     "hand": 39.6875,
+     "diffPercent": -7.161375605e-14,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "in",
+     "source": 1.5625,
+     "appInSourceUnit": 1.5625
+    },
+    {
+     "quantity": "boltSpacing.Bsc",
+     "published": 1.1893,
+     "hand": 1.189287532,
+     "diffPercent": -0.001048317851,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "",
+     "source": 1.1893,
+     "appInSourceUnit": 1.189287532
+    },
+    {
+     "quantity": "moments.Mop",
+     "published": 11021444.1,
+     "hand": 11021349.15,
+     "diffPercent": -0.0008615000279,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "ft-lb",
+     "source": 8129,
+     "appInSourceUnit": 8128.929969
+    },
+    {
+     "quantity": "moments.Matm",
+     "published": 14147960.29,
+     "hand": 14147375.78,
+     "diffPercent": -0.004131386527,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "ft-lb",
+     "source": 10435,
+     "appInSourceUnit": 10434.56889
+    },
+    {
+     "quantity": "factors.K",
+     "published": 1.288,
+     "hand": 1.287671233,
+     "diffPercent": -0.02552539777,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "",
+     "source": 1.288,
+     "appInSourceUnit": 1.287671233
+    },
+    {
+     "quantity": "factors.T",
+     "published": 1.803,
+     "hand": 1.802614452,
+     "diffPercent": -0.02138372086,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "",
+     "source": 1.803,
+     "appInSourceUnit": 1.802614452
+    },
+    {
+     "quantity": "factors.U",
+     "published": 8.595,
+     "hand": 8.595231631,
+     "diffPercent": 0.002694950163,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "",
+     "source": 8.595,
+     "appInSourceUnit": 8.595231631
+    },
+    {
+     "quantity": "factors.Y",
+     "published": 7.822,
+     "hand": 7.821677973,
+     "diffPercent": -0.004116945129,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "",
+     "source": 7.822,
+     "appInSourceUnit": 7.821677973
+    },
+    {
+     "quantity": "factors.Z",
+     "published": 4.039,
+     "hand": 4.039064728,
+     "diffPercent": 0.001602567157,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "",
+     "source": 4.039,
+     "appInSourceUnit": 4.039064728
+    },
+    {
+     "quantity": "factors.F",
+     "published": 0.736,
+     "hand": 0.7344970246,
+     "diffPercent": -0.2042086184,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "",
+     "source": 0.736,
+     "appInSourceUnit": 0.7344970246
+    },
+    {
+     "quantity": "factors.V",
+     "published": 0.081,
+     "hand": 0.08013135342,
+     "diffPercent": -1.072403188,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "",
+     "source": 0.081,
+     "appInSourceUnit": 0.08013135342
+    },
+    {
+     "quantity": "factors.f",
+     "published": 2.93,
+     "hand": 2.953815085,
+     "diffPercent": 0.8128015365,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "",
+     "source": 2.93,
+     "appInSourceUnit": 2.953815085
+    },
+    {
+     "quantity": "factors.L",
+     "published": 3.161,
+     "hand": 3.144009613,
+     "diffPercent": -0.537500376,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "",
+     "source": 3.161,
+     "appInSourceUnit": 3.144009613
+    },
+    {
+     "quantity": "operating.SH",
+     "published": 136.6610532,
+     "hand": 138.4937492,
+     "diffPercent": 1.341052177,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "psi",
+     "source": 19821.01,
+     "appInSourceUnit": 20086.82009
+    },
+    {
+     "quantity": "operating.SR",
+     "published": 8.138088872,
+     "hand": 8.170474403,
+     "diffPercent": 0.3979500745,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "psi",
+     "source": 1180.33,
+     "appInSourceUnit": 1185.027124
+    },
+    {
+     "quantity": "operating.ST",
+     "published": 61.25247218,
+     "hand": 61.12166829,
+     "diffPercent": -0.2135487532,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "psi",
+     "source": 8883.92,
+     "appInSourceUnit": 8864.9485
+    },
+    {
+     "quantity": "operating.SA",
+     "published": 98.95672821,
+     "hand": 99.80770876,
+     "diffPercent": 0.8599521816,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "psi",
+     "source": 14352.46,
+     "appInSourceUnit": 14475.88429
+    },
+    {
+     "quantity": "seating.SH",
+     "published": 175.4226892,
+     "hand": 177.7752512,
+     "diffPercent": 1.34108193,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "psi",
+     "source": 25442.91,
+     "appInSourceUnit": 25784.12027
+    },
+    {
+     "quantity": "seating.SR",
+     "published": 10.44631572,
+     "hand": 10.48789673,
+     "diffPercent": 0.3980447391,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "psi",
+     "source": 1515.11,
+     "appInSourceUnit": 1521.140816
+    },
+    {
+     "quantity": "seating.ST",
+     "published": 78.62574371,
+     "hand": 78.45783651,
+     "diffPercent": -0.2135524476,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "psi",
+     "source": 11403.7,
+     "appInSourceUnit": 11379.34712
+    },
+    {
+     "quantity": "seating.SA",
+     "published": 127.024182,
+     "hand": 128.1165438,
+     "diffPercent": 0.8599637091,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "psi",
+     "source": 18423.3,
+     "appInSourceUnit": 18581.73369
+    },
+    {
+     "quantity": "operating.boltStress",
+     "published": 115.1235551,
+     "hand": 115.123549,
+     "diffPercent": -0.000005343822581,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "psi",
+     "source": 16697.26,
+     "appInSourceUnit": 16697.25911
+    },
+    {
+     "quantity": "seating.boltStress",
+     "published": 108.0449146,
+     "hand": 108.0449203,
+     "diffPercent": 0.000005272743406,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "psi",
+     "source": 15670.59,
+     "appInSourceUnit": 15670.59083
+    },
+    {
+     "quantity": "operating.J",
+     "published": 0.593,
+     "hand": 0.592129001,
+     "diffPercent": -0.146880103,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "",
+     "source": 0.593,
+     "appInSourceUnit": 0.592129001
+    },
+    {
+     "quantity": "seating.J",
+     "published": 0.674,
+     "hand": 0.6721767374,
+     "diffPercent": -0.2705137434,
+     "tolerancePercent": 1.5,
+     "pass": true,
+     "unit": "",
+     "source": 0.674,
+     "appInSourceUnit": 0.6721767374
+    }
+   ],
+   "equationValues": {
+    "gasket.N": 12.7,
+    "gasket.b0": 6.35,
+    "gasket.b": 6.35,
+    "gasket.G": 473.075,
+    "loads.H": 181785.8684,
+    "loads.Hp": 58264.81938,
+    "loads.HD": 174539.3258,
+    "loads.HT": 7246.542658,
+    "loads.Wo": 240050.6878,
+    "loads.HG": 58264.81938,
+    "loads.Wg": 225290.6349,
+    "loads.Am": 1392.656349,
+    "loads.Ab": 2085.15712,
+    "loads.W": 299733.4971,
+    "boltSpacing.Bs": 107.7776484,
+    "boltSpacing.BsMax": 108.2827714,
+    "boltSpacing.Bsc": 1.189287532,
+    "corroded.R": 31.75,
+    "arms.hD": 38.1,
+    "arms.hT": 42.06875,
+    "arms.hG": 39.6875,
+    "moments.MD": 7908700.617,
+    "moments.MT": 362557.8619,
+    "moments.MG": 2750090.673,
+    "moments.Moe": 0,
+    "moments.Mop": 11021349.15,
+    "moments.Matm": 14147375.78,
+    "factors.K": 1.287671233,
+    "factors.T": 1.802614452,
+    "factors.U": 8.595231631,
+    "factors.Y": 7.821677973,
+    "factors.Z": 4.039064728,
+    "factors.h0": 38.36367097,
+    "factors.XG": 4,
+    "factors.XH": 0.7448452997,
+    "factors.F": 0.7344970246,
+    "factors.V": 0.08013135342,
+    "factors.f": 2.953815085,
+    "factors.e": 0.01914563977,
+    "factors.d": 41482.29003,
+    "factors.L": 3.144009613,
+    "operating.SH": {
+     "operating": 138.4937492,
+     "seating": 177.7752512
+    },
+    "operating.SR": {
+     "operating": 8.170474403,
+     "seating": 10.48789673
+    },
+    "operating.ST": {
+     "operating": 61.12166829,
+     "seating": 78.45783651
+    },
+    "operating.SA": {
+     "operating": 99.80770876,
+     "seating": 128.1165438
+    },
+    "operating.boltStress": {
+     "operating": 115.123549,
+     "seating": 108.0449203
+    },
+    "inertia.I": 614747.855,
+    "inertia.Ip": 1149941.909,
+    "operating.J": {
+     "operating": 0.592129001,
+     "seating": 0.6721767374
+    }
+   }
+  },
+  {
+   "key": "ptb4-e4-16-1-integral",
+   "id": "PTB-4 E4.16.1, integral girth flange, 26 in bore",
+   "source": "ASME PTB-3-2013 / PTB-4-2013 Example E4.16.1, as quoted on kezareng.com/validation",
+   "sourceDetail": "PTB-3-2013 pp. 219-227 and PTB-4-2013 p. 294 as quoted; https://kezareng.com/validation",
+   "confidence": "Medium: secondary quotation of three results; bolting not quoted (Bsc = 1)",
+   "publishedIncludesBsc": false,
+   "notes": [
+    "Secondary source: the PTB documents are not freely published; values as quoted on Kezar Engineering's validation page.",
+    "Bolting not quoted. The quoted results carry no bolt spacing factor, so 60 bolts of 1 in are entered to give Bsc = 1.",
+    "The quoted Mo (206,634.6 in-lb) and L match only with t = 1.4375 in not reduced by the 0.125 in allowance, so t is entered as 1.5625 in. With t reduced, L is 6% low.",
+    "Gasket: b0 = 0.2031 in (sketch 2), so b = b0 and G = 29.5 in; the gasket is entered as a 0.4062 in wide ring centred on G.",
+    "y, the allowables and the seating modulus are placeholders: they do not enter the three quoted results."
+   ],
+   "status": "PASS",
+   "worst": {
+    "quantity": "operating.SH",
+    "diffPercent": -0.06666777893
+   },
+   "inputs": [
+    {
+     "key": "A",
+     "label": "Flange outside diameter",
+     "source": 32.875,
+     "sourceUnit": "in",
+     "appInSourceUnit": 32.875,
+     "app": 835.025,
+     "appUnit": "mm",
+     "match": "same"
+    },
+    {
+     "key": "B",
+     "label": "Flange inside diameter (bore)",
+     "source": 26,
+     "sourceUnit": "in",
+     "appInSourceUnit": 26,
+     "app": 660.4,
+     "appUnit": "mm",
+     "match": "same"
+    },
+    {
+     "key": "C",
+     "label": "Bolt circle diameter",
+     "source": 31.25,
+     "sourceUnit": "in",
+     "appInSourceUnit": 31.25,
+     "app": 793.75,
+     "appUnit": "mm",
+     "match": "same"
+    },
+    {
+     "key": "t",
+     "label": "Flange (ring) thickness",
+     "source": 1.4375,
+     "sourceUnit": "in",
+     "appInSourceUnit": 1.5625,
+     "app": 39.6875,
+     "appUnit": "mm",
+     "match": "differs, see assumptions"
+    },
+    {
+     "key": "g0",
+     "label": "Hub thickness at small end",
+     "source": 0.4375,
+     "sourceUnit": "in",
+     "appInSourceUnit": 0.4375,
+     "app": 11.1125,
+     "appUnit": "mm",
+     "match": "same"
+    },
+    {
+     "key": "g1",
+     "label": "Hub thickness at back of flange",
+     "source": 0.8125,
+     "sourceUnit": "in",
+     "appInSourceUnit": 0.8125,
+     "app": 20.6375,
+     "appUnit": "mm",
+     "match": "same"
+    },
+    {
+     "key": "h",
+     "label": "Hub length",
+     "source": 2.125,
+     "sourceUnit": "in",
+     "appInSourceUnit": 2.125,
+     "app": 53.975,
+     "appUnit": "mm",
+     "match": "same"
+    },
+    {
+     "key": "corrosion",
+     "label": "Corrosion allowance taken by the hand calculation",
+     "source": 0.125,
+     "sourceUnit": "in",
+     "appInSourceUnit": 0.125,
+     "app": 3.175,
+     "appUnit": "mm",
+     "match": "same"
+    },
+    {
+     "key": "boltCount",
+     "label": "Number of bolts n",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 60,
+     "appUnit": "",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "boltDia",
+     "label": "Bolt nominal diameter a",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 25.4,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "Ab",
+     "label": "Total bolt root area Ab",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 21328.9896,
+     "appUnit": "mm2",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "gasketId",
+     "label": "Gasket inside diameter",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 738.98252,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "gasketOd",
+     "label": "Gasket outside diameter",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 759.61748,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "faceId",
+     "label": "Facing inside diameter",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 738.98252,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "faceOd",
+     "label": "Facing outside diameter",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 759.61748,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "b0",
+     "label": "Basic gasket seating width b0 (computed)",
+     "source": 0.2031,
+     "sourceUnit": "in",
+     "appInSourceUnit": 0.2031,
+     "app": 5.15874,
+     "appUnit": "mm",
+     "match": "same"
+    },
+    {
+     "key": "G",
+     "label": "Gasket load reaction diameter G (computed)",
+     "source": 29.5,
+     "sourceUnit": "in",
+     "appInSourceUnit": 29.5,
+     "app": 749.3,
+     "appUnit": "mm",
+     "match": "same"
+    },
+    {
+     "key": "m",
+     "label": "Gasket factor m",
+     "source": 3.75,
+     "sourceUnit": "",
+     "appInSourceUnit": 3.75,
+     "app": 3.75,
+     "appUnit": "",
+     "match": "same"
+    },
+    {
+     "key": "y",
+     "label": "Gasket seating stress y",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 1,
+     "appUnit": "MPa",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "P",
+     "label": "Design pressure",
+     "source": 135,
+     "sourceUnit": "psi",
+     "appInSourceUnit": 135,
+     "app": 0.9307922342,
+     "appUnit": "MPa",
+     "match": "same"
+    },
+    {
+     "key": "Fa",
+     "label": "External axial force",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 0,
+     "appUnit": "N",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "Me",
+     "label": "External moment",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 0,
+     "appUnit": "N m",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "Sfo",
+     "label": "Flange allowable stress, design",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 1,
+     "appUnit": "MPa",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "Sfa",
+     "label": "Flange allowable stress, seating",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 1,
+     "appUnit": "MPa",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "Sb",
+     "label": "Bolt allowable stress, design",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 1,
+     "appUnit": "MPa",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "Sa",
+     "label": "Bolt allowable stress, seating",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 1,
+     "appUnit": "MPa",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "Eop",
+     "label": "Flange modulus, design",
+     "source": 26000000,
+     "sourceUnit": "psi",
+     "appInSourceUnit": 26000000,
+     "app": 179263.6895,
+     "appUnit": "MPa",
+     "match": "same"
+    },
+    {
+     "key": "Eamb",
+     "label": "Flange modulus, seating",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 179263.6895,
+     "appUnit": "MPa",
+     "match": "not printed by the source"
+    }
+   ],
+   "results": [
+    {
+     "quantity": "operating.SH",
+     "published": 122.6529059,
+     "hand": 122.5711359,
+     "diffPercent": -0.06666777893,
+     "tolerancePercent": 0.5,
+     "pass": true,
+     "unit": "psi",
+     "source": 17789.3,
+     "appInSourceUnit": 17777.44027
+    },
+    {
+     "quantity": "operating.J",
+     "published": 0.8319,
+     "hand": 0.8315688399,
+     "diffPercent": -0.03980768519,
+     "tolerancePercent": 0.5,
+     "pass": true,
+     "unit": "",
+     "source": 0.8319,
+     "appInSourceUnit": 0.8315688399
+    },
+    {
+     "quantity": "factors.L",
+     "published": 0.9362,
+     "hand": 0.9368100581,
+     "diffPercent": 0.06516322662,
+     "tolerancePercent": 0.5,
+     "pass": true,
+     "unit": "",
+     "source": 0.9362,
+     "appInSourceUnit": 0.9368100581
+    }
+   ],
+   "equationValues": {
+    "gasket.N": 10.31748,
+    "gasket.b0": 5.15874,
+    "gasket.b": 5.15874,
+    "gasket.G": 749.3,
+    "loads.H": 410444.1761,
+    "loads.Hp": 84774.11407,
+    "loads.HD": 324989.0148,
+    "loads.HT": 85455.16135,
+    "loads.Wo": 495218.2902,
+    "loads.HG": 84774.11407,
+    "loads.Wg": 12143.6501,
+    "loads.Am": 495218.2902,
+    "loads.Ab": 21328.9896,
+    "loads.W": 258273.6399,
+    "boltSpacing.Bs": 41.54166527,
+    "boltSpacing.BsMax": 102.3470588,
+    "boltSpacing.Bsc": 1,
+    "corroded.R": 46.0375,
+    "arms.hD": 54.76875,
+    "arms.hT": 42.8625,
+    "arms.hG": 22.225,
+    "moments.MD": 17799242.1,
+    "moments.MT": 3662821.853,
+    "moments.MG": 1884104.685,
+    "moments.Moe": 0,
+    "moments.Mop": 23346168.64,
+    "moments.Matm": 5740131.647,
+    "factors.K": 1.252380952,
+    "factors.T": 1.817463101,
+    "factors.U": 9.623146611,
+    "factors.Y": 8.757082593,
+    "factors.Z": 4.518289521,
+    "factors.h0": 72.74838916,
+    "factors.XG": 2.2,
+    "factors.XH": 0.7419408268,
+    "factors.F": 0.7694900338,
+    "factors.V": 0.1577493398,
+    "factors.f": 1,
+    "factors.e": 0.0105774168,
+    "factors.d": 279602.0878,
+    "factors.L": 0.9368100581,
+    "operating.SH": {
+     "operating": 122.5711359,
+     "seating": 30.13661329
+    },
+    "operating.SR": {
+     "operating": 42.47314909,
+     "seating": 10.44288984
+    },
+    "operating.ST": {
+     "operating": 38.09457893,
+     "seating": 9.366329073
+    },
+    "operating.SA": {
+     "operating": 82.52214249,
+     "seating": 20.28975156
+    },
+    "operating.boltStress": {
+     "operating": 23.21808485,
+     "seating": 0.5693495252
+    },
+    "inertia.I": 1586168.458,
+    "inertia.Ip": 1027177.557,
+    "operating.J": {
+     "operating": 0.8315688399,
+     "seating": 0.204458157
+    }
+   }
+  },
+  {
+   "key": "ornl-1976-wn-rf-nps16-cl300",
+   "id": "ORNL 1976 Table 14, WN-RF-NPS16-CL300",
+   "source": "ORNL/Sub/2913-3 (1976), Table 14, osti.gov",
+   "sourceDetail": "Rodabaugh and Moore, ORNL/Sub/2913-3 (1976), Table 14, read from OCR text on osti.gov",
+   "confidence": "Low: OCR text, hub wall and stress definition assumed, 1976 dimensions not used",
+   "publishedIncludesBsc": false,
+   "notes": [
+    "Flange dimensions from the pinned B16.5 row (today's edition), not the 1976 dimensions.",
+    "Bore = pipe OD less two standard walls (0.375 in); gasket from the pipe OD to the raised face.",
+    "Controlling stress taken as (SH + SR)/2, the larger of operating and seating, after dividing by Bsc.",
+    "Allowables are placeholders (34,950 psi, bolts 25,000 psi); E = 30e6 psi."
+   ],
+   "status": "PASS",
+   "worst": {
+    "quantity": "controlling.HR",
+    "diffPercent": -8.547388137
+   },
+   "inputs": [
+    {
+     "key": "A",
+     "label": "Flange outside diameter",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 650,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "B",
+     "label": "Flange inside diameter (bore)",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 387.35,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "C",
+     "label": "Bolt circle diameter",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 571.5,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "t",
+     "label": "Flange (ring) thickness",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 55.6,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "g0",
+     "label": "Hub thickness at small end",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 9.525,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "g1",
+     "label": "Hub thickness at back of flange",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 47.825,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "h",
+     "label": "Hub length",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 88.4,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "corrosion",
+     "label": "Corrosion allowance taken by the hand calculation",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 0,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "boltCount",
+     "label": "Number of bolts n",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 20,
+     "appUnit": "",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "boltDia",
+     "label": "Bolt nominal diameter a",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 31.75,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "Ab",
+     "label": "Total bolt root area Ab",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 11987.0728,
+     "appUnit": "mm2",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "gasketId",
+     "label": "Gasket inside diameter",
+     "source": 406.4,
+     "sourceUnit": "mm",
+     "appInSourceUnit": 406.4,
+     "app": 406.4,
+     "appUnit": "mm",
+     "match": "same"
+    },
+    {
+     "key": "gasketOd",
+     "label": "Gasket outside diameter",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 469.9,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "faceId",
+     "label": "Facing inside diameter",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 406.4,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "faceOd",
+     "label": "Facing outside diameter",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 469.9,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "b0",
+     "label": "Basic gasket seating width b0 (computed)",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 15.875,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "G",
+     "label": "Gasket load reaction diameter G (computed)",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 449.8195369,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "m",
+     "label": "Gasket factor m",
+     "source": 2.75,
+     "sourceUnit": "",
+     "appInSourceUnit": 2.75,
+     "app": 2.75,
+     "appUnit": "",
+     "match": "same"
+    },
+    {
+     "key": "y",
+     "label": "Gasket seating stress y",
+     "source": 3700,
+     "sourceUnit": "psi",
+     "appInSourceUnit": 3700,
+     "app": 25.51060197,
+     "appUnit": "MPa",
+     "match": "same"
+    },
+    {
+     "key": "P",
+     "label": "Design pressure",
+     "source": 720,
+     "sourceUnit": "psi",
+     "appInSourceUnit": 720,
+     "app": 4.964225249,
+     "appUnit": "MPa",
+     "match": "same"
+    },
+    {
+     "key": "Fa",
+     "label": "External axial force",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 0,
+     "appUnit": "N",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "Me",
+     "label": "External moment",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 0,
+     "appUnit": "N m",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "Sfo",
+     "label": "Flange allowable stress, design",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 240.9717673,
+     "appUnit": "MPa",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "Sfa",
+     "label": "Flange allowable stress, seating",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 240.9717673,
+     "appUnit": "MPa",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "Sb",
+     "label": "Bolt allowable stress, design",
+     "source": 25000,
+     "sourceUnit": "psi",
+     "appInSourceUnit": 25000,
+     "app": 172.3689323,
+     "appUnit": "MPa",
+     "match": "same"
+    },
+    {
+     "key": "Sa",
+     "label": "Bolt allowable stress, seating",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 172.3689323,
+     "appUnit": "MPa",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "Eop",
+     "label": "Flange modulus, design",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 206842.7187,
+     "appUnit": "MPa",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "Eamb",
+     "label": "Flange modulus, seating",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 206842.7187,
+     "appUnit": "MPa",
+     "match": "not printed by the source"
+    }
+   ],
+   "results": [
+    {
+     "quantity": "controlling.HR",
+     "published": 122.7266798,
+     "hand": 112.2367541,
+     "diffPercent": -8.547388137,
+     "tolerancePercent": 10,
+     "pass": true,
+     "unit": "psi",
+     "source": 17800,
+     "appInSourceUnit": 16278.56491
+    }
+   ],
+   "equationValues": {
+    "gasket.N": 31.75,
+    "gasket.b0": 15.875,
+    "gasket.b": 10.04023157,
+    "gasket.G": 449.8195369,
+    "loads.H": 788892.7932,
+    "loads.Hp": 387387.9299,
+    "loads.HD": 584990.0524,
+    "loads.HT": 203902.7408,
+    "loads.Wo": 1176280.723,
+    "loads.HG": 387387.9299,
+    "loads.Wg": 361953.3689,
+    "loads.Am": 6824.203804,
+    "loads.Ab": 11987.0728,
+    "loads.W": 1621239.831,
+    "boltSpacing.Bs": 89.40229677,
+    "boltSpacing.BsMax": 166.1461538,
+    "boltSpacing.Bsc": 1,
+    "corroded.R": 44.25,
+    "arms.hD": 68.1625,
+    "arms.hT": 76.45761579,
+    "arms.hG": 60.84023157,
+    "moments.MD": 39874384.45,
+    "moments.MT": 15589917.41,
+    "moments.MG": 23568771.36,
+    "moments.Moe": 0,
+    "moments.Mop": 79033073.22,
+    "moments.Matm": 98636606.76,
+    "factors.K": 1.67806893,
+    "factors.T": 1.634474976,
+    "factors.U": 4.313169196,
+    "factors.Y": 3.92499285,
+    "factors.Z": 2.101372935,
+    "factors.h0": 60.74132654,
+    "factors.XG": 5.020997375,
+    "factors.XH": 1.455351818,
+    "factors.F": 0.5738178837,
+    "factors.V": 0.02582630953,
+    "factors.f": 1,
+    "factors.e": 0.009446910636,
+    "factors.d": 920340.1829,
+    "factors.L": 1.119929806,
+    "operating.SH": {
+     "operating": 79.65344228,
+     "seating": 99.41085349
+    },
+    "operating.SR": {
+     "operating": 100.207076,
+     "seating": 125.0626547
+    },
+    "operating.ST": {
+     "operating": 48.48412399,
+     "seating": 60.51023043
+    },
+    "operating.SA": {
+     "operating": 89.93025912,
+     "seating": 112.2367541
+    },
+    "operating.boltStress": {
+     "operating": 98.12910481,
+     "seating": 30.19530914
+    },
+    "inertia.I": 8090170.706,
+    "inertia.Ip": 6146320.677,
+    "operating.J": {
+     "operating": 0.2778917873,
+     "seating": 0.3468206642
+    }
+   }
+  },
+  {
+   "key": "ornl-1976-wn-rf-nps24-cl300",
+   "id": "ORNL 1976 Table 14, WN-RF-NPS24-CL300",
+   "source": "ORNL/Sub/2913-3 (1976), Table 14, osti.gov",
+   "sourceDetail": "Rodabaugh and Moore, ORNL/Sub/2913-3 (1976), Table 14, read from OCR text on osti.gov",
+   "confidence": "Low: OCR text, hub wall and stress definition assumed, 1976 dimensions not used",
+   "publishedIncludesBsc": false,
+   "notes": [
+    "Flange dimensions from the pinned B16.5 row (today's edition), not the 1976 dimensions.",
+    "Bore = pipe OD less two standard walls (0.375 in); gasket from the pipe OD to the raised face.",
+    "Controlling stress taken as (SH + SR)/2, the larger of operating and seating, after dividing by Bsc.",
+    "Allowables are placeholders (34,950 psi, bolts 25,000 psi); E = 30e6 psi."
+   ],
+   "status": "PASS",
+   "worst": {
+    "quantity": "controlling.HR",
+    "diffPercent": -6.529072678
+   },
+   "inputs": [
+    {
+     "key": "A",
+     "label": "Flange outside diameter",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 915,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "B",
+     "label": "Flange inside diameter (bore)",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 590.55,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "C",
+     "label": "Bolt circle diameter",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 812.8,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "t",
+     "label": "Flange (ring) thickness",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 68.3,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "g0",
+     "label": "Hub thickness at small end",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 9.725,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "g1",
+     "label": "Hub thickness at back of flange",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 55.725,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "h",
+     "label": "Hub length",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 98.7,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "corrosion",
+     "label": "Corrosion allowance taken by the hand calculation",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 0,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "boltCount",
+     "label": "Number of bolts n",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 24,
+     "appUnit": "",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "boltDia",
+     "label": "Bolt nominal diameter a",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 38.1,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "Ab",
+     "label": "Total bolt root area Ab",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 21754.7952,
+     "appUnit": "mm2",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "gasketId",
+     "label": "Gasket inside diameter",
+     "source": 609.6,
+     "sourceUnit": "mm",
+     "appInSourceUnit": 609.6,
+     "app": 609.6,
+     "appUnit": "mm",
+     "match": "same"
+    },
+    {
+     "key": "gasketOd",
+     "label": "Gasket outside diameter",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 692.2,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "faceId",
+     "label": "Facing inside diameter",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 609.6,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "faceOd",
+     "label": "Facing outside diameter",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 692.2,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "b0",
+     "label": "Basic gasket seating width b0 (computed)",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 20.65,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "G",
+     "label": "Gasket load reaction diameter G (computed)",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 669.2978167,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "m",
+     "label": "Gasket factor m",
+     "source": 2.75,
+     "sourceUnit": "",
+     "appInSourceUnit": 2.75,
+     "app": 2.75,
+     "appUnit": "",
+     "match": "same"
+    },
+    {
+     "key": "y",
+     "label": "Gasket seating stress y",
+     "source": 3700,
+     "sourceUnit": "psi",
+     "appInSourceUnit": 3700,
+     "app": 25.51060197,
+     "appUnit": "MPa",
+     "match": "same"
+    },
+    {
+     "key": "P",
+     "label": "Design pressure",
+     "source": 720,
+     "sourceUnit": "psi",
+     "appInSourceUnit": 720,
+     "app": 4.964225249,
+     "appUnit": "MPa",
+     "match": "same"
+    },
+    {
+     "key": "Fa",
+     "label": "External axial force",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 0,
+     "appUnit": "N",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "Me",
+     "label": "External moment",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 0,
+     "appUnit": "N m",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "Sfo",
+     "label": "Flange allowable stress, design",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 240.9717673,
+     "appUnit": "MPa",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "Sfa",
+     "label": "Flange allowable stress, seating",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 240.9717673,
+     "appUnit": "MPa",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "Sb",
+     "label": "Bolt allowable stress, design",
+     "source": 25000,
+     "sourceUnit": "psi",
+     "appInSourceUnit": 25000,
+     "app": 172.3689323,
+     "appUnit": "MPa",
+     "match": "same"
+    },
+    {
+     "key": "Sa",
+     "label": "Bolt allowable stress, seating",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 172.3689323,
+     "appUnit": "MPa",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "Eop",
+     "label": "Flange modulus, design",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 206842.7187,
+     "appUnit": "MPa",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "Eamb",
+     "label": "Flange modulus, seating",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 206842.7187,
+     "appUnit": "MPa",
+     "match": "not printed by the source"
+    }
+   ],
+   "results": [
+    {
+     "quantity": "controlling.HR",
+     "published": 173.7478837,
+     "hand": 162.4037581,
+     "diffPercent": -6.529072678,
+     "tolerancePercent": 10,
+     "pass": true,
+     "unit": "psi",
+     "source": 25200,
+     "appInSourceUnit": 23554.67369
+    }
+   ],
+   "equationValues": {
+    "gasket.N": 41.3,
+    "gasket.b0": 20.65,
+    "gasket.b": 11.45109165,
+    "gasket.G": 669.2978167,
+    "loads.H": 1746546.598,
+    "loads.Hp": 657400.9696,
+    "loads.HD": 1359736.351,
+    "loads.HT": 386810.2465,
+    "loads.Wo": 2403947.567,
+    "loads.HG": 657400.9696,
+    "loads.Wg": 614238.2796,
+    "loads.Am": 13946.52468,
+    "loads.Ab": 21754.7952,
+    "loads.W": 3076899.194,
+    "boltSpacing.Bs": 106.091689,
+    "boltSpacing.BsMax": 202.2923077,
+    "boltSpacing.Bsc": 1,
+    "corroded.R": 55.4,
+    "arms.hD": 83.2625,
+    "arms.hT": 91.43804583,
+    "arms.hG": 71.75109165,
+    "moments.MD": 113215048,
+    "moments.MT": 35369173.04,
+    "moments.MG": 47169237.22,
+    "moments.Moe": 0,
+    "moments.Mop": 195753458.2,
+    "moments.Matm": 220770876,
+    "factors.K": 1.549403099,
+    "factors.T": 1.689287532,
+    "factors.U": 5.063980036,
+    "factors.Y": 4.608232175,
+    "factors.Z": 2.427908509,
+    "factors.h0": 75.78323528,
+    "factors.XG": 5.730077121,
+    "factors.XH": 1.30239887,
+    "factors.F": 0.5924244583,
+    "factors.V": 0.02492903168,
+    "factors.f": 1.900727048,
+    "factors.e": 0.007817355067,
+    "factors.d": 1455924.778,
+    "factors.L": 1.126869163,
+    "operating.SH": {
+     "operating": 180.0523837,
+     "seating": 203.0631941
+    },
+    "operating.SR": {
+     "operating": 107.9484418,
+     "seating": 121.7443221
+    },
+    "operating.ST": {
+     "operating": 65.36160169,
+     "seating": 73.71485642
+    },
+    "operating.SA": {
+     "operating": 144.0004128,
+     "seating": 162.4037581
+    },
+    "operating.boltStress": {
+     "operating": 110.5019627,
+     "seating": 28.23461559
+    },
+    "inertia.I": 16722012.88,
+    "inertia.Ip": 13703656.77,
+    "operating.J": {
+     "operating": 0.5076899084,
+     "seating": 0.5725730051
+    }
+   }
+  },
+  {
+   "key": "ornl-1976-wn-rf-nps8-cl300",
+   "id": "ORNL 1976 Table 14, WN-RF-NPS8-CL300",
+   "source": "ORNL/Sub/2913-3 (1976), Table 14, osti.gov",
+   "sourceDetail": "Rodabaugh and Moore, ORNL/Sub/2913-3 (1976), Table 14, read from OCR text on osti.gov",
+   "confidence": "Low: OCR text, hub wall and stress definition assumed, 1976 dimensions not used",
+   "publishedIncludesBsc": false,
+   "notes": [
+    "Flange dimensions from the pinned B16.5 row (today's edition), not the 1976 dimensions.",
+    "Bore = pipe OD less two standard walls (0.375 in); gasket from the pipe OD to the raised face.",
+    "Controlling stress taken as (SH + SR)/2, the larger of operating and seating, after dividing by Bsc.",
+    "Allowables are placeholders (34,950 psi, bolts 25,000 psi); E = 30e6 psi."
+   ],
+   "status": "PASS",
+   "worst": {
+    "quantity": "controlling.HR",
+    "diffPercent": 8.773756203
+   },
+   "inputs": [
+    {
+     "key": "A",
+     "label": "Flange outside diameter",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 380,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "B",
+     "label": "Flange inside diameter (bore)",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 200.025,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "C",
+     "label": "Bolt circle diameter",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 330.2,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "t",
+     "label": "Flange (ring) thickness",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 39.7,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "g0",
+     "label": "Hub thickness at small end",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 9.5375,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "g1",
+     "label": "Hub thickness at back of flange",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 29.9875,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "h",
+     "label": "Hub length",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 70.3,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "corrosion",
+     "label": "Corrosion allowance taken by the hand calculation",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 0,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "boltCount",
+     "label": "Number of bolts n",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 12,
+     "appUnit": "",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "boltDia",
+     "label": "Bolt nominal diameter a",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 22.225,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "Ab",
+     "label": "Total bolt root area Ab",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 3243.86448,
+     "appUnit": "mm2",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "gasketId",
+     "label": "Gasket inside diameter",
+     "source": 219.075,
+     "sourceUnit": "mm",
+     "appInSourceUnit": 219.075,
+     "app": 219.075,
+     "appUnit": "mm",
+     "match": "same"
+    },
+    {
+     "key": "gasketOd",
+     "label": "Gasket outside diameter",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 269.9,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "faceId",
+     "label": "Facing inside diameter",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 219.075,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "faceOd",
+     "label": "Facing outside diameter",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 269.9,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "b0",
+     "label": "Basic gasket seating width b0 (computed)",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 12.70625,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "G",
+     "label": "Gasket load reaction diameter G (computed)",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 251.9350689,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "m",
+     "label": "Gasket factor m",
+     "source": 2.75,
+     "sourceUnit": "",
+     "appInSourceUnit": 2.75,
+     "app": 2.75,
+     "appUnit": "",
+     "match": "same"
+    },
+    {
+     "key": "y",
+     "label": "Gasket seating stress y",
+     "source": 3700,
+     "sourceUnit": "psi",
+     "appInSourceUnit": 3700,
+     "app": 25.51060197,
+     "appUnit": "MPa",
+     "match": "same"
+    },
+    {
+     "key": "P",
+     "label": "Design pressure",
+     "source": 720,
+     "sourceUnit": "psi",
+     "appInSourceUnit": 720,
+     "app": 4.964225249,
+     "appUnit": "MPa",
+     "match": "same"
+    },
+    {
+     "key": "Fa",
+     "label": "External axial force",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 0,
+     "appUnit": "N",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "Me",
+     "label": "External moment",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 0,
+     "appUnit": "N m",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "Sfo",
+     "label": "Flange allowable stress, design",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 240.9717673,
+     "appUnit": "MPa",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "Sfa",
+     "label": "Flange allowable stress, seating",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 240.9717673,
+     "appUnit": "MPa",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "Sb",
+     "label": "Bolt allowable stress, design",
+     "source": 25000,
+     "sourceUnit": "psi",
+     "appInSourceUnit": 25000,
+     "app": 172.3689323,
+     "appUnit": "MPa",
+     "match": "same"
+    },
+    {
+     "key": "Sa",
+     "label": "Bolt allowable stress, seating",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 172.3689323,
+     "appUnit": "MPa",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "Eop",
+     "label": "Flange modulus, design",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 206842.7187,
+     "appUnit": "MPa",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "Eamb",
+     "label": "Flange modulus, seating",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 206842.7187,
+     "appUnit": "MPa",
+     "match": "not printed by the source"
+    }
+   ],
+   "results": [
+    {
+     "quantity": "controlling.HR",
+     "published": 82.73708748,
+     "hand": 89.99623783,
+     "diffPercent": 8.773756203,
+     "tolerancePercent": 10,
+     "pass": true,
+     "unit": "psi",
+     "source": 12000,
+     "appInSourceUnit": 13052.85074
+    }
+   ],
+   "equationValues": {
+    "gasket.N": 25.4125,
+    "gasket.b0": 12.70625,
+    "gasket.b": 8.982465558,
+    "gasket.G": 251.9350689,
+    "loads.H": 247467.7501,
+    "loads.Hp": 194110.1417,
+    "loads.HD": 155994.7271,
+    "loads.HT": 91473.02299,
+    "loads.Wo": 441577.8918,
+    "loads.HG": 194110.1417,
+    "loads.Wg": 181365.5364,
+    "loads.Am": 2561.818339,
+    "loads.Ab": 3243.86448,
+    "loads.W": 500359.6743,
+    "boltSpacing.Bs": 85.46204869,
+    "boltSpacing.BsMax": 117.7423077,
+    "boltSpacing.Bsc": 1.007765739,
+    "corroded.R": 35.1,
+    "arms.hD": 50.09375,
+    "arms.hT": 52.10998278,
+    "arms.hG": 39.13246556,
+    "moments.MD": 7875045.148,
+    "moments.MT": 4803674.272,
+    "moments.MG": 7654997.054,
+    "moments.Moe": 0,
+    "moments.Mop": 20333716.47,
+    "moments.Matm": 19732363.28,
+    "factors.K": 1.89976253,
+    "factors.T": 1.544801776,
+    "factors.U": 3.508140493,
+    "factors.Y": 3.192415156,
+    "factors.Z": 1.766548537,
+    "factors.h0": 43.6776652,
+    "factors.XG": 3.144167759,
+    "factors.XH": 1.609518267,
+    "factors.F": 0.6077363082,
+    "factors.V": 0.05252085839,
+    "factors.f": 1,
+    "factors.e": 0.01391412076,
+    "factors.d": 265383.3543,
+    "factors.L": 1.240687535,
+    "operating.SH": {
+     "operating": 91.11492956,
+     "seating": 88.42027932
+    },
+    "operating.SR": {
+     "operating": 90.27532069,
+     "seating": 87.60550121
+    },
+    "operating.ST": {
+     "operating": 46.43113339,
+     "seating": 45.05797023
+    },
+    "operating.SA": {
+     "operating": 90.69512512,
+     "seating": 88.01289027
+    },
+    "operating.boltStress": {
+     "operating": 136.1271084,
+     "seating": 55.91033089
+    },
+    "inertia.I": 1640796.92,
+    "inertia.Ip": 1521708.294,
+    "operating.J": {
+     "operating": 0.1806373646,
+     "seating": 0.1752951608
+    }
+   }
+  },
+  {
+   "key": "ornl-1976-wn-rf-nps4-cl300",
+   "id": "ORNL 1976 Table 14, WN-RF-NPS4-CL300",
+   "source": "ORNL/Sub/2913-3 (1976), Table 14, osti.gov",
+   "sourceDetail": "Rodabaugh and Moore, ORNL/Sub/2913-3 (1976), Table 14, read from OCR text on osti.gov",
+   "confidence": "Low: OCR text, hub wall and stress definition assumed, 1976 dimensions not used",
+   "publishedIncludesBsc": false,
+   "notes": [
+    "Flange dimensions from the pinned B16.5 row (today's edition), not the 1976 dimensions.",
+    "Bore = pipe OD less two standard walls (0.375 in); gasket from the pipe OD to the raised face.",
+    "Controlling stress taken as (SH + SR)/2, the larger of operating and seating, after dividing by Bsc.",
+    "Allowables are placeholders (34,950 psi, bolts 25,000 psi); E = 30e6 psi."
+   ],
+   "status": "PASS",
+   "worst": {
+    "quantity": "controlling.HR",
+    "diffPercent": 6.209979071
+   },
+   "inputs": [
+    {
+     "key": "A",
+     "label": "Flange outside diameter",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 255,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "B",
+     "label": "Flange inside diameter (bore)",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 95.25,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "C",
+     "label": "Bolt circle diameter",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 200,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "t",
+     "label": "Flange (ring) thickness",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 30.2,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "g0",
+     "label": "Hub thickness at small end",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 9.525,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "g1",
+     "label": "Hub thickness at back of flange",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 25.375,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "h",
+     "label": "Hub length",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 53.8,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "corrosion",
+     "label": "Corrosion allowance taken by the hand calculation",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 0,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "boltCount",
+     "label": "Number of bolts n",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 8,
+     "appUnit": "",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "boltDia",
+     "label": "Bolt nominal diameter a",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 19.05,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "Ab",
+     "label": "Total bolt root area Ab",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 1558.70656,
+     "appUnit": "mm2",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "gasketId",
+     "label": "Gasket inside diameter",
+     "source": 114.3,
+     "sourceUnit": "mm",
+     "appInSourceUnit": 114.3,
+     "app": 114.3,
+     "appUnit": "mm",
+     "match": "same"
+    },
+    {
+     "key": "gasketOd",
+     "label": "Gasket outside diameter",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 157.2,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "faceId",
+     "label": "Facing inside diameter",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 114.3,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "faceOd",
+     "label": "Facing outside diameter",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 157.2,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "b0",
+     "label": "Basic gasket seating width b0 (computed)",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 10.725,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "G",
+     "label": "Gasket load reaction diameter G (computed)",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 140.6950008,
+     "appUnit": "mm",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "m",
+     "label": "Gasket factor m",
+     "source": 2.75,
+     "sourceUnit": "",
+     "appInSourceUnit": 2.75,
+     "app": 2.75,
+     "appUnit": "",
+     "match": "same"
+    },
+    {
+     "key": "y",
+     "label": "Gasket seating stress y",
+     "source": 3700,
+     "sourceUnit": "psi",
+     "appInSourceUnit": 3700,
+     "app": 25.51060197,
+     "appUnit": "MPa",
+     "match": "same"
+    },
+    {
+     "key": "P",
+     "label": "Design pressure",
+     "source": 720,
+     "sourceUnit": "psi",
+     "appInSourceUnit": 720,
+     "app": 4.964225249,
+     "appUnit": "MPa",
+     "match": "same"
+    },
+    {
+     "key": "Fa",
+     "label": "External axial force",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 0,
+     "appUnit": "N",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "Me",
+     "label": "External moment",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 0,
+     "appUnit": "N m",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "Sfo",
+     "label": "Flange allowable stress, design",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 240.9717673,
+     "appUnit": "MPa",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "Sfa",
+     "label": "Flange allowable stress, seating",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 240.9717673,
+     "appUnit": "MPa",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "Sb",
+     "label": "Bolt allowable stress, design",
+     "source": 25000,
+     "sourceUnit": "psi",
+     "appInSourceUnit": 25000,
+     "app": 172.3689323,
+     "appUnit": "MPa",
+     "match": "same"
+    },
+    {
+     "key": "Sa",
+     "label": "Bolt allowable stress, seating",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 172.3689323,
+     "appUnit": "MPa",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "Eop",
+     "label": "Flange modulus, design",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 206842.7187,
+     "appUnit": "MPa",
+     "match": "not printed by the source"
+    },
+    {
+     "key": "Eamb",
+     "label": "Flange modulus, seating",
+     "source": null,
+     "sourceUnit": null,
+     "appInSourceUnit": null,
+     "app": 206842.7187,
+     "appUnit": "MPa",
+     "match": "not printed by the source"
+    }
+   ],
+   "results": [
+    {
+     "quantity": "controlling.HR",
+     "published": 74.46337873,
+     "hand": 79.08753897,
+     "diffPercent": 6.209979071,
+     "tolerancePercent": 10,
+     "pass": true,
+     "unit": "psi",
+     "source": 10800,
+     "appInSourceUnit": 11470.67774
+    }
+   ],
+   "equationValues": {
+    "gasket.N": 21.45,
+    "gasket.b0": 10.725,
+    "gasket.b": 8.252499621,
+    "gasket.G": 140.6950008,
+    "loads.H": 77178.91925,
+    "loads.Hp": 99592.86376,
+    "loads.HD": 35372.95399,
+    "loads.HT": 41805.96526,
+    "loads.Wo": 176771.783,
+    "loads.HG": 99592.86376,
+    "loads.Wg": 93053.93836,
+    "loads.Am": 1025.543181,
+    "loads.Ab": 1558.70656,
+    "loads.W": 222722.1842,
+    "boltSpacing.Bs": 76.53668647,
+    "boltSpacing.BsMax": 93.85384615,
+    "boltSpacing.Bsc": 1.05858193,
+    "corroded.R": 27,
+    "arms.hD": 39.6875,
+    "arms.hT": 41.01374981,
+    "arms.hG": 29.65249962,
+    "moments.MD": 1486105.18,
+    "moments.MT": 1815065.113,
+    "moments.MG": 3126180.184,
+    "moments.Moe": 0,
+    "moments.Mop": 6427350.478,
+    "moments.Matm": 6991160.336,
+    "factors.K": 2.677165354,
+    "factors.T": 1.288396533,
+    "factors.U": 2.299710682,
+    "factors.Y": 2.092741636,
+    "factors.Z": 1.324295523,
+    "factors.h0": 30.12069471,
+    "factors.XG": 2.664041995,
+    "factors.XH": 1.786147382,
+    "factors.F": 0.6206814659,
+    "factors.V": 0.06868628173,
+    "factors.f": 1,
+    "factors.e": 0.0206064791,
+    "factors.d": 91495.16583,
+    "factors.L": 1.560213139,
+    "operating.SH": {
+     "operating": 67.16932208,
+     "seating": 73.06144296
+    },
+    "operating.SR": {
+     "operating": 86.76847002,
+     "seating": 94.37983631
+    },
+    "operating.ST": {
+     "operating": 39.92775685,
+     "seating": 43.43023629
+    },
+    "operating.SA": {
+     "operating": 76.96889605,
+     "seating": 83.72063963
+    },
+    "operating.boltStress": {
+     "operating": 113.4092764,
+     "seating": 59.69945899
+    },
+    "inertia.I": 516755.7218,
+    "inertia.Ip": 644519.2482,
+    "operating.J": {
+     "operating": 0.08218795293,
+     "seating": 0.08939751436
+    }
+   }
+  }
+ ]
+}

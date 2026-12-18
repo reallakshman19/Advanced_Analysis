@@ -6,6 +6,13 @@ Run with `npm run check:flange-appendix2-benchmark`
 (`scripts/flange-appendix2-published-benchmark.mjs`; `--no-fea` skips the FEA,
 `--json <path>` writes the results).
 
+The cases and their published values are in one table,
+`scripts/lib/flange-appendix2-published-cases.mjs`, with each value kept in the source's
+own units. The same table writes the side-by-side validation record in
+`docs/validation/flange-appendix2/` (one page per case: source, inputs, results,
+equations with their basis to confirm, and assumptions);
+`npm run check:flange-validation-record` fails if that record no longer matches the solver.
+
 ## How the comparison is made
 
 - The hand calculation (`appendix2HandCalc`) runs with its plain defaults except the
