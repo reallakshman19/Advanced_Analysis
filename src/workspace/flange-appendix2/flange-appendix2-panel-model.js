@@ -33,6 +33,11 @@ import {
   pinnedStandardIds,
   rigidityRotationDeg,
   workbookSourcedInputs,
+  LOAD_CATEGORIES,
+  NC_3658_3_PLAIN,
+  NC_3658_3_WORKBOOK,
+  kelloggEquivalentPressure,
+  nc3658_3Check,
 } from '../../core/flange-axisymmetric/index.js';
 
 export const FLANGE_APPENDIX2_PANEL_MODEL_SCHEMA = 'flange-appendix2-panel-model/v1';
@@ -74,6 +79,15 @@ export const JOINT_FEA_FORM_CHOICES = Object.freeze(['AUTO', 'OFF']);
 /** Gasket curve and bolt length the joint FEA uses: the model's placeholders (default) or sourced values (flange-joint-data.js). */
 export const JOINT_DATA_FORM_CHOICES = Object.freeze(['PLACEHOLDER', 'SOURCED']);
 export const OVERRIDE_KEYS = Object.freeze(['boltRootArea', 'm', 'y', 'Sa', 'Sb', 'Sfa', 'Sfo', 'Eop', 'Eamb']);
+/** Load category for the NC-3658.3 limit (Mfs or Mfd): sustained or occasional. */
+export const LOAD_CATEGORY_CHOICES = LOAD_CATEGORIES;
+/**
+ * PLACEHOLDER flange yield Sy for NC-3658.3 when none is entered: 36 ksi
+ * (248.2 MPa), the room-temperature minimum yield of ASTM A105, which makes
+ * Sy / 36,000 = 1. Hot flanges have a lower yield; enter Sy at the design
+ * temperature (ASME II-D Table Y-1).
+ */
+export const PLACEHOLDER_FLANGE_YIELD_MPA = NC_3658_3_PLAIN.referenceYieldMpa;
 /** Flange dimensions the owner may change from the pinned row (form.dimensions; blank keeps the row value). */
 export const DIMENSION_KEYS = Object.freeze(Object.keys(EDITABLE_FLANGE_DIMENSIONS));
 
@@ -81,6 +95,7 @@ const FORM_KEYS = Object.freeze([
   'referenceId', 'bore', 'P', 'Fa', 'Me', 'inputSet', 'threadSeries', 'gasketType', 'methodChoices', 'feaRigidity', 'excludeRaisedFace', 'jointFea', 'jointData', 'gasketRow',
   'flangeMaterial', 'boltMaterial', 'designTemp', 'ambientTemp', 'overrides', 'dimensions',
   'materialTable', 'tableFlangeMaterial', 'tableBoltMaterial',
+  'Mt', 'Sy', 'ratingPressure', 'ratingFactor', 'loadCategory',
 ]);
 
 /** Weld neck raised face flanges the panel offers. */
@@ -116,6 +131,13 @@ export function defaultFlangeAppendix2Form() {
     materialTable: DEFAULT_FLANGE_MATERIAL_TABLE,
     tableFlangeMaterial: 'SA-105',
     tableBoltMaterial: 'SA-193 B7',
+    // External load checks (NC-3658.3, Kellogg): torsion, flange yield, the B16.5 rating at
+    // the design temperature and its factor, and whether the loads are sustained or occasional.
+    Mt: 0,
+    Sy: '',
+    ratingPressure: '',
+    ratingFactor: 1,
+    loadCategory: 'SUSTAINED',
   });
 }
 
@@ -173,6 +195,7 @@ function computeModel(form, partial = {}) {
   if (!METHOD_CHOICES.includes(form.methodChoices)) throw new Error(`Unknown method choices ${form.methodChoices}.`);
   if (!WORKBOOK_THREAD_SERIES.includes(form.threadSeries)) throw new Error(`Unknown thread series ${form.threadSeries}.`);
   if (!WORKBOOK_GASKET_FACTORS[form.gasketType]) throw new Error(`Unknown gasket type ${form.gasketType}.`);
+  if (!LOAD_CATEGORY_CHOICES.includes(form.loadCategory ?? 'SUSTAINED')) throw new Error(`Unknown load category ${form.loadCategory}.`);
   if (!flangeAppendix2FlangeChoices().includes(form.referenceId)) throw new Error(`Flange ${form.referenceId} is not an offered weld neck raised face flange.`);
   const materialTable = form.materialTable ?? null;
   if (materialTable !== null) {
@@ -383,6 +406,32 @@ function computeModel(form, partial = {}) {
   record('Axial force Fa', Fa, 'N', INPUT_SOURCES.OWNER_ENTRY);
   record('External moment Me', Me, 'N m', INPUT_SOURCES.OWNER_ENTRY);
 
+  // External load check inputs (NC-3658.3 and Kellogg).
+  const Mt = optionalNumber(form.Mt, 'Torsional moment Mt', 'Mt') ?? 0;
+  const syEntry = optionalNumber(form.Sy, 'Flange yield Sy', 'Sy');
+  if (syEntry !== null && !(syEntry > 0)) throw fieldError('Flange yield Sy must be above 0.', 'Sy');
+  const Sy = syEntry ?? PLACEHOLDER_FLANGE_YIELD_MPA;
+  const ratingPressure = optionalNumber(form.ratingPressure, 'B16.5 rating', 'ratingPressure');
+  if (ratingPressure !== null && !(ratingPressure > 0)) throw fieldError('The B16.5 rating must be above 0.', 'ratingPressure');
+  const ratingFactor = optionalNumber(form.ratingFactor, 'Rating factor', 'ratingFactor') ?? 1;
+  if (!(ratingFactor > 0)) throw fieldError('The rating factor must be above 0.', 'ratingFactor');
+  const loadCategory = form.loadCategory ?? 'SUSTAINED';
+  // These inputs feed only the external load checks, so they are listed with them and
+  // do not count as placeholders of the Appendix 2 hand calculation.
+  const externalProvenance = [];
+  const externalRecord = (quantity, value, unit, source, note = '') => {
+    externalProvenance.push(Object.freeze({ quantity, value, unit, source, sourceLabel: INPUT_SOURCE_LABELS[source], note }));
+  };
+  externalRecord('Torsional moment Mt (NC-3658.3)', Mt, 'N m', INPUT_SOURCES.OWNER_ENTRY);
+  externalRecord('Flange yield Sy at design temperature (NC-3658.3)', Sy, 'MPa',
+    syEntry === null ? INPUT_SOURCES.PLACEHOLDER : INPUT_SOURCES.OWNER_ENTRY,
+    syEntry === null ? '36 ksi, the room-temperature minimum yield of ASTM A105, so Sy / 36,000 = 1. Enter Sy at the design temperature (ASME II-D Table Y-1).' : '');
+  externalRecord('B16.5 rating at design temperature (NC-3658.3, Kellogg)', ratingPressure ?? '', 'MPa', INPUT_SOURCES.OWNER_ENTRY,
+    ratingPressure === null ? 'Not entered: the pressure checks wait for it. Read it from B16.5 Table 2 for the flange material group, class and design temperature.' : '');
+  externalRecord('Rating factor (Kellogg)', ratingFactor, '', INPUT_SOURCES.OWNER_ENTRY,
+    ratingFactor === 1 ? '' : 'Multiplies the rating in the Kellogg check, as for an occasional load allowance.');
+  externalRecord('Load category (NC-3658.3)', loadCategory === 'SUSTAINED' ? 'Sustained (Mfs)' : 'Occasional (Mfd)', '', INPUT_SOURCES.OWNER_ENTRY);
+
   const options = form.methodChoices === 'WORKBOOK' ? WORKBOOK_HAND_CALC_OPTIONS : HAND_CALC_DEFAULT_OPTIONS;
   const hand = appendix2HandCalc(input, options);
 
@@ -400,6 +449,11 @@ function computeModel(form, partial = {}) {
     }
   }
   const rigidity = governingRigidity(hand, fea);
+
+  const external = externalLoadChecks({
+    hand, input, profile, rigidity, Fa, Me, Mt, Sy, syPlaceholder: syEntry === null, ratingPressure, ratingFactor, loadCategory, externalProvenance,
+    constants: form.methodChoices === 'WORKBOOK' ? NC_3658_3_WORKBOOK : NC_3658_3_PLAIN,
+  });
 
   const placeholderQuantities = provenance.filter((row) => row.source === INPUT_SOURCES.PLACEHOLDER).map((row) => row.quantity);
   const workbookQuantities = provenance.filter((row) => row.source === INPUT_SOURCES.WORKBOOK).map((row) => row.quantity);
@@ -487,6 +541,7 @@ function computeModel(form, partial = {}) {
     conditions: Object.freeze([condition('Operating', 'operating'), condition('Gasket seating', 'seating')]),
     boltAreaAdequate: hand.loads.boltAreaAdequate,
     rigidity,
+    external,
     feaRigidity: fea,
     feaRigidityError: feaError,
     handCalc: hand,
@@ -496,6 +551,63 @@ function computeModel(form, partial = {}) {
     rowDimensions: Object.freeze({ ...rowDimensions }),
     dimensionEdits: Object.freeze({ ...dimensionEdits }),
     placeholderStatus: PLACEHOLDER_STATUS,
+  });
+}
+
+/**
+ * The external load checks beside the Appendix 2 hand calculation: the
+ * rigidity index J with the external moment in it (the operating row of the
+ * rigidity check), the NC-3658.3 moment and pressure limits, and the Kellogg
+ * equivalent pressure. Each row: id, label, actual, allowed, ratio, unit and
+ * state PASS, FAIL, NEEDS_INPUT (the B16.5 rating is not entered) or
+ * NOT_APPLICABLE (the flange is not a B16.5 joint, or its bolting is too weak
+ * for NC-3658.3).
+ */
+function externalLoadChecks({ hand, input, profile, rigidity, Fa, Me, Mt, Sy, syPlaceholder, ratingPressure, ratingFactor, loadCategory, constants, externalProvenance }) {
+  const b16 = profile.editedDimensions.length === 0;
+  const Ab = hand.loads.Ab;
+  const nc = nc3658_3Check({
+    C: input.geometry.C, Ab, Sy, bendingNm: Me, torsionNm: Mt, loadCategory,
+    boltAllowableAmbient: input.allowables.Sa, P: input.design.P, ratingPressure: ratingPressure ?? undefined,
+  }, constants);
+  const kellogg = kelloggEquivalentPressure({
+    P: input.design.P, axialForce: Fa, bendingNm: Me, G: hand.gasket.G, ratingPressure, ratingFactor,
+  });
+  const notApplicable = !b16 ? 'The dimensions are edited, so this is not a B16.5 flange.' : null;
+  const ncNotApplicable = notApplicable ?? (nc.boltingQualifies === false
+    ? `The bolting allowable at ambient Sa ${round(input.allowables.Sa)} MPa is below the ${round(nc.minBoltAllowable)} MPa (20 ksi) NC-3658.3 asks for.`
+    : null);
+  const state = (pass, na, needs = false) => (na ? 'NOT_APPLICABLE' : needs ? 'NEEDS_INPUT' : pass ? 'PASS' : 'FAIL');
+  const r = rigidity.operating;
+  const rows = [
+    Object.freeze({
+      id: 'J', label: `Rigidity index J, operating, with the external moment Moe in Mo${r.feaJ === null ? '' : ' (larger of hand and FEA)'}`,
+      actual: r.J, allowed: 1, ratio: r.J, unit: '', state: r.state === 'FEA_NEEDED' ? 'FEA_NEEDED' : r.pass ? 'PASS' : 'FAIL',
+      detail: `Moe ${round(hand.moments.Moe / 1000)} N m of the operating moment ${round(hand.moments.Mop / 1000)} N m; ring rotation ${round(r.J * 0.3 * 1000) / 1000} deg.`,
+    }),
+    Object.freeze({
+      id: 'ncMoment', label: `NC-3658.3 ${nc.symbol}: larger of bending Me and torsion Mt, ${loadCategory === 'SUSTAINED' ? 'sustained' : 'occasional'}`,
+      actual: nc.moment.actual, allowed: nc.moment.allowed, ratio: nc.moment.ratio, unit: 'N m',
+      state: state(nc.moment.pass, ncNotApplicable),
+      detail: ncNotApplicable ?? `${loadCategory === 'SUSTAINED' ? '3125' : '6250'} (Sy / 36,000) C Ab with Sy / 36,000 = ${round(nc.yieldFactor * 1000) / 1000}${nc.yieldFactorCapped ? ' (capped at 1)' : ''}, C ${round(input.geometry.C)} mm, Ab ${round(Ab)} mm2.`,
+    }),
+    Object.freeze({
+      id: 'ncPressure', label: 'NC-3658.3 design pressure within the B16.5 rating',
+      actual: input.design.P, allowed: ratingPressure, ratio: nc.pressure?.ratio ?? null, unit: 'MPa',
+      state: state(nc.pressure?.pass, ncNotApplicable, ratingPressure === null),
+      detail: ncNotApplicable ?? (ratingPressure === null ? 'Enter the B16.5 rating at the design temperature.' : ''),
+    }),
+    Object.freeze({
+      id: 'kellogg', label: 'Kellogg: P + 16 M / (pi G^3) + 4 |F| / (pi G^2) within the rating',
+      actual: kellogg.total, allowed: kellogg.allowed, ratio: kellogg.ratio, unit: 'MPa',
+      state: state(kellogg.pass, notApplicable, kellogg.allowed === null),
+      detail: notApplicable ?? `Peq ${round(kellogg.Peq * 1000) / 1000} MPa (moment ${round(kellogg.momentTerm * 1000) / 1000}, force ${round(kellogg.forceTerm * 1000) / 1000}) at G ${round(hand.gasket.G)} mm${kellogg.allowed === null ? '; enter the B16.5 rating at the design temperature' : ''}${ratingFactor !== 1 ? `; rating x ${ratingFactor}` : ''}.`,
+    }),
+  ];
+  return Object.freeze({
+    nc, kellogg, rows: Object.freeze(rows), syPlaceholder, ratingEntered: ratingPressure !== null, b16,
+    provenance: Object.freeze([...externalProvenance]),
+    constantsName: constants === NC_3658_3_WORKBOOK ? 'WORKBOOK' : 'PLAIN',
   });
 }
 

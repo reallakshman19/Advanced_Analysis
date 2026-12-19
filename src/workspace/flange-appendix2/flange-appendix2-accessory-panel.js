@@ -18,6 +18,7 @@ import {
   INPUT_SOURCES,
   JOINT_DATA_FORM_CHOICES,
   JOINT_FEA_FORM_CHOICES,
+  LOAD_CATEGORY_CHOICES,
   METHOD_CHOICES,
   OVERRIDE_KEYS,
   createFlangeAppendix2PanelModel,
@@ -29,7 +30,7 @@ import { createFlangeJointRunner, jointRunInputFromPanelModel } from './flange-j
 import { boltPlot, gasketPlot, meshPlot, stressPlot } from './flange-joint-plots.js';
 import { FLANGE_SKETCH_FIELDS, FLANGE_SKETCH_TONES, FLANGE_SKETCH_VIEW, createFlangeSketchAdapter, flangeSketchScene } from './flange-sketch.js';
 import { FLANGE_FEA_SCOPE, FLANGE_MECHANISMS, mechanismCaption, mechanismFigure } from './flange-mechanisms.js';
-import { CAVEAT_KINDS, approximateLine, handCaveats, jointCaveatIds, jointCaveats, numberCaveats } from './flange-caveats.js';
+import { CAVEAT_KINDS, approximateLine, externalCaveatIds, externalCaveats, handCaveats, jointCaveatIds, jointCaveats, numberCaveats } from './flange-caveats.js';
 import { GASKET_TABLE_ROWS } from './flange-gasket-table.js';
 import { flangeMaterialTableChoices, validateFlangeMaterialTable } from './flange-material-table.js';
 import { DEFAULT_FLANGE_MATERIAL_TABLE } from './flange-material-table-data.js';
@@ -68,6 +69,14 @@ const JOINT_DATA_LABELS = Object.freeze({
   PLACEHOLDER: 'Placeholder: round gasket curve and round bolt-length rule (earlier default)',
   SOURCED: 'Sourced: EN 13555 gasket test and bolt length from the joint stack (default)',
 });
+const LOAD_CATEGORY_LABELS = Object.freeze({
+  SUSTAINED: 'Sustained: weight, thermal, anchor movement (Mfs, 3125)',
+  OCCASIONAL: 'Occasional: sustained plus dynamic loads (Mfd, 6250)',
+});
+/** What each external load check result word says. */
+const EXTERNAL_STATE_TEXT = Object.freeze({
+  PASS: 'Pass', FAIL: 'Fail', NEEDS_INPUT: 'Needs the B16.5 rating', NOT_APPLICABLE: 'Does not apply', FEA_NEEDED: 'Pass by hand, FEA not run',
+});
 const RAISED_FACE_LABELS = Object.freeze({
   OFF: 'Off: t is the B16.5 tf (includes the 2 mm raised face for Class 150/300)',
   ON: 'On: leave the raised face out of t (t = tf - raised face height)',
@@ -91,6 +100,11 @@ const FIELD_TEXT = Object.freeze({
   P: ['Design pressure P, MPa', 'Internal design pressure. Blank uses the placeholder where this flange has one; otherwise enter it.'],
   Fa: ['Axial force Fa, N', 'External axial force on the pipe end. It adds Fa x hD to the operating moment and goes into the bolt area and the joint FEA.'],
   Me: ['External moment Me, N m', 'External bending moment on the pipe. It enters the bolt load as 4 Me / G and the joint FEA as Fa + 4|Me|/G all round.'],
+  Mt: ['Torsional moment Mt, N m', 'Torsion on the pipe at the flange. Only NC-3658.3 uses it: it checks the bending or the torsional moment, whichever is greater.'],
+  Sy: ['Flange yield Sy at design temperature, MPa', 'For NC-3658.3. Blank uses a PLACEHOLDER of 248.2 MPa (36 ksi, the room-temperature minimum yield of ASTM A105), which puts Sy / 36,000 at its cap of 1. Enter the yield at the design temperature from ASME II-D Table Y-1.'],
+  ratingPressure: ['B16.5 rating at design temperature, MPa', 'The flange pressure rating for its material group, class and design temperature (ASME B16.5 Table 2). NC-3658.3 needs the design pressure within it, and Kellogg compares P + Peq with it. Blank leaves both pressure checks waiting.'],
+  ratingFactor: ['Rating factor (Kellogg)', 'Multiplies the rating in the Kellogg check, for example an occasional load allowance your piping code permits. 1 compares with the rating itself.'],
+  loadCategory: ['Load category (NC-3658.3)', 'Sustained loads are checked against Mfs = 3125 (Sy / 36,000) C Ab; occasional loads, which include the dynamic ones, against Mfd = 6250 (Sy / 36,000) C Ab.'],
   jointFea: ['Bolted joint FEA', 'Runs the axisymmetric bolted joint model in the background after each change: preloaded bolts, nonlinear gasket, P, Fa and Me.'],
   jointData: ['FEA gasket and bolt data', 'Placeholder: round gasket curve and a round bolt-length rule. Sourced: a published EN 13555 spiral wound gasket test (one supplier, 23 C) and the bolt length from both flanges, the gasket and the nuts.'],
   gasketRow: ['Gasket type', 'Gives the gasket factors m and y from ASME VIII-1 Table 2-5.1, as copied in your PV Elite GasketsApp2.txt. With the workbook input set, the workbook gasket type under Materials applies instead.'],
@@ -295,6 +309,12 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
       select('excludeRaisedFace', 'Leave the raised face out of ring thickness t', EXCLUDE_RAISED_FACE_CHOICES, RAISED_FACE_LABELS),
     ])]),
     dimensions: fold('Flange dimensions', [dimensionsSet]),
+    external: fold('External load checks (NC-3658.3, Kellogg)', [el('div', { className: 'fa2-fields' }, [
+      numberInput('Sy', 'Flange yield Sy (MPa)'),
+      numberInput('ratingPressure', 'B16.5 rating (MPa)'),
+      numberInput('ratingFactor', 'Rating factor'),
+      select('loadCategory', 'Load category', LOAD_CATEGORY_CHOICES, LOAD_CATEGORY_LABELS),
+    ])]),
     overrides: fold('Optional entries (blank uses the input set)', [el('fieldset', {}, [...OVERRIDE_KEYS.map(overrideInput)])]),
   };
   wraps.dimensions = { wrap: dimensionsSet, node: null, message: dimensionsMessage };
@@ -303,6 +323,7 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
     if (field.startsWith('override:')) return folds.overrides;
     if (['inputSet', 'gasketType', 'flangeMaterial', 'boltMaterial', 'designTemp', 'ambientTemp', 'threadSeries', 'materialTable', 'tableFlangeMaterial', 'tableBoltMaterial'].includes(field)) return folds.materials;
     if (['methodChoices', 'feaRigidity', 'excludeRaisedFace'].includes(field)) return folds.method;
+    if (['Sy', 'ratingPressure', 'ratingFactor', 'loadCategory'].includes(field)) return folds.external;
     return null;
   };
   const formNode = el('div', { dataset: { role: 'flange-appendix2-form' } }, [
@@ -316,8 +337,9 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
         Object.fromEntries(GASKET_TABLE_ROWS.map((r) => [r.id, `${r.label.replace(/\s+/g, ' ')} (m ${r.m.toFixed(2)}, y ${r.yMpa} MPa)`]))),
       numberInput('Fa', 'Axial force Fa (N)'),
       numberInput('Me', 'External moment Me (N m)'),
+      numberInput('Mt', 'Torsional moment Mt (N m)'),
     ]),
-    folds.materials, folds.method, folds.dimensions, folds.overrides,
+    folds.materials, folds.external, folds.method, folds.dimensions, folds.overrides,
   ]);
 
   // Input drawing: the flange half-section with every dimension editable on it.
@@ -352,6 +374,7 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
 
   const output = el('div', { dataset: { role: 'flange-appendix2-output' }, attrs: { 'aria-live': 'polite' } });
   const jointOutput = el('div', { dataset: { role: 'flange-joint-output' }, attrs: { 'aria-live': 'polite' } });
+  const externalOutput = el('div', { dataset: { role: 'flange-external-output' }, attrs: { 'aria-live': 'polite' } });
 
   // Verdict beside the drawing: the hand calculation's pass or fail, the
   // governing check and its ratio, and where the joint FEA is.
@@ -359,11 +382,12 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
   const verdictCaption = el('span', { className: 'fa2-verdict__caption' });
   const verdictGoverning = el('p', { className: 'fa2-verdict__line' });
   const verdictFea = el('p', { className: 'fa2-verdict__line', dataset: { part: 'fea' } });
+  const verdictExternal = el('p', { className: 'fa2-verdict__line', dataset: { part: 'external', role: 'flange-verdict-external' } });
   const verdictBadge = el('p', { className: 'fa2-verdict__badge' });
   const verdictLimits = el('p', { className: 'fa2-verdict__limits', dataset: { role: 'flange-verdict-limits' } });
   const verdict = el('div', { dataset: { role: 'flange-verdict' }, className: 'fa2-verdict', attrs: { 'aria-live': 'polite' } }, [
     el('div', { className: 'fa2-verdict__head' }, [verdictWord, verdictCaption]),
-    el('div', {}, [verdictGoverning, verdictFea, verdictBadge, verdictLimits]),
+    el('div', {}, [verdictGoverning, verdictFea, verdictExternal, verdictBadge, verdictLimits]),
   ]);
 
   const card = (title, children, props = {}) => el('section', { className: 'fa2-card', ...props }, [el('h4', { className: 'fa2-card__title', text: title }), ...children]);
@@ -405,6 +429,7 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
       el('div', { className: 'fa2-side' }, [verdict, card('Flange drawing', [sketchNode])]),
     ]),
     card('Appendix 2 hand calculation', [output]),
+    card('External load checks: rigidity, NC-3658.3 and Kellogg', [externalOutput], { dataset: { part: 'external' } }),
     card('Bolted joint FEA', [scopeNode, jointOutput]),
     card('What each check means', [mechanisms]),
   );
@@ -547,6 +572,7 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
       verdictGoverning.textContent = g ? `Governing: ${g.row.label.replace(/ \(larger of.*$/, '')}, ${g.condition.name.toLowerCase()}, ratio ${g.row.ratio.toFixed(2)}` : '';
       verdictBadge.textContent = model.usesPlaceholders ? 'PLACEHOLDER inputs: not for design' : model.usesWorkbookInputs ? 'Workbook inputs: not checked against controlled ASME' : model.usesTableInputs ? 'Material table inputs: not checked against the licensed ASME copy' : '';
     }
+    verdictExternal.textContent = externalVerdictText();
     verdictFea.dataset.state = joint.status;
     verdictFea.textContent = jointVerdictText();
     const shown = model.ok ? model : null;
@@ -599,10 +625,12 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
           ...resultNodes(lastGood),
         ]));
       }
+      renderExternal();
       renderVerdict();
       return;
     }
     output.replaceChildren(...resultNodes(model));
+    renderExternal();
     renderVerdict();
   }
 
@@ -657,6 +685,7 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
 
   function renderJoint() {
     renderJointNodes();
+    renderExternal();
     renderVerdict();
   }
 
@@ -745,6 +774,83 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
       el('details', { className: 'fa2-fold' }, [el('summary', { text: 'Joint FEA notes' }), notes]),
       plots,
     );
+  }
+
+  /**
+   * The external load checks: rigidity J with the external moment, NC-3658.3
+   * and Kellogg, each with the FEA result beside it that bears on it (the FEA
+   * ring twist J, the joint FEA bolt stress, the joint FEA gasket at the same
+   * equivalent load). Display only: the FEA column changes no hand result.
+   */
+  function renderExternal() {
+    const heading3 = el('h4', { text: 'Hand checks for external force and moment, with the FEA beside each' });
+    const m = model?.ok ? model : null;
+    if (!m) {
+      externalOutput.replaceChildren(heading3, el('p', { dataset: { role: 'flange-external-status', status: 'NO_INPUT' }, text: 'Fix the input above to run the external load checks.' }));
+      return;
+    }
+    const x = m.external;
+    const limits = numberCaveats(externalCaveats(m));
+    const done = joint.status === 'DONE' ? joint.result : null;
+    const jointText = (rowId) => {
+      if (rowId === 'ncPressure') return 'No FEA counterpart: a rating check.';
+      if (rowId === 'J' && m.rigidity.operating.feaJ !== null && !done) return `FEA ring twist J ${m.rigidity.operating.feaJ.toFixed(3)} (in the governing J).`;
+      if (!done) {
+        return joint.status === 'RUNNING' ? 'Joint FEA running...' : joint.status === 'OFF' ? 'Joint FEA is off.' : joint.status === 'ERROR' ? 'Joint FEA could not run.' : 'Joint FEA not run yet.';
+      }
+      const o = done.OPERATING;
+      if (rowId === 'J') {
+        return `Joint FEA J ${formatValue(o.J)} with ${done.equivalentAxialForce ? 'Fa + 4|Me|/G' : 'P only'}${m.rigidity.operating.feaJ !== null ? `; FEA ring twist J ${m.rigidity.operating.feaJ.toFixed(3)} is in the governing J` : ''}.`;
+      }
+      if (rowId === 'ncMoment') {
+        const bolt = jointBoltRows().find((row) => row.id === 'OPERATING');
+        return `Joint FEA operating bolt stress ${formatValue(bolt.actual)} MPa, ratio ${Number.isFinite(bolt.ratio) ? bolt.ratio.toFixed(2) : 'n/a'} to Sb (NC-3658.3 limits the moment so the bolts hold).`;
+      }
+      const load = done.equivalentAxialForce
+        ? `Fa + 4|Me|/G = ${formatValue(done.equivalentAxialForce)} N${m.input.design.Fa < 0 ? ' (the FEA keeps the sign of Fa; Kellogg takes |F|)' : ''}`
+        : 'P only';
+      return `Joint FEA at ${load}: gasket face open ${(o.openFraction * 100).toFixed(0)}%, lowest gasket stress ${formatValue(o.minGasketStress)} MPa.`;
+    };
+    const rows = table('flange-external-checks', ['Check', 'Value', 'Allowed', 'Ratio', 'Result', 'FEA beside'], x.rows.map((row) => ({
+      rowId: row.id,
+      result: row.state === 'PASS' ? 'pass' : row.state === 'FAIL' ? 'fail' : 'pending',
+      values: [
+        { text: `${row.label} `, children: [mechanismLink(row.id === 'ncPressure' ? 'ncMoment' : row.id)] },
+        { text: `${formatValue(row.actual)}${row.unit ? ` ${row.unit}` : ''}`, dataset: { value: String(row.actual) }, children: marks('external', limits, externalCaveatIds(row.id)) },
+        { text: row.allowed === null ? 'not entered' : `${formatValue(row.allowed)}${row.unit ? ` ${row.unit}` : ''}` },
+        ratioCell(row.ratio ?? Number.NaN),
+        { text: EXTERNAL_STATE_TEXT[row.state], dataset: { state: row.state, pass: String(row.state === 'PASS') }, className: 'fa2-result' },
+        { text: jointText(row.id), dataset: { role: 'flange-external-fea' } },
+      ],
+    })));
+    const details = el('ul', { dataset: { role: 'flange-external-notes' } }, x.rows.filter((row) => row.detail).map((row) => el('li', { text: `${row.label}: ${row.detail}` })));
+    externalOutput.replaceChildren(
+      heading3,
+      el('p', { text: 'NC-3658.3 limits the bending (or torsional) moment on a B16.5 joint from the bolt area and the flange yield; the Kellogg method adds the moment and force as an equivalent pressure and compares it with the B16.5 rating. J repeats the operating rigidity row above, where Moe carries the external moment.' }),
+      limitsBlock('flange-external-limits', 'external', limits, 'A number next to a value means it rests on that limit. Hover the number for the reason.'),
+      rows,
+      el('details', { className: 'fa2-fold' }, [el('summary', { text: 'How each value was formed' }), details]),
+      el('details', { className: 'fa2-fold' }, [el('summary', { text: 'Where these inputs came from' }), table('flange-external-inputs', ['Input', 'Value', 'Unit', 'Source'], x.provenance.map((row) => ({
+        rowId: row.quantity,
+        values: [
+          { text: row.quantity },
+          { text: formatValue(row.value) },
+          { text: row.unit },
+          { text: `${row.source === INPUT_SOURCES.PLACEHOLDER ? `${row.sourceLabel} (PLACEHOLDER)` : row.sourceLabel}${row.note ? `. ${row.note}` : ''}`, dataset: { source: row.source } },
+        ],
+      })))]),
+    );
+  }
+
+  /** One line for the verdict on the external load checks. */
+  function externalVerdictText() {
+    if (!model?.ok) return '';
+    const parts = model.external.rows.filter((row) => row.id !== 'J').map((row) => {
+      const name = row.id === 'ncMoment' ? 'NC-3658.3 moment' : row.id === 'ncPressure' ? 'NC-3658.3 pressure' : 'Kellogg';
+      if (row.state === 'PASS' || row.state === 'FAIL') return `${name} ${row.state === 'PASS' ? 'passes' : 'fails'} (${row.ratio.toFixed(2)})`;
+      return `${name} ${row.state === 'NEEDS_INPUT' ? 'needs the B16.5 rating' : 'does not apply'}`;
+    });
+    return `External loads: ${parts.join('; ')}.`;
   }
 
   function sketchModel() {

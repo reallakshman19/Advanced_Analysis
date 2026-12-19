@@ -101,6 +101,22 @@ const OVERLAYS = Object.freeze({
       tag(214, 54, 'F'), tag(19, 42, 'P'),
     ],
   }),
+  ncMoment: (id) => ({
+    caption: 'A moment on the pipe pulls the bolts on one side; NC-3658.3 caps it from the bolt area, the bolt circle and the flange yield.',
+    shapes: [
+      `<path d="M 30 16 A 26 26 0 0 1 62 16" fill="none" stroke="${RED}" stroke-width="2.2" marker-end="url(#fa2-arrow-${id})"/>`,
+      arrow(id, 204, 66, 204, 44),
+      tag(66, 14, 'M'), tag(214, 54, 'bolts'),
+    ],
+  }),
+  kellogg: (id) => ({
+    caption: 'Kellogg adds the moment and force as an extra pressure all round, then compares P + Peq with the flange rating.',
+    shapes: [
+      ...[48, 66, 84, 102].map((y) => arrow(id, 19, y, 29, y)),
+      `<path d="M 30 16 A 26 26 0 0 1 62 16" fill="none" stroke="${RED}" stroke-width="2.2" marker-end="url(#fa2-arrow-${id})"/>`,
+      tag(66, 14, 'M, F'), tag(19, 42, 'P + Peq'),
+    ],
+  }),
   gasket: (id) => ({
     caption: 'Gasket stress across the face (arrows); the face can open at the inside edge (red).',
     shapes: [
@@ -193,6 +209,24 @@ export const FLANGE_MECHANISMS = Object.freeze([
     equation: 'FEA bolt force / (n · root area)   allowed Sa at bolt-up, the same Sb the hand operating check uses',
     clause: 'Allowables as Appendix 2, 2-5; the bolt force comes from the joint model, not from a code equation.',
     ratio: 'FEA bolt stress / allowable. Below 1 passes. Shown beside the hand checks; it does not change them.',
+  }),
+  Object.freeze({
+    id: 'ncMoment',
+    title: 'NC-3658.3 flange moment limit',
+    checks: 'The bending or torsional moment the piping puts on a B16.5 flanged joint, whichever is greater, against a limit set by the bolt area, the bolt circle and the flange yield. The design pressure must also be within the B16.5 rating.',
+    failure: 'Leakage: the moment lifts the bolts and the gasket on the tension side. The limit comes from Rodabaugh and Moore\'s study of B16.5 joints (ORNL, 1976), which sized it so the bolts keep the gasket closed.',
+    equation: 'Mfs ≤ 3125 · (Sy / 36,000) · C · Ab (sustained), Mfd ≤ 6250 · (Sy / 36,000) · C · Ab (occasional), in-lb, psi, in, in²; Sy / 36,000 not above 1. In SI: 21.55 MPa · min(Sy / 248.2 MPa, 1) · C · Ab',
+    clause: 'ASME III Division 1 NC-3658.3 (a)(1) pressure within the B16.5 rating and (a)(2) the moment limits, for B16.5 flanges with bolting allowable of at least 20 ksi at 100 F; as written in the CAESAR II User\'s Guide.',
+    ratio: 'Moment / allowed moment. Below 1 passes.',
+  }),
+  Object.freeze({
+    id: 'kellogg',
+    title: 'Kellogg equivalent pressure',
+    checks: 'The external moment and axial force turned into an extra pressure on the gasket circle, added to the design pressure and compared with the B16.5 rating at temperature.',
+    failure: 'Leakage: the tension side of the moment unloads the gasket as an extra pressure would.',
+    equation: 'Peq = 16 M / (π G³) + 4 |F| / (π G²);  P + Peq ≤ rating × factor',
+    clause: 'M. W. Kellogg Co., Design of Piping Systems; as the CAESAR II User\'s Guide applies it (equivalent pressure method). Not an ASME VIII check; a conservative screen.',
+    ratio: '(P + Peq) / (rating × factor). Below 1 passes.',
   }),
   Object.freeze({
     id: 'gasket',

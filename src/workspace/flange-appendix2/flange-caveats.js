@@ -114,6 +114,56 @@ export function jointCaveatIds(quantity, step) {
   return boltOnly ? ['inputs', 'gasket', 'bolt', 'thermal', 'moment'] : ['inputs', 'gasket', 'bolt', 'ring', 'thermal', 'moment'];
 }
 
+/**
+ * Limits of the external load checks (rigidity J with Moe, NC-3658.3,
+ * Kellogg) for a panel model that built.
+ */
+export function externalCaveats(model) {
+  if (!model?.ok || !model.external) return [];
+  const out = [...handCaveats(model)];
+  const x = model.external;
+  const others = x.provenance.filter((row) => row.source === 'PLACEHOLDER' && !row.quantity.startsWith('Flange yield')).map((row) => row.quantity);
+  if (others.length) {
+    out.push({ id: 'externalInputs', kind: 'placeholder', title: 'Placeholder inputs', why: `Not code values: ${listOf(others)}.`, fix: 'Enter them under External load checks.' });
+  }
+  if (x.syPlaceholder) {
+    out.push({
+      id: 'sy', kind: 'placeholder', title: 'Placeholder flange yield Sy',
+      why: 'NC-3658.3 uses 248.2 MPa (36 ksi, the room-temperature minimum yield of ASTM A105), so Sy / 36,000 sits at its cap of 1. A hot flange has a lower yield and a lower allowed moment.',
+      fix: 'Enter Sy at the design temperature (ASME II-D Table Y-1) under External load checks.',
+    });
+  }
+  out.push({
+    id: 'equations', kind: 'assumed', title: 'Equations from the CAESAR II guide and your workbooks',
+    why: 'NC-3658.3 and the Kellogg equivalent pressure are written as the CAESAR II User\'s Guide and your NC-3658.3 workbook give them, and checked against two published worked examples; they are not checked against a controlled copy of ASME III.',
+    fix: 'Confirm NC-3658.3 (a)(1) and (a)(2) against your controlled ASME III copy.',
+  });
+  out.push({
+    id: 'kellogg', kind: 'simplified', title: 'Kellogg is a screen',
+    why: 'It turns the moment into the pressure that gives the same peak tension at the gasket and adds it all round, and it ignores the gasket, bolts and flange stiffness. It often fails joints that the Appendix 2 check with Moe, or UG-44(b), passes.',
+    fix: 'Where Kellogg fails, use the Appendix 2 check with Fa and Me above and the joint FEA below.',
+  });
+  if (model.external.rows.find((r) => r.id === 'ncMoment')?.state !== 'NOT_APPLICABLE') {
+    out.push({
+      id: 'resultant', kind: 'assumed', title: 'Me is the resultant bending moment',
+      why: 'NC-3658.3 takes the bending or the torsional moment, whichever is greater, so Me must be the resultant of the two bending moments and Mt the torsion; they are not added.',
+      fix: 'Enter Me as the square root of the sum of the squares of the two bending moments.',
+    });
+  }
+  return out;
+}
+
+/** Which external load limits each row rests on. */
+export function externalCaveatIds(rowId) {
+  switch (rowId) {
+    case 'J': return ['inputs'];
+    case 'ncMoment': return ['sy', 'equations', 'resultant'];
+    case 'ncPressure': return ['equations'];
+    case 'kellogg': return ['equations', 'kellogg'];
+    default: return [];
+  }
+}
+
 /** Number the limits in a fixed kind order (placeholders first). */
 export function numberCaveats(caveats) {
   const sorted = [...caveats].sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind));

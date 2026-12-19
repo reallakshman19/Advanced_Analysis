@@ -55,3 +55,4 @@ export function analyseFlange(referenceId, {
     results: byCase,
   };
 }
+export * from './flange-external-load-checks.js';
