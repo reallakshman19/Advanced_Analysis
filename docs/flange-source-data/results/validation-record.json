@@ -1,0 +1,2363 @@
+{
+ "schema": "flange-validation-record/v1",
+ "status": "REGRESSION_BASELINE_NO_PVELITE_RESULTS",
+ "note": "The .FLG files carry PV Elite inputs only. Each case is run through the app hand calculation on PV Elite inputs and on the database row. Compare against PV Elite output reports when supplied.",
+ "method": "TRANSCRIBED_FROM_OWNER_WORKBOOK_NOT_VERIFIED_AGAINST_CONTROLLED_EDITION",
+ "options": {
+  "areaPiOver4": 0.7853981633974483,
+  "gasketPi": 3.141592653589793,
+  "effectiveWidth": "SI_2_5",
+  "narrowGasketLimit": 6,
+  "operatingBoltAllowableMultiplier": 1,
+  "rigidityFactor": 1,
+  "KR": 0.3
+ },
+ "inputs": {
+  "file": "pvelite-flg-cases-decoded.json",
+  "sha256": "831910cba0101ae522269396a8f106a238e4c56735935f6f9496fd4bd9322d98"
+ },
+ "repoCommit": "ref: refs/heads/main",
+ "generatedBy": "run-validation.mjs",
+ "records": [
+  {
+   "case": "Example 1 Inch #1500 CS",
+   "file": "1inch#1500.FLG",
+   "referenceId": "WN-RF-NPS1-CL1500",
+   "boltSize": "0+7/8",
+   "boltRootAreaTemaMm2": 270.32,
+   "databaseBore": {
+    "mm": 26.67,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "fill": {
+     "file": "ANSIFlangeDimensions.txt",
+     "line": 255,
+     "schedule": "STD"
+    }
+   },
+   "loads": {
+    "P": 5.5,
+    "Fa": 500,
+    "Me": 1000
+   },
+   "materials": {
+    "gasket": {
+     "m": 3,
+     "y": 69
+    },
+    "allowables": {
+     "Sfo": 129.181,
+     "Sfa": 137.892,
+     "Sb": 172.365,
+     "Sa": 172.365
+    },
+    "modulus": {
+     "Eop": 182710,
+     "Eamb": 202016
+    }
+   },
+   "materialStrings": [
+    "SA-105",
+    "SA-193 B7"
+   ],
+   "materialGroup": 1.1,
+   "geometry": {
+    "A": {
+     "pvelite": 150,
+     "database": 150,
+     "delta": 0
+    },
+    "B": {
+     "pvelite": 25.907,
+     "database": 26.67,
+     "delta": 0.763
+    },
+    "C": {
+     "pvelite": 101.6,
+     "database": 101.6,
+     "delta": 0
+    },
+    "t": {
+     "pvelite": 28.6,
+     "database": 28.6,
+     "delta": 0
+    },
+    "g0": {
+     "pvelite": 3.55,
+     "database": 3.365,
+     "delta": -0.185
+    },
+    "g1": {
+     "pvelite": 13.046,
+     "database": 12.665,
+     "delta": -0.381
+    },
+    "h": {
+     "pvelite": 44.4,
+     "database": 44.4,
+     "delta": 0
+    },
+    "boltCount": {
+     "pvelite": 4,
+     "database": 4,
+     "delta": 0
+    },
+    "boltDia": {
+     "pvelite": 22.225,
+     "database": 22.225,
+     "delta": 0
+    },
+    "gasketId": {
+     "pvelite": 31.8,
+     "database": 31.8,
+     "delta": 0
+    },
+    "gasketOd": {
+     "pvelite": 47.8,
+     "database": 47.8,
+     "delta": 0
+    },
+    "faceOd": {
+     "pvelite": 50.8,
+     "database": 50.8,
+     "delta": 0
+    }
+   },
+   "handCalcOnPveliteInputs": {
+    "G": 39.8,
+    "b": 4,
+    "Wo": 23347,
+    "Wg": 34510,
+    "W": 155362,
+    "Am": 721.4,
+    "Ab": 1081.3,
+    "boltAreaAdequate": true,
+    "Mop": 1864759,
+    "Matm": 4800695,
+    "Jop": 0.0561,
+    "Jseat": 0.1307,
+    "operating": {
+     "SH": {
+      "actual": 48.01,
+      "allowed": 193.77,
+      "ratio": 0.2478,
+      "pass": true
+     },
+     "SR": {
+      "actual": 31.51,
+      "allowed": 129.18,
+      "ratio": 0.2439,
+      "pass": true
+     },
+     "ST": {
+      "actual": 61.4,
+      "allowed": 129.18,
+      "ratio": 0.4753,
+      "pass": true
+     },
+     "SA": {
+      "actual": 54.7,
+      "allowed": 129.18,
+      "ratio": 0.4235,
+      "pass": true
+     },
+     "boltStress": {
+      "actual": 21.59,
+      "allowed": 172.37,
+      "ratio": 0.1253,
+      "pass": true
+     }
+    },
+    "seating": {
+     "SH": {
+      "actual": 123.6,
+      "allowed": 206.84,
+      "ratio": 0.5975,
+      "pass": true
+     },
+     "SR": {
+      "actual": 81.12,
+      "allowed": 137.89,
+      "ratio": 0.5883,
+      "pass": true
+     },
+     "ST": {
+      "actual": 158.06,
+      "allowed": 137.89,
+      "ratio": 1.1463,
+      "pass": false
+     },
+     "SA": {
+      "actual": 140.83,
+      "allowed": 137.89,
+      "ratio": 1.0213,
+      "pass": false
+     },
+     "boltStress": {
+      "actual": 31.92,
+      "allowed": 172.37,
+      "ratio": 0.1852,
+      "pass": true
+     }
+    },
+    "allPass": false
+   },
+   "handCalcOnDatabaseRow": {
+    "G": 39.8,
+    "b": 4,
+    "Wo": 23347,
+    "Wg": 34510,
+    "W": 155362,
+    "Am": 721.4,
+    "Ab": 1081.3,
+    "boltAreaAdequate": true,
+    "Mop": 1840588,
+    "Matm": 4800695,
+    "Jop": 0.058,
+    "Jseat": 0.1369,
+    "operating": {
+     "SH": {
+      "actual": 47.65,
+      "allowed": 193.77,
+      "ratio": 0.2459,
+      "pass": true
+     },
+     "SR": {
+      "actual": 29.57,
+      "allowed": 129.18,
+      "ratio": 0.2289,
+      "pass": true
+     },
+     "ST": {
+      "actual": 61.49,
+      "allowed": 129.18,
+      "ratio": 0.476,
+      "pass": true
+     },
+     "SA": {
+      "actual": 54.57,
+      "allowed": 129.18,
+      "ratio": 0.4224,
+      "pass": true
+     },
+     "boltStress": {
+      "actual": 21.59,
+      "allowed": 172.37,
+      "ratio": 0.1253,
+      "pass": true
+     }
+    },
+    "seating": {
+     "SH": {
+      "actual": 124.28,
+      "allowed": 206.84,
+      "ratio": 0.6009,
+      "pass": true
+     },
+     "SR": {
+      "actual": 77.13,
+      "allowed": 137.89,
+      "ratio": 0.5593,
+      "pass": true
+     },
+     "ST": {
+      "actual": 160.37,
+      "allowed": 137.89,
+      "ratio": 1.163,
+      "pass": false
+     },
+     "SA": {
+      "actual": 142.33,
+      "allowed": 137.89,
+      "ratio": 1.0322,
+      "pass": false
+     },
+     "boltStress": {
+      "actual": 31.92,
+      "allowed": 172.37,
+      "ratio": 0.1852,
+      "pass": true
+     }
+    },
+    "allPass": false
+   },
+   "referenceResult": "NOT_SUPPLIED"
+  },
+  {
+   "case": "Example 1 Inch #600 CS",
+   "file": "1inch#600.FLG",
+   "referenceId": "WN-RF-NPS1-CL600",
+   "boltSize": "0+5/8",
+   "boltRootAreaTemaMm2": 130.32,
+   "databaseBore": {
+    "mm": 25.4,
+    "source": "SOURCE_LONG_NECK_ID_COLUMN",
+    "fill": null
+   },
+   "loads": {
+    "P": 5.5,
+    "Fa": 200,
+    "Me": 600
+   },
+   "materials": {
+    "gasket": {
+     "m": 3,
+     "y": 69
+    },
+    "allowables": {
+     "Sfo": 129.181,
+     "Sfa": 137.892,
+     "Sb": 172.365,
+     "Sa": 172.365
+    },
+    "modulus": {
+     "Eop": 182710,
+     "Eamb": 202016
+    }
+   },
+   "materialStrings": [
+    "SA-105",
+    "SA-193 B7"
+   ],
+   "materialGroup": 1.1,
+   "geometry": {
+    "A": {
+     "pvelite": 125,
+     "database": 125,
+     "delta": 0
+    },
+    "B": {
+     "pvelite": 26.3,
+     "database": 25.4,
+     "delta": -0.9
+    },
+    "C": {
+     "pvelite": 88.9,
+     "database": 88.9,
+     "delta": 0
+    },
+    "t": {
+     "pvelite": 17.5,
+     "database": 17.5,
+     "delta": 0
+    },
+    "g0": {
+     "pvelite": 3.55,
+     "database": 4,
+     "delta": 0.45
+    },
+    "g1": {
+     "pvelite": 13.85,
+     "database": 14.3,
+     "delta": 0.45
+    },
+    "h": {
+     "pvelite": 44.5,
+     "database": 44.5,
+     "delta": 0
+    },
+    "boltCount": {
+     "pvelite": 4,
+     "database": 4,
+     "delta": 0
+    },
+    "boltDia": {
+     "pvelite": 15.875,
+     "database": 15.875,
+     "delta": 0
+    },
+    "gasketId": {
+     "pvelite": 31.75,
+     "database": 31.8,
+     "delta": 0.05
+    },
+    "gasketOd": {
+     "pvelite": 47.752,
+     "database": 47.8,
+     "delta": 0.048
+    },
+    "faceOd": {
+     "pvelite": 50.8,
+     "database": 50.8,
+     "delta": 0
+    }
+   },
+   "handCalcOnPveliteInputs": {
+    "G": 39.751,
+    "b": 4.001,
+    "Wo": 23312,
+    "Wg": 34472,
+    "W": 86869,
+    "Am": 486.7,
+    "Ab": 521.3,
+    "boltAreaAdequate": true,
+    "Mop": 1387631,
+    "Matm": 2411797,
+    "Jop": 0.0916,
+    "Jseat": 0.144,
+    "operating": {
+     "SH": {
+      "actual": 87.99,
+      "allowed": 193.77,
+      "ratio": 0.4541,
+      "pass": true
+     },
+     "SR": {
+      "actual": 125.89,
+      "allowed": 129.18,
+      "ratio": 0.9745,
+      "pass": true
+     },
+     "ST": {
+      "actual": 79.03,
+      "allowed": 129.18,
+      "ratio": 0.6118,
+      "pass": true
+     },
+     "SA": {
+      "actual": 106.94,
+      "allowed": 129.18,
+      "ratio": 0.8278,
+      "pass": true
+     },
+     "boltStress": {
+      "actual": 44.72,
+      "allowed": 172.37,
+      "ratio": 0.2595,
+      "pass": true
+     }
+    },
+    "seating": {
+     "SH": {
+      "actual": 152.93,
+      "allowed": 206.84,
+      "ratio": 0.7394,
+      "pass": true
+     },
+     "SR": {
+      "actual": 218.81,
+      "allowed": 137.89,
+      "ratio": 1.5868,
+      "pass": false
+     },
+     "ST": {
+      "actual": 137.35,
+      "allowed": 137.89,
+      "ratio": 0.9961,
+      "pass": true
+     },
+     "SA": {
+      "actual": 185.87,
+      "allowed": 137.89,
+      "ratio": 1.3479,
+      "pass": false
+     },
+     "boltStress": {
+      "actual": 66.13,
+      "allowed": 172.37,
+      "ratio": 0.3837,
+      "pass": true
+     }
+    },
+    "allPass": false
+   },
+   "handCalcOnDatabaseRow": {
+    "G": 39.8,
+    "b": 4,
+    "Wo": 23347,
+    "Wg": 34510,
+    "W": 86850,
+    "Am": 486.5,
+    "Ab": 521.3,
+    "boltAreaAdequate": true,
+    "Mop": 1416505,
+    "Matm": 2408849,
+    "Jop": 0.0853,
+    "Jseat": 0.1311,
+    "operating": {
+     "SH": {
+      "actual": 88.26,
+      "allowed": 193.77,
+      "ratio": 0.4555,
+      "pass": true
+     },
+     "SR": {
+      "actual": 133.49,
+      "allowed": 129.18,
+      "ratio": 1.0334,
+      "pass": false
+     },
+     "ST": {
+      "actual": 77.7,
+      "allowed": 129.18,
+      "ratio": 0.6015,
+      "pass": true
+     },
+     "SA": {
+      "actual": 110.88,
+      "allowed": 129.18,
+      "ratio": 0.8583,
+      "pass": true
+     },
+     "boltStress": {
+      "actual": 44.79,
+      "allowed": 172.37,
+      "ratio": 0.2598,
+      "pass": true
+     }
+    },
+    "seating": {
+     "SH": {
+      "actual": 150.09,
+      "allowed": 206.84,
+      "ratio": 0.7256,
+      "pass": true
+     },
+     "SR": {
+      "actual": 227.02,
+      "allowed": 137.89,
+      "ratio": 1.6463,
+      "pass": false
+     },
+     "ST": {
+      "actual": 132.13,
+      "allowed": 137.89,
+      "ratio": 0.9582,
+      "pass": true
+     },
+     "SA": {
+      "actual": 188.55,
+      "allowed": 137.89,
+      "ratio": 1.3674,
+      "pass": false
+     },
+     "boltStress": {
+      "actual": 66.2,
+      "allowed": 172.37,
+      "ratio": 0.3841,
+      "pass": true
+     }
+    },
+    "allPass": false
+   },
+   "referenceResult": "NOT_SUPPLIED"
+  },
+  {
+   "case": "Example 1.5 Inch #1500 CS",
+   "file": "1.5inch#1500.FLG",
+   "referenceId": "WN-RF-NPS1+1/2-CL1500",
+   "boltSize": "1",
+   "boltRootAreaTemaMm2": 355.48,
+   "databaseBore": {
+    "mm": 40.894,
+    "source": "PVELITE_ANSI_FLANGE_DIMENSIONS",
+    "fill": {
+     "file": "ANSIFlangeDimensions.txt",
+     "line": 257,
+     "schedule": "STD"
+    }
+   },
+   "loads": {
+    "P": 5.5,
+    "Fa": 1200,
+    "Me": 4800
+   },
+   "materials": {
+    "gasket": {
+     "m": 3,
+     "y": 69
+    },
+    "allowables": {
+     "Sfo": 129.181,
+     "Sfa": 137.892,
+     "Sb": 172.365,
+     "Sa": 172.365
+    },
+    "modulus": {
+     "Eop": 182710,
+     "Eamb": 202016
+    }
+   },
+   "materialStrings": [
+    "SA-105",
+    "SA-193 B7"
+   ],
+   "materialGroup": 1.1,
+   "geometry": {
+    "A": {
+     "pvelite": 180,
+     "database": 180,
+     "delta": 0
+    },
+    "B": {
+     "pvelite": 44.18,
+     "database": 40.894,
+     "delta": -3.286
+    },
+    "C": {
+     "pvelite": 123.8,
+     "database": 123.8,
+     "delta": 0
+    },
+    "t": {
+     "pvelite": 31.8,
+     "database": 31.8,
+     "delta": 0
+    },
+    "g0": {
+     "pvelite": 4.08,
+     "database": 3.703,
+     "delta": -0.377
+    },
+    "g1": {
+     "pvelite": 12.91,
+     "database": 14.553,
+     "delta": 1.643
+    },
+    "h": {
+     "pvelite": 51.2,
+     "database": 51.2,
+     "delta": 0
+    },
+    "boltCount": {
+     "pvelite": 4,
+     "database": 4,
+     "delta": 0
+    },
+    "boltDia": {
+     "pvelite": 25.4,
+     "database": 25.4,
+     "delta": 0
+    },
+    "gasketId": {
+     "pvelite": 47.752,
+     "database": 47.8,
+     "delta": 0.048
+    },
+    "gasketOd": {
+     "pvelite": 69.85,
+     "database": 69.9,
+     "delta": 0.05
+    },
+    "faceOd": {
+     "pvelite": 73.152,
+     "database": 73,
+     "delta": -0.152
+    }
+   },
+   "handCalcOnPveliteInputs": {
+    "G": 58.801,
+    "b": 5.524,
+    "Wo": 48613,
+    "Wg": 70417,
+    "W": 310714,
+    "Am": 2183.4,
+    "Ab": 1421.9,
+    "boltAreaAdequate": false,
+    "Mop": 5965117,
+    "Matm": 10395609,
+    "Jop": 0.1721,
+    "Jseat": 0.2712,
+    "operating": {
+     "SH": {
+      "actual": 123.49,
+      "allowed": 193.77,
+      "ratio": 0.6373,
+      "pass": true
+     },
+     "SR": {
+      "actual": 56.93,
+      "allowed": 129.18,
+      "ratio": 0.4407,
+      "pass": true
+     },
+     "ST": {
+      "actual": 125.98,
+      "allowed": 129.18,
+      "ratio": 0.9753,
+      "pass": true
+     },
+     "SA": {
+      "actual": 124.74,
+      "allowed": 129.18,
+      "ratio": 0.9656,
+      "pass": true
+     },
+     "boltStress": {
+      "actual": 34.19,
+      "allowed": 172.37,
+      "ratio": 0.1983,
+      "pass": true
+     }
+    },
+    "seating": {
+     "SH": {
+      "actual": 215.21,
+      "allowed": 206.84,
+      "ratio": 1.0405,
+      "pass": false
+     },
+     "SR": {
+      "actual": 99.21,
+      "allowed": 137.89,
+      "ratio": 0.7195,
+      "pass": true
+     },
+     "ST": {
+      "actual": 219.56,
+      "allowed": 137.89,
+      "ratio": 1.5922,
+      "pass": false
+     },
+     "SA": {
+      "actual": 217.38,
+      "allowed": 137.89,
+      "ratio": 1.5765,
+      "pass": false
+     },
+     "boltStress": {
+      "actual": 49.52,
+      "allowed": 172.37,
+      "ratio": 0.2873,
+      "pass": true
+     }
+    },
+    "allPass": false
+   },
+   "handCalcOnDatabaseRow": {
+    "G": 58.85,
+    "b": 5.525,
+    "Wo": 48669,
+    "Wg": 70482,
+    "W": 310606,
+    "Am": 2182.1,
+    "Ab": 1421.9,
+    "boltAreaAdequate": false,
+    "Mop": 6240695,
+    "Matm": 10384164,
+    "Jop": 0.1592,
+    "Jseat": 0.2396,
+    "operating": {
+     "SH": {
+      "actual": 114.11,
+      "allowed": 193.77,
+      "ratio": 0.5889,
+      "pass": true
+     },
+     "SR": {
+      "actual": 67.59,
+      "allowed": 129.18,
+      "ratio": 0.5232,
+      "pass": true
+     },
+     "ST": {
+      "actual": 126.83,
+      "allowed": 129.18,
+      "ratio": 0.9818,
+      "pass": true
+     },
+     "SA": {
+      "actual": 120.47,
+      "allowed": 129.18,
+      "ratio": 0.9325,
+      "pass": true
+     },
+     "boltStress": {
+      "actual": 34.23,
+      "allowed": 172.37,
+      "ratio": 0.1986,
+      "pass": true
+     }
+    },
+    "seating": {
+     "SH": {
+      "actual": 189.87,
+      "allowed": 206.84,
+      "ratio": 0.918,
+      "pass": true
+     },
+     "SR": {
+      "actual": 112.47,
+      "allowed": 137.89,
+      "ratio": 0.8156,
+      "pass": true
+     },
+     "ST": {
+      "actual": 211.03,
+      "allowed": 137.89,
+      "ratio": 1.5304,
+      "pass": false
+     },
+     "SA": {
+      "actual": 200.45,
+      "allowed": 137.89,
+      "ratio": 1.4537,
+      "pass": false
+     },
+     "boltStress": {
+      "actual": 49.57,
+      "allowed": 172.37,
+      "ratio": 0.2876,
+      "pass": true
+     }
+    },
+    "allPass": false
+   },
+   "referenceResult": "NOT_SUPPLIED"
+  },
+  {
+   "case": "Example 1.5 Inch #600 CS",
+   "file": "1.5inch#600.FLG",
+   "referenceId": "WN-RF-NPS1+1/2-CL600",
+   "boltSize": "0+3/4",
+   "boltRootAreaTemaMm2": 194.84,
+   "databaseBore": {
+    "mm": 38.1,
+    "source": "SOURCE_LONG_NECK_ID_COLUMN",
+    "fill": null
+   },
+   "loads": {
+    "P": 5.5,
+    "Fa": 1000,
+    "Me": 4700
+   },
+   "materials": {
+    "gasket": {
+     "m": 3,
+     "y": 69
+    },
+    "allowables": {
+     "Sfo": 129.181,
+     "Sfa": 137.892,
+     "Sb": 172.365,
+     "Sa": 172.365
+    },
+    "modulus": {
+     "Eop": 182710,
+     "Eamb": 202016
+    }
+   },
+   "materialStrings": [
+    "SA-105",
+    "SA-193 B7"
+   ],
+   "materialGroup": 1.1,
+   "geometry": {
+    "A": {
+     "pvelite": 155,
+     "database": 155,
+     "delta": 0
+    },
+    "B": {
+     "pvelite": 40.1,
+     "database": 38.1,
+     "delta": -2
+    },
+    "C": {
+     "pvelite": 114.3,
+     "database": 114.3,
+     "delta": 0
+    },
+    "t": {
+     "pvelite": 22.3,
+     "database": 22.3,
+     "delta": 0
+    },
+    "g0": {
+     "pvelite": 4.08,
+     "database": 5.1,
+     "delta": 1.02
+    },
+    "g1": {
+     "pvelite": 14.95,
+     "database": 15.95,
+     "delta": 1
+    },
+    "h": {
+     "pvelite": 47.7,
+     "database": 47.7,
+     "delta": 0
+    },
+    "boltCount": {
+     "pvelite": 4,
+     "database": 4,
+     "delta": 0
+    },
+    "boltDia": {
+     "pvelite": 19.05,
+     "database": 19.05,
+     "delta": 0
+    },
+    "gasketId": {
+     "pvelite": 54.1,
+     "database": 54.1,
+     "delta": 0
+    },
+    "gasketOd": {
+     "pvelite": 69.9,
+     "database": 69.9,
+     "delta": 0
+    },
+    "faceOd": {
+     "pvelite": 73.152,
+     "database": 73,
+     "delta": -0.152
+    }
+   },
+   "handCalcOnPveliteInputs": {
+    "G": 62,
+    "b": 3.95,
+    "Wo": 41994,
+    "Wg": 53087,
+    "W": 240277,
+    "Am": 2008.6,
+    "Ab": 779.4,
+    "boltAreaAdequate": false,
+    "Mop": 6394554,
+    "Matm": 7268277,
+    "Jop": 0.2823,
+    "Jseat": 0.2902,
+    "operating": {
+     "SH": {
+      "actual": 240.66,
+      "allowed": 193.77,
+      "ratio": 1.242,
+      "pass": false
+     },
+     "SR": {
+      "actual": 244.51,
+      "allowed": 129.18,
+      "ratio": 1.8927,
+      "pass": false
+     },
+     "ST": {
+      "actual": 197.85,
+      "allowed": 129.18,
+      "ratio": 1.5316,
+      "pass": false
+     },
+     "SA": {
+      "actual": 242.58,
+      "allowed": 129.18,
+      "ratio": 1.8778,
+      "pass": false
+     },
+     "boltStress": {
+      "actual": 53.88,
+      "allowed": 172.37,
+      "ratio": 0.3126,
+      "pass": true
+     }
+    },
+    "seating": {
+     "SH": {
+      "actual": 273.54,
+      "allowed": 206.84,
+      "ratio": 1.3225,
+      "pass": false
+     },
+     "SR": {
+      "actual": 277.92,
+      "allowed": 137.89,
+      "ratio": 2.0155,
+      "pass": false
+     },
+     "ST": {
+      "actual": 224.89,
+      "allowed": 137.89,
+      "ratio": 1.6309,
+      "pass": false
+     },
+     "SA": {
+      "actual": 275.73,
+      "allowed": 137.89,
+      "ratio": 1.9996,
+      "pass": false
+     },
+     "boltStress": {
+      "actual": 68.12,
+      "allowed": 172.37,
+      "ratio": 0.3952,
+      "pass": true
+     }
+    },
+    "allPass": false
+   },
+   "handCalcOnDatabaseRow": {
+    "G": 62,
+    "b": 3.95,
+    "Wo": 41994,
+    "Wg": 53087,
+    "W": 240277,
+    "Am": 2008.6,
+    "Ab": 779.4,
+    "boltAreaAdequate": false,
+    "Mop": 6754641,
+    "Matm": 7268277,
+    "Jop": 0.2536,
+    "Jseat": 0.2468,
+    "operating": {
+     "SH": {
+      "actual": 246.08,
+      "allowed": 193.77,
+      "ratio": 1.2699,
+      "pass": false
+     },
+     "SR": {
+      "actual": 279.3,
+      "allowed": 129.18,
+      "ratio": 2.1621,
+      "pass": false
+     },
+     "ST": {
+      "actual": 193.29,
+      "allowed": 129.18,
+      "ratio": 1.4963,
+      "pass": false
+     },
+     "SA": {
+      "actual": 262.69,
+      "allowed": 129.18,
+      "ratio": 2.0335,
+      "pass": false
+     },
+     "boltStress": {
+      "actual": 53.88,
+      "allowed": 172.37,
+      "ratio": 0.3126,
+      "pass": true
+     }
+    },
+    "seating": {
+     "SH": {
+      "actual": 264.79,
+      "allowed": 206.84,
+      "ratio": 1.2802,
+      "pass": false
+     },
+     "SR": {
+      "actual": 300.53,
+      "allowed": 137.89,
+      "ratio": 2.1795,
+      "pass": false
+     },
+     "ST": {
+      "actual": 207.99,
+      "allowed": 137.89,
+      "ratio": 1.5083,
+      "pass": false
+     },
+     "SA": {
+      "actual": 282.66,
+      "allowed": 137.89,
+      "ratio": 2.0499,
+      "pass": false
+     },
+     "boltStress": {
+      "actual": 68.12,
+      "allowed": 172.37,
+      "ratio": 0.3952,
+      "pass": true
+     }
+    },
+    "allPass": false
+   },
+   "referenceResult": "NOT_SUPPLIED"
+  },
+  {
+   "case": "Example 3 Inch #150 SS",
+   "file": "3inch#150.FLG",
+   "referenceId": "WN-RF-NPS3-CL150",
+   "boltSize": "0+5/8",
+   "boltRootAreaTemaMm2": 130.32,
+   "databaseBore": {
+    "mm": 77.9,
+    "source": "SOURCE_LONG_NECK_ID_COLUMN",
+    "fill": null
+   },
+   "loads": {
+    "P": 1.2,
+    "Fa": 0,
+    "Me": 0
+   },
+   "materials": {
+    "gasket": {
+     "m": 3,
+     "y": 69
+    },
+    "allowables": {
+     "Sfo": 137.892,
+     "Sfa": 137.892,
+     "Sb": 172.365,
+     "Sa": 172.365
+    },
+    "modulus": {
+     "Eop": 196910,
+     "Eamb": 203760
+    }
+   },
+   "materialStrings": [
+    "SA-105",
+    "SA-193 B7"
+   ],
+   "materialGroup": 1.1,
+   "geometry": {
+    "A": {
+     "pvelite": 190.5,
+     "database": 190,
+     "delta": -0.5
+    },
+    "B": {
+     "pvelite": 79.66,
+     "database": 77.9,
+     "delta": -1.76
+    },
+    "C": {
+     "pvelite": 152.4,
+     "database": 152.4,
+     "delta": 0
+    },
+    "t": {
+     "pvelite": 22.3,
+     "database": 22.3,
+     "delta": 0
+    },
+    "g0": {
+     "pvelite": 4.62,
+     "database": 5.5,
+     "delta": 0.88
+    },
+    "g1": {
+     "pvelite": 14.17,
+     "database": 15.05,
+     "delta": 0.88
+    },
+    "h": {
+     "pvelite": 44.1,
+     "database": 45.7,
+     "delta": 1.6
+    },
+    "boltCount": {
+     "pvelite": 4,
+     "database": 4,
+     "delta": 0
+    },
+    "boltDia": {
+     "pvelite": 15.875,
+     "database": 15.875,
+     "delta": 0
+    },
+    "gasketId": {
+     "pvelite": 101.6,
+     "database": 101.6,
+     "delta": 0
+    },
+    "gasketOd": {
+     "pvelite": 120.7,
+     "database": 120.7,
+     "delta": 0
+    },
+    "faceOd": {
+     "pvelite": 127,
+     "database": 127,
+     "delta": 0
+    }
+   },
+   "handCalcOnPveliteInputs": {
+    "G": 111.15,
+    "b": 4.775,
+    "Wo": 23649,
+    "Wg": 115049,
+    "W": 102450,
+    "Am": 667.5,
+    "Ab": 521.3,
+    "boltAreaAdequate": false,
+    "Mop": 824797,
+    "Matm": 2983605,
+    "Jop": 0.0356,
+    "Jseat": 0.1246,
+    "operating": {
+     "SH": {
+      "actual": 29.91,
+      "allowed": 206.84,
+      "ratio": 0.1446,
+      "pass": true
+     },
+     "SR": {
+      "actual": 22.84,
+      "allowed": 137.89,
+      "ratio": 0.1656,
+      "pass": true
+     },
+     "ST": {
+      "actual": 16.74,
+      "allowed": 137.89,
+      "ratio": 0.1214,
+      "pass": true
+     },
+     "SA": {
+      "actual": 26.37,
+      "allowed": 137.89,
+      "ratio": 0.1913,
+      "pass": true
+     },
+     "boltStress": {
+      "actual": 45.37,
+      "allowed": 172.37,
+      "ratio": 0.2632,
+      "pass": true
+     }
+    },
+    "seating": {
+     "SH": {
+      "actual": 108.18,
+      "allowed": 206.84,
+      "ratio": 0.523,
+      "pass": true
+     },
+     "SR": {
+      "actual": 82.62,
+      "allowed": 137.89,
+      "ratio": 0.5991,
+      "pass": true
+     },
+     "ST": {
+      "actual": 60.56,
+      "allowed": 137.89,
+      "ratio": 0.4392,
+      "pass": true
+     },
+     "SA": {
+      "actual": 95.4,
+      "allowed": 137.89,
+      "ratio": 0.6918,
+      "pass": true
+     },
+     "boltStress": {
+      "actual": 220.7,
+      "allowed": 172.37,
+      "ratio": 1.2804,
+      "pass": false
+     }
+    },
+    "allPass": false
+   },
+   "handCalcOnDatabaseRow": {
+    "G": 111.15,
+    "b": 4.775,
+    "Wo": 23649,
+    "Wg": 115049,
+    "W": 102450,
+    "Am": 667.5,
+    "Ab": 521.3,
+    "boltAreaAdequate": false,
+    "Mop": 831740,
+    "Matm": 2983605,
+    "Jop": 0.0313,
+    "Jseat": 0.1085,
+    "operating": {
+     "SH": {
+      "actual": 28.69,
+      "allowed": 206.84,
+      "ratio": 0.1387,
+      "pass": true
+     },
+     "SR": {
+      "actual": 24.31,
+      "allowed": 137.89,
+      "ratio": 0.1763,
+      "pass": true
+     },
+     "ST": {
+      "actual": 15.55,
+      "allowed": 137.89,
+      "ratio": 0.1128,
+      "pass": true
+     },
+     "SA": {
+      "actual": 26.5,
+      "allowed": 137.89,
+      "ratio": 0.1921,
+      "pass": true
+     },
+     "boltStress": {
+      "actual": 45.37,
+      "allowed": 172.37,
+      "ratio": 0.2632,
+      "pass": true
+     }
+    },
+    "seating": {
+     "SH": {
+      "actual": 102.9,
+      "allowed": 206.84,
+      "ratio": 0.4975,
+      "pass": true
+     },
+     "SR": {
+      "actual": 87.19,
+      "allowed": 137.89,
+      "ratio": 0.6323,
+      "pass": true
+     },
+     "ST": {
+      "actual": 55.77,
+      "allowed": 137.89,
+      "ratio": 0.4045,
+      "pass": true
+     },
+     "SA": {
+      "actual": 95.04,
+      "allowed": 137.89,
+      "ratio": 0.6893,
+      "pass": true
+     },
+     "boltStress": {
+      "actual": 220.7,
+      "allowed": 172.37,
+      "ratio": 1.2804,
+      "pass": false
+     }
+    },
+    "allPass": false
+   },
+   "referenceResult": "NOT_SUPPLIED"
+  },
+  {
+   "case": "Example 4 Inch #150 CS",
+   "file": "4 Inch 150 CS.FLG",
+   "referenceId": "WN-RF-NPS4-CL150",
+   "boltSize": "0+5/8",
+   "boltRootAreaTemaMm2": 130.32,
+   "databaseBore": {
+    "mm": 102.3,
+    "source": "SOURCE_LONG_NECK_ID_COLUMN",
+    "fill": null
+   },
+   "loads": {
+    "P": 0.5,
+    "Fa": 5100,
+    "Me": 5500
+   },
+   "materials": {
+    "gasket": {
+     "m": 2.5,
+     "y": 69
+    },
+    "allowables": {
+     "Sfo": 137.892,
+     "Sfa": 137.892,
+     "Sb": 172.365,
+     "Sa": 172.365
+    },
+    "modulus": {
+     "Eop": 184220,
+     "Eamb": 195490
+    }
+   },
+   "materialStrings": [
+    "SA-105",
+    "SA-193 B7"
+   ],
+   "materialGroup": 1.1,
+   "geometry": {
+    "A": {
+     "pvelite": 230,
+     "database": 230,
+     "delta": 0
+    },
+    "B": {
+     "pvelite": 100.26,
+     "database": 102.3,
+     "delta": 2.04
+    },
+    "C": {
+     "pvelite": 190.5,
+     "database": 190.5,
+     "delta": 0
+    },
+    "t": {
+     "pvelite": 22.3,
+     "database": 22.3,
+     "delta": 0
+    },
+    "g0": {
+     "pvelite": 5.02,
+     "database": 6,
+     "delta": 0.98
+    },
+    "g1": {
+     "pvelite": 17.37,
+     "database": 16.35,
+     "delta": -1.02
+    },
+    "h": {
+     "pvelite": 52.7,
+     "database": 52.7,
+     "delta": 0
+    },
+    "boltCount": {
+     "pvelite": 8,
+     "database": 8,
+     "delta": 0
+    },
+    "boltDia": {
+     "pvelite": 15.875,
+     "database": 15.875,
+     "delta": 0
+    },
+    "gasketId": {
+     "pvelite": 127,
+     "database": 127,
+     "delta": 0
+    },
+    "gasketOd": {
+     "pvelite": 149.352,
+     "database": 149.4,
+     "delta": 0.048
+    },
+    "faceOd": {
+     "pvelite": 157.226,
+     "database": 157.2,
+     "delta": -0.026
+    }
+   },
+   "handCalcOnPveliteInputs": {
+    "G": 138.176,
+    "b": 5.588,
+    "Wo": 13562,
+    "Wg": 167374,
+    "W": 178790,
+    "Am": 1032,
+    "Ab": 1042.6,
+    "boltAreaAdequate": true,
+    "Mop": 5374796,
+    "Matm": 5432299,
+    "Jop": 0.2135,
+    "Jseat": 0.2034,
+    "operating": {
+     "SH": {
+      "actual": 129.01,
+      "allowed": 206.84,
+      "ratio": 0.6237,
+      "pass": true
+     },
+     "SR": {
+      "actual": 135.57,
+      "allowed": 137.89,
+      "ratio": 0.9832,
+      "pass": true
+     },
+     "ST": {
+      "actual": 68.53,
+      "allowed": 137.89,
+      "ratio": 0.497,
+      "pass": true
+     },
+     "SA": {
+      "actual": 132.29,
+      "allowed": 137.89,
+      "ratio": 0.9594,
+      "pass": true
+     },
+     "boltStress": {
+      "actual": 13.01,
+      "allowed": 172.37,
+      "ratio": 0.0755,
+      "pass": true
+     }
+    },
+    "seating": {
+     "SH": {
+      "actual": 130.39,
+      "allowed": 206.84,
+      "ratio": 0.6304,
+      "pass": true
+     },
+     "SR": {
+      "actual": 137.02,
+      "allowed": 137.89,
+      "ratio": 0.9937,
+      "pass": true
+     },
+     "ST": {
+      "actual": 69.26,
+      "allowed": 137.89,
+      "ratio": 0.5023,
+      "pass": true
+     },
+     "SA": {
+      "actual": 133.71,
+      "allowed": 137.89,
+      "ratio": 0.9696,
+      "pass": true
+     },
+     "boltStress": {
+      "actual": 160.54,
+      "allowed": 172.37,
+      "ratio": 0.9314,
+      "pass": true
+     }
+    },
+    "allPass": true
+   },
+   "handCalcOnDatabaseRow": {
+    "G": 138.2,
+    "b": 5.6,
+    "Wo": 13579,
+    "Wg": 167763,
+    "W": 178785,
+    "Am": 1031.9,
+    "Ab": 1042.6,
+    "boltAreaAdequate": true,
+    "Mop": 5247206,
+    "Matm": 5429641,
+    "Jop": 0.2191,
+    "Jseat": 0.2136,
+    "operating": {
+     "SH": {
+      "actual": 140.75,
+      "allowed": 206.84,
+      "ratio": 0.6805,
+      "pass": true
+     },
+     "SR": {
+      "actual": 130.13,
+      "allowed": 137.89,
+      "ratio": 0.9437,
+      "pass": true
+     },
+     "ST": {
+      "actual": 68.12,
+      "allowed": 137.89,
+      "ratio": 0.494,
+      "pass": true
+     },
+     "SA": {
+      "actual": 135.44,
+      "allowed": 137.89,
+      "ratio": 0.9822,
+      "pass": true
+     },
+     "boltStress": {
+      "actual": 13.02,
+      "allowed": 172.37,
+      "ratio": 0.0756,
+      "pass": true
+     }
+    },
+    "seating": {
+     "SH": {
+      "actual": 145.64,
+      "allowed": 206.84,
+      "ratio": 0.7041,
+      "pass": true
+     },
+     "SR": {
+      "actual": 134.65,
+      "allowed": 137.89,
+      "ratio": 0.9765,
+      "pass": true
+     },
+     "ST": {
+      "actual": 70.49,
+      "allowed": 137.89,
+      "ratio": 0.5112,
+      "pass": true
+     },
+     "SA": {
+      "actual": 140.15,
+      "allowed": 137.89,
+      "ratio": 1.0164,
+      "pass": false
+     },
+     "boltStress": {
+      "actual": 160.91,
+      "allowed": 172.37,
+      "ratio": 0.9336,
+      "pass": true
+     }
+    },
+    "allPass": false
+   },
+   "referenceResult": "NOT_SUPPLIED"
+  },
+  {
+   "case": "Example 4 Inch #600 CS",
+   "file": "4inch#600.FLG",
+   "referenceId": "WN-RF-NPS4-CL600",
+   "boltSize": "0+7/8",
+   "boltRootAreaTemaMm2": 270.32,
+   "databaseBore": {
+    "mm": 101.6,
+    "source": "SOURCE_LONG_NECK_ID_COLUMN",
+    "fill": null
+   },
+   "loads": {
+    "P": 5.5,
+    "Fa": 2400,
+    "Me": 3100
+   },
+   "materials": {
+    "gasket": {
+     "m": 3,
+     "y": 69
+    },
+    "allowables": {
+     "Sfo": 129.181,
+     "Sfa": 137.892,
+     "Sb": 172.365,
+     "Sa": 172.365
+    },
+    "modulus": {
+     "Eop": 185249.9844,
+     "Eamb": 203700
+    }
+   },
+   "materialStrings": [
+    "SA-105",
+    "SA-193 B7"
+   ],
+   "materialGroup": 1.1,
+   "geometry": {
+    "A": {
+     "pvelite": 275,
+     "database": 275,
+     "delta": 0
+    },
+    "B": {
+     "pvelite": 99.18,
+     "database": 101.6,
+     "delta": 2.42
+    },
+    "C": {
+     "pvelite": 215.9,
+     "database": 215.9,
+     "delta": 0
+    },
+    "t": {
+     "pvelite": 38.1,
+     "database": 38.1,
+     "delta": 0
+    },
+    "g0": {
+     "pvelite": 7.56,
+     "database": 6.35,
+     "delta": -1.21
+    },
+    "g1": {
+     "pvelite": 26.41,
+     "database": 25.2,
+     "delta": -1.21
+    },
+    "h": {
+     "pvelite": 63.9,
+     "database": 63.9,
+     "delta": 0
+    },
+    "boltCount": {
+     "pvelite": 8,
+     "database": 8,
+     "delta": 0
+    },
+    "boltDia": {
+     "pvelite": 22.225,
+     "database": 22.225,
+     "delta": 0
+    },
+    "gasketId": {
+     "pvelite": 120.7,
+     "database": 120.7,
+     "delta": 0
+    },
+    "gasketOd": {
+     "pvelite": 149.4,
+     "database": 149.4,
+     "delta": 0
+    },
+    "faceOd": {
+     "pvelite": 157.16,
+     "database": 157.2,
+     "delta": 0.04
+    }
+   },
+   "handCalcOnPveliteInputs": {
+    "G": 136.007,
+    "b": 6.697,
+    "Wo": 174328,
+    "Wg": 197429,
+    "W": 320325,
+    "Am": 1554.3,
+    "Ab": 2162.6,
+    "boltAreaAdequate": true,
+    "Mop": 10299534,
+    "Matm": 12801390,
+    "Jop": 0.1156,
+    "Jseat": 0.1307,
+    "operating": {
+     "SH": {
+      "actual": 74.68,
+      "allowed": 193.77,
+      "ratio": 0.3854,
+      "pass": true
+     },
+     "SR": {
+      "actual": 72.54,
+      "allowed": 129.18,
+      "ratio": 0.5615,
+      "pass": true
+     },
+     "ST": {
+      "actual": 50.2,
+      "allowed": 129.18,
+      "ratio": 0.3886,
+      "pass": true
+     },
+     "SA": {
+      "actual": 73.61,
+      "allowed": 129.18,
+      "ratio": 0.5698,
+      "pass": true
+     },
+     "boltStress": {
+      "actual": 80.61,
+      "allowed": 172.37,
+      "ratio": 0.4677,
+      "pass": true
+     }
+    },
+    "seating": {
+     "SH": {
+      "actual": 92.82,
+      "allowed": 206.84,
+      "ratio": 0.4488,
+      "pass": true
+     },
+     "SR": {
+      "actual": 90.16,
+      "allowed": 137.89,
+      "ratio": 0.6539,
+      "pass": true
+     },
+     "ST": {
+      "actual": 62.4,
+      "allowed": 137.89,
+      "ratio": 0.4525,
+      "pass": true
+     },
+     "SA": {
+      "actual": 91.49,
+      "allowed": 137.89,
+      "ratio": 0.6635,
+      "pass": true
+     },
+     "boltStress": {
+      "actual": 91.29,
+      "allowed": 172.37,
+      "ratio": 0.5297,
+      "pass": true
+     }
+    },
+    "allPass": true
+   },
+   "handCalcOnDatabaseRow": {
+    "G": 136.007,
+    "b": 6.697,
+    "Wo": 174328,
+    "Wg": 197429,
+    "W": 320325,
+    "Am": 1554.3,
+    "Ab": 2162.6,
+    "boltAreaAdequate": true,
+    "Mop": 10113032,
+    "Matm": 12801390,
+    "Jop": 0.1281,
+    "Jseat": 0.1474,
+    "operating": {
+     "SH": {
+      "actual": 75.14,
+      "allowed": 193.77,
+      "ratio": 0.3878,
+      "pass": true
+     },
+     "SR": {
+      "actual": 67.65,
+      "allowed": 129.18,
+      "ratio": 0.5237,
+      "pass": true
+     },
+     "ST": {
+      "actual": 52.85,
+      "allowed": 129.18,
+      "ratio": 0.4091,
+      "pass": true
+     },
+     "SA": {
+      "actual": 71.39,
+      "allowed": 129.18,
+      "ratio": 0.5527,
+      "pass": true
+     },
+     "boltStress": {
+      "actual": 80.61,
+      "allowed": 172.37,
+      "ratio": 0.4677,
+      "pass": true
+     }
+    },
+    "seating": {
+     "SH": {
+      "actual": 95.11,
+      "allowed": 206.84,
+      "ratio": 0.4598,
+      "pass": true
+     },
+     "SR": {
+      "actual": 85.63,
+      "allowed": 137.89,
+      "ratio": 0.621,
+      "pass": true
+     },
+     "ST": {
+      "actual": 66.89,
+      "allowed": 137.89,
+      "ratio": 0.4851,
+      "pass": true
+     },
+     "SA": {
+      "actual": 90.37,
+      "allowed": 137.89,
+      "ratio": 0.6554,
+      "pass": true
+     },
+     "boltStress": {
+      "actual": 91.29,
+      "allowed": 172.37,
+      "ratio": 0.5297,
+      "pass": true
+     }
+    },
+    "allPass": true
+   },
+   "referenceResult": "NOT_SUPPLIED"
+  },
+  {
+   "case": "Example 6 Inch #150 SS",
+   "file": "6 Inch 150 SS.FLG",
+   "referenceId": "WN-RF-NPS6-CL150",
+   "boltSize": "0+3/4",
+   "boltRootAreaTemaMm2": 194.84,
+   "databaseBore": {
+    "mm": 154.1,
+    "source": "SOURCE_LONG_NECK_ID_COLUMN",
+    "fill": null
+   },
+   "loads": {
+    "P": 0.5,
+    "Fa": 8700,
+    "Me": 6000
+   },
+   "materials": {
+    "gasket": {
+     "m": 3,
+     "y": 69
+    },
+    "allowables": {
+     "Sfo": 81.4964,
+     "Sfa": 137.892,
+     "Sb": 172.365,
+     "Sa": 172.365
+    },
+    "modulus": {
+     "Eop": 192430,
+     "Eamb": 203760
+    }
+   },
+   "materialStrings": [
+    "F304",
+    "SA-182",
+    "SA-193 B7"
+   ],
+   "materialGroup": 2.1,
+   "geometry": {
+    "A": {
+     "pvelite": 280,
+     "database": 280,
+     "delta": 0
+    },
+    "B": {
+     "pvelite": 161.5,
+     "database": 154.1,
+     "delta": -7.4
+    },
+    "C": {
+     "pvelite": 241.3,
+     "database": 241.3,
+     "delta": 0
+    },
+    "t": {
+     "pvelite": 23.9,
+     "database": 23.9,
+     "delta": 0
+    },
+    "g0": {
+     "pvelite": 3.4,
+     "database": 7.1,
+     "delta": 3.7
+    },
+    "g1": {
+     "pvelite": 15.25,
+     "database": 18.95,
+     "delta": 3.7
+    },
+    "h": {
+     "pvelite": 63.1,
+     "database": 63.1,
+     "delta": 0
+    },
+    "boltCount": {
+     "pvelite": 8,
+     "database": 8,
+     "delta": 0
+    },
+    "boltDia": {
+     "pvelite": 19.05,
+     "database": 19.05,
+     "delta": 0
+    },
+    "gasketId": {
+     "pvelite": 182.626,
+     "database": 182.6,
+     "delta": -0.026
+    },
+    "gasketOd": {
+     "pvelite": 209.55,
+     "database": 209.6,
+     "delta": 0.05
+    },
+    "faceOd": {
+     "pvelite": 215.9,
+     "database": 215.9,
+     "delta": 0
+    }
+   },
+   "handCalcOnPveliteInputs": {
+    "G": 196.578,
+    "b": 6.486,
+    "Wo": 27192,
+    "Wg": 276384,
+    "W": 272527,
+    "Am": 1603.5,
+    "Ab": 1558.7,
+    "boltAreaAdequate": false,
+    "Mop": 4319222,
+    "Matm": 7437099,
+    "Jop": 0.2183,
+    "Jseat": 0.355,
+    "operating": {
+     "SH": {
+      "actual": 93.92,
+      "allowed": 122.24,
+      "ratio": 0.7683,
+      "pass": true
+     },
+     "SR": {
+      "actual": 64.78,
+      "allowed": 81.5,
+      "ratio": 0.7949,
+      "pass": true
+     },
+     "ST": {
+      "actual": 43.92,
+      "allowed": 81.5,
+      "ratio": 0.5389,
+      "pass": true
+     },
+     "SA": {
+      "actual": 79.35,
+      "allowed": 81.5,
+      "ratio": 0.9737,
+      "pass": true
+     },
+     "boltStress": {
+      "actual": 17.44,
+      "allowed": 172.37,
+      "ratio": 0.1012,
+      "pass": true
+     }
+    },
+    "seating": {
+     "SH": {
+      "actual": 161.73,
+      "allowed": 206.84,
+      "ratio": 0.7819,
+      "pass": true
+     },
+     "SR": {
+      "actual": 111.55,
+      "allowed": 137.89,
+      "ratio": 0.809,
+      "pass": true
+     },
+     "ST": {
+      "actual": 75.62,
+      "allowed": 137.89,
+      "ratio": 0.5484,
+      "pass": true
+     },
+     "SA": {
+      "actual": 136.64,
+      "allowed": 137.89,
+      "ratio": 0.9909,
+      "pass": true
+     },
+     "boltStress": {
+      "actual": 177.31,
+      "allowed": 172.37,
+      "ratio": 1.0287,
+      "pass": false
+     }
+    },
+    "allPass": false
+   },
+   "handCalcOnDatabaseRow": {
+    "G": 196.61,
+    "b": 6.495,
+    "Wo": 27216,
+    "Wg": 276819,
+    "W": 272744,
+    "Am": 1606,
+    "Ab": 1558.7,
+    "boltAreaAdequate": false,
+    "Mop": 4942335,
+    "Matm": 7437750,
+    "Jop": 0.1378,
+    "Jseat": 0.1959,
+    "operating": {
+     "SH": {
+      "actual": 84.36,
+      "allowed": 122.24,
+      "ratio": 0.6901,
+      "pass": true
+     },
+     "SR": {
+      "actual": 84.26,
+      "allowed": 81.5,
+      "ratio": 1.0339,
+      "pass": false
+     },
+     "ST": {
+      "actual": 34.64,
+      "allowed": 81.5,
+      "ratio": 0.425,
+      "pass": true
+     },
+     "SA": {
+      "actual": 84.31,
+      "allowed": 81.5,
+      "ratio": 1.0345,
+      "pass": false
+     },
+     "boltStress": {
+      "actual": 17.46,
+      "allowed": 172.37,
+      "ratio": 0.1013,
+      "pass": true
+     }
+    },
+    "seating": {
+     "SH": {
+      "actual": 126.96,
+      "allowed": 206.84,
+      "ratio": 0.6138,
+      "pass": true
+     },
+     "SR": {
+      "actual": 126.8,
+      "allowed": 137.89,
+      "ratio": 0.9195,
+      "pass": true
+     },
+     "ST": {
+      "actual": 52.13,
+      "allowed": 137.89,
+      "ratio": 0.378,
+      "pass": true
+     },
+     "SA": {
+      "actual": 126.88,
+      "allowed": 137.89,
+      "ratio": 0.9201,
+      "pass": true
+     },
+     "boltStress": {
+      "actual": 177.59,
+      "allowed": 172.37,
+      "ratio": 1.0303,
+      "pass": false
+     }
+    },
+    "allPass": false
+   },
+   "referenceResult": "NOT_SUPPLIED"
+  },
+  {
+   "case": "Example 6 Inch #600 CS",
+   "file": "6inch#600.FLG",
+   "referenceId": "WN-RF-NPS6-CL600",
+   "boltSize": "1",
+   "boltRootAreaTemaMm2": 355.48,
+   "databaseBore": {
+    "mm": 152.4,
+    "source": "SOURCE_LONG_NECK_ID_COLUMN",
+    "fill": null
+   },
+   "loads": {
+    "P": 5.5,
+    "Fa": 3800,
+    "Me": 4500
+   },
+   "materials": {
+    "gasket": {
+     "m": 2.5,
+     "y": 69
+    },
+    "allowables": {
+     "Sfo": 129.181,
+     "Sfa": 137.892,
+     "Sb": 172.365,
+     "Sa": 172.365
+    },
+    "modulus": {
+     "Eop": 182710,
+     "Eamb": 202016
+    }
+   },
+   "materialStrings": [
+    "SA-105",
+    "SA-193 B7"
+   ],
+   "materialGroup": 1.1,
+   "geometry": {
+    "A": {
+     "pvelite": 355,
+     "database": 355,
+     "delta": 0
+    },
+    "B": {
+     "pvelite": 148.33,
+     "database": 152.4,
+     "delta": 4.07
+    },
+    "C": {
+     "pvelite": 292.1,
+     "database": 292.1,
+     "delta": 0
+    },
+    "t": {
+     "pvelite": 47.7,
+     "database": 47.7,
+     "delta": 0
+    },
+    "g0": {
+     "pvelite": 9.97,
+     "database": 7.95,
+     "delta": -2.02
+    },
+    "g1": {
+     "pvelite": 36.835,
+     "database": 34.8,
+     "delta": -2.035
+    },
+    "h": {
+     "pvelite": 69.3,
+     "database": 69.3,
+     "delta": 0
+    },
+    "boltCount": {
+     "pvelite": 12,
+     "database": 12,
+     "delta": 0
+    },
+    "boltDia": {
+     "pvelite": 25.4,
+     "database": 25.4,
+     "delta": 0
+    },
+    "gasketId": {
+     "pvelite": 174.752,
+     "database": 174.8,
+     "delta": 0.048
+    },
+    "gasketOd": {
+     "pvelite": 209.55,
+     "database": 209.6,
+     "delta": 0.05
+    },
+    "faceOd": {
+     "pvelite": 215.9,
+     "database": 215.9,
+     "delta": 0
+    }
+   },
+   "handCalcOnPveliteInputs": {
+    "G": 194.803,
+    "b": 7.374,
+    "Wo": 288022,
+    "Wg": 311373,
+    "W": 559745,
+    "Am": 2229.1,
+    "Ab": 4265.8,
+    "boltAreaAdequate": true,
+    "Mop": 18943057,
+    "Matm": 27230897,
+    "Jop": 0.1036,
+    "Jseat": 0.1347,
+    "operating": {
+     "SH": {
+      "actual": 57.83,
+      "allowed": 193.77,
+      "ratio": 0.2984,
+      "pass": true
+     },
+     "SR": {
+      "actual": 66.51,
+      "allowed": 129.18,
+      "ratio": 0.5149,
+      "pass": true
+     },
+     "ST": {
+      "actual": 38.03,
+      "allowed": 129.18,
+      "ratio": 0.2944,
+      "pass": true
+     },
+     "SA": {
+      "actual": 62.17,
+      "allowed": 129.18,
+      "ratio": 0.4813,
+      "pass": true
+     },
+     "boltStress": {
+      "actual": 67.52,
+      "allowed": 172.37,
+      "ratio": 0.3917,
+      "pass": true
+     }
+    },
+    "seating": {
+     "SH": {
+      "actual": 83.12,
+      "allowed": 206.84,
+      "ratio": 0.4019,
+      "pass": true
+     },
+     "SR": {
+      "actual": 95.61,
+      "allowed": 137.89,
+      "ratio": 0.6934,
+      "pass": true
+     },
+     "ST": {
+      "actual": 54.66,
+      "allowed": 137.89,
+      "ratio": 0.3964,
+      "pass": true
+     },
+     "SA": {
+      "actual": 89.37,
+      "allowed": 137.89,
+      "ratio": 0.6481,
+      "pass": true
+     },
+     "boltStress": {
+      "actual": 72.99,
+      "allowed": 172.37,
+      "ratio": 0.4235,
+      "pass": true
+     }
+    },
+    "allPass": true
+   },
+   "handCalcOnDatabaseRow": {
+    "G": 194.852,
+    "b": 7.374,
+    "Wo": 288140,
+    "Wg": 311461,
+    "W": 559793,
+    "Am": 2229.7,
+    "Ab": 4265.8,
+    "boltAreaAdequate": true,
+    "Mop": 18579021,
+    "Matm": 27219333,
+    "Jop": 0.1151,
+    "Jseat": 0.1525,
+    "operating": {
+     "SH": {
+      "actual": 60.49,
+      "allowed": 193.77,
+      "ratio": 0.3122,
+      "pass": true
+     },
+     "SR": {
+      "actual": 62.49,
+      "allowed": 129.18,
+      "ratio": 0.4838,
+      "pass": true
+     },
+     "ST": {
+      "actual": 39.94,
+      "allowed": 129.18,
+      "ratio": 0.3092,
+      "pass": true
+     },
+     "SA": {
+      "actual": 61.49,
+      "allowed": 129.18,
+      "ratio": 0.476,
+      "pass": true
+     },
+     "boltStress": {
+      "actual": 67.55,
+      "allowed": 172.37,
+      "ratio": 0.3919,
+      "pass": true
+     }
+    },
+    "seating": {
+     "SH": {
+      "actual": 88.62,
+      "allowed": 206.84,
+      "ratio": 0.4285,
+      "pass": true
+     },
+     "SR": {
+      "actual": 91.56,
+      "allowed": 137.89,
+      "ratio": 0.664,
+      "pass": true
+     },
+     "ST": {
+      "actual": 58.52,
+      "allowed": 137.89,
+      "ratio": 0.4244,
+      "pass": true
+     },
+     "SA": {
+      "actual": 90.09,
+      "allowed": 137.89,
+      "ratio": 0.6533,
+      "pass": true
+     },
+     "boltStress": {
+      "actual": 73.01,
+      "allowed": 172.37,
+      "ratio": 0.4236,
+      "pass": true
+     }
+    },
+    "allPass": true
+   },
+   "referenceResult": "NOT_SUPPLIED"
+  }
+ ]
+}

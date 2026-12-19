@@ -1,0 +1,162 @@
+;   m          y   Units of Gasket Seating Stress (y) are [psi] pounds/(square inch)                        | Source/Manufacturer 
+;
+;- - E d i t  t h i s   f i l e  c a r e f u l l y !!!  and save when finished
+;- - Use Copy and Paste to duplicate and edit a line - - - - - - - - - - - - - 
+;- - D e c i m a l s   m u s t   l i n e   u p  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+;
+  0.00        0.0  Self energizing type (O rings, elastomers etc.)                                          |   ASME
+  0.50        0.0  Elastomer without fabric or high % of mineral fiber < 75A Shore Durometer                |   ASME
+  1.00      200.0  Elastomer without fabric or high % of mineral fiber > 75A Shore Durometer                |   ASME
+  2.00     1600.0  Mineral fiber with suitable binder (CAF) 1/8  inch                                       |   ASME     
+  2.75     3700.0  Mineral fiber with suitable binder (CAF) 1/16 inch                                       |   ASME
+  3.75     6500.0  Mineral fiber with suitable binder (CAF) 1/32 inch                                       |   ASME     
+  1.25      400.0  Elastomers with cotton fabric insertion                                                  |   ASME     
+  2.25     2200.0  Elastomers with fiber fabric insertion 3-ply                                             |   ASME     
+  2.50     2900.0  Elastomers with fiber fabric insertion 2-ply                                             |   ASME
+  2.75     3700.0  Elastomers with fiber fabric insertion 1-ply                                             |   ASME
+  1.75     1100.0  Vegetable fiber                                                                          |   ASME
+  2.50    10000.0  Spiral wound metal, fiber filled: Carbon                                                 |   ASME
+  3.00    10000.0  Spiral wound metal, Monel and Nickel-base alloys                                         |   ASME
+  2.50     2900.0  Corrugated metal, fiber inserted, or corr. (MJAF)  Soft Aluminum                         |   ASME
+  2.75     3700.0  Corrugated metal, fiber inserted, or corr. (MJAF)  Soft Copper or Brass                  |   ASME
+  3.00     4500.0  Corrugated metal, fiber inserted, or corr. (MJAF)  Iron of Soft Steel                    |   ASME
+  3.25     5500.0  Corrugated metal, fiber inserted, or corr. (MJAF)  Monel of 4%-6% chrome                 |   ASME   
+  3.50     6500.0  Corrugated metal, fiber inserted, or corr. (MJAF)  S/S and Nickel-base                   |   ASME
+  2.75     3700.0  Corrugated metal: Soft Aluminum                                                          |   ASME   
+  3.00     4500.0  Corrugated metal: Soft copper or brass                                                   |   ASME    
+  3.25     5500.0  Corrugated metal: Iron or soft steel                                                     |   ASME     
+  3.50     6500.0  Corrugated metal: Monel or 4%-6% chrome                                                  |   ASME
+  3.75     7600.0  Corrugated metal: S/S and nickel-base                                                    |   ASME
+  3.25     5500.0  Flat metal, jacketed mineral fiber filled: Soft Aluminum                                 |   ASME
+  3.50     6500.0  Flat metal, jacketed mineral fiber filled: Soft copper or brass                          |   ASME
+  3.75     7600.0  Flat metal, jacketed mineral fiber filled: Iron or soft steel                            |   ASME
+  3.50     8000.0  Flat metal, jacketed mineral fiber filled: Monel                                         |   ASME
+  3.75     9000.0  Flat metal, jacketed mineral fiber filled: 4%-6% chrome                                  |   ASME
+  3.75     9000.0  Flat metal, jacketed mineral fiber filled: S/S and nickel-base                           |   ASME
+  3.25     5500.0  Grooved metal: Soft Aluminum                                                             |   ASME   
+  3.50     6500.0  Grooved metal: Soft copper or brass                                                      |   ASME
+  3.75     7600.0  Grooved metal: Iron or soft steel                                                        |   ASME
+  3.75     9000.0  Grooved metal: Monel or 4%-6% chrome                                                     |   ASME
+  4.25    10100.0  Grooved metal: S/S and nickel-base                                                       |   ASME
+  4.00     8800.0  Solid flat metal: Soft Aluminum                                                          |   ASME
+  4.75    13000.0  Solid flat metal: Soft copper or brass                                                   |   ASME
+  5.50    18000.0  Solid flat metal: Iron or soft steel                                                     |   ASME
+  6.00    21800.0  Solid flat metal: Monel or 4%-6% chrome                                                  |   ASME
+  6.50    26000.0  Solid flat metal: S/S and nickel-base                                                    |   ASME
+  5.50    18000.0  Ring Joint: Iron or soft steel                                                           |   ASME
+  6.00    21800.0  Ring Joint: Monel or 4%-6% chrome                                                        |   ASME
+  6.50    26000.0  Ring Joint: S/S and nickel-base                                                          |   ASME
+;
+;                Flexitallic Gasket Factors
+;                --------------------------
+  3.00    10000.0  CG, CGI, R, RIR, Spiral Wound gaskets                                                    |   Flexitallic
+  3.00    10000.0  CG-RJ, CGI-RJ, Spiral Wound Ring gaskets                                                 |   Flexitallic
+  3.00    10000.0  HE-CGI, HE-CG, Spiral Wound gaskets for heat exchangers                                  |   Flexitallic
+  3.00    10000.0  Spiral Wound Styles M, MC and MCS for Boiler Manhole Assemblies                          |   Flexitallic
+  3.00    10000.0  Spiral Wound Style T for Boiler handhole and Tubecap Assemblies                          |   Flexitallic
+  3.00    10000.0  Baker gasket for HF Acid & Hazardous Chemical applications                               |   Flexitallic
+  3.00     5000.0  LS, LSI, Spiral Wound Low Stress gaskets                                                 |   Flexitallic
+  3.00     4200.0  Thermiculite 715: Coreless sheet, 1/16in thick (high temperature applications)           |   Flexitallic
+  3.00    10000.0  Thermiculite 735: Spiral Wound filler (high temperature)                                 |   Flexitallic
+  2.00     2500.0  Thermiculite 815: Tanged sheet, 1/16in thick (high temperature applications)             |   Flexitallic
+  3.00    10000.0  Thermiculite 835: Spiral Wound filler (high temperature)                                 |   Flexitallic
+  2.00     2500.0  Thermiculite 845: Flexpro (Kammprofile) facing (high temperature)                        |   Flexitallic
+  1.40     1885.0  Sigma 500, PTFE gasket: PTFE, Glass Microspheres  1/32in thick                           |   Flexitallic
+  1.40     2320.0  Sigma 511, PTFE gasket: PTFE, Silica 1/32in thick                                        |   Flexitallic
+  1.40     1885.0  Sigma 522, PTFE gasket: PTFE, Barium Sulfate 1/16in thick                                |   Flexitallic
+  1.40     2320.0  Sigma 533, PTFE gasket: PTFE, Barium Sulfate 1/32in thick.                               |   Flexitallic
+  1.40     1595.0  Sigma 588, PTFE gasket: PTFE  1/16in thick.                                              |   Flexitallic
+  1.40     1885.0  Sigma 599, PTFE gasket: PTFE, Glass Microspheres  1/16in thick                           |   Flexitallic
+  1.40     1595.0  Sigma 600, PTFE gasket: PTFE 1/32 - 1/4in thick                                          |   Flexitallic
+  3.20     2900.0  SF 2401, Compressed Fiber Sheet gaskets: Synthetic, NBR                                  |   Flexitallic
+  3.20     2900.0  SF 2420, Compressed Fiber Sheet gaskets: Synthetic, SBR                                  |   Flexitallic
+  3.70     3335.0  SF 3300, Compressed Fiber Sheet gaskets: Aramid, Glass, NBR                              |   Flexitallic
+  3.70     3335.0  SF 3500, Compressed Fiber Sheet gaskets: Aramid, Glass, NBR                              |   Flexitallic
+  3.70     3335.0  SF 5000, Compressed Fiber Sheet gaskets: Carbon, Aramid, NBR                             |   Flexitallic
+  2.00      900.0  Flexicarb NR, Compressed Fiber Sheet gaskets                                             |   Flexitallic
+  2.00      900.0  Flexicarb SR, Compressed Fiber Sheet gaskets: Graphite, Flat 316SS Core                  |   Flexitallic
+  2.00     2500.0  Flexicarb ST, Compressed Fiber Sheet gaskets: Graphite, Tanged 316SS Core                |   Flexitallic
+  2.00     2500.0  Flexpro (Kammprofile), facing material : Flexicarb Flexible Graphite                     |   Flexitallic
+  2.00     2500.0  Flexpro (Kammprofile), facing material : PTFE                                            |   Flexitallic
+  2.00     2500.0  Flexpro (Kammprofile), facing material : Soft Materials                                  |   Flexitallic
+  2.00     2500.0  MRG (Metal Reinforced Gasket) gasket                                                     |   Flexitallic
+  5.50    18000.0  RTJ (Ring type Joints), Iron or soft steel                                               |   Flexitallic
+  6.00    21800.0  RTJ (Ring type Joints), Monel or 4%-6% chrome                                            |   Flexitallic
+  6.50    26000.0  RTJ (Ring type Joints), Stainless steel or Nickel based alloys                           |   Flexitallic  
+;  
+;                  Lamons Gasket Factors
+;                  ---------------------
+  3.00    10000.0  Lamons SpiralSeal (W, WR, WRI-HTG) (Spiral Wound)                                        |   Lamons        
+  3.00     5000.0  Lamons Spiralseal WRI-LP (Spiral Wound, Low compression with corrosion protection)       |   Lamons
+  3.00     5000.0  Lamons Spiralseal WRI-LC (Spiral Wound, Low compression)                                 |   Lamons   
+  2.75     3700.0  Lamons Kammpro (LP-1, LP-2, LP-3) (Kammprofile)                                          |   Lamons   
+  2.75     3700.0  Lamons Kammpro-ORJ, Kammpro-HTG (Kammprofile)                                            |   Lamons   
+  2.75     3700.0  Lamons CMG (Corrugated Metal gasket with graphite layers)                                |   Lamons  
+  2.75     3700.0  Lamons CMGT (Corrugated Metal gasket with graphite layers and PTFE inner ring)           |   Lamons
+  2.75     3700.0  Lamons CMG-EX (Corrugated Metal gasket for thermal fluctuations)                         |   Lamons  
+  2.75     2500.0  Lamons CMG-PTFE (Corrugated Metal gasket with PTFE layers)                               |   Lamons  
+  2.00      900.0  Lamons LG-SS (Metal Reinforced Flexible Graphite)                                        |   Lamons  
+  2.00     2500.0  Lamons LG-TC (Metal Reinforced Flexible Graphite with tanged insert)                     |   Lamons
+;
+  4.00     2500.0  Garlock Compressed Non-Asbestos 700                                                      |   Garlock
+  4.00     1800.0  Garlock Compressed Non-Asbestos 2550 1/16 & Under                                        |   Garlock
+  7.00     3500.0  Garlock Compressed Non-Asbestos 2550 1/8                                                 |   Garlock
+ 10.00     5000.0  Garlock Compressed Non-Asbestos 2900 1/16 & Under                                        |   Garlock
+ 24.00     7000.0  Garlock Compressed Non-Asbestos 2900 1/8                                                 |   Garlock
+  6.00     4500.0  Garlock Compressed Non-Asbestos 2930 1/16 & Under                                        |   Garlock
+  4.50     3000.0  Garlock Compressed Non-Asbestos 2950 1/16 & Under                                        |   Garlock
+  7.00     4000.0  Garlock Compressed Non-Asbestos 2950 1/8                                                 |   Garlock
+  4.20     3050.0  Garlock Compressed Non-Asbestos 3000 1/16 & Under                                        |   Garlock
+  5.20     4400.0  Garlock Compressed Non-Asbestos 3000 1/8                                                 |   Garlock
+  3.50     2100.0  Garlock Compressed Non-Asbestos 3200/3400 1/16 & Under                                   |   Garlock
+  6.60     3000.0  Garlock Compressed Non-Asbestos 3000/3400 1/8                                            |   Garlock
+  2.10     3050.0  Garlock Compressed Non-Asbestos 3300 1/16 & Under                                        |   Garlock
+  4.00     3500.0  Garlock Compressed Non-Asbestos 3300 1/8                                                 |   Garlock
+  3.50     2800.0  Garlock Compressed Non-Asbestos 3700 1/16 & Under                                        |   Garlock
+  6.70     4200.0  Garlock Compressed Non-Asbestos 3700 1/8                                                 |   Garlock
+  8.10     2500.0  Garlock Compressed Non-Asbestos 3760 1/16 & Under                                        |   Garlock
+  7.40     2300.0  Garlock Compressed Non-Asbestos 3760 1/8                                                 |   Garlock
+  2.00     2000.0  Garlock Compressed Non-Asbestos 3800 1/16 & Under                                        |   Garlock
+  1.50     1800.0  Garlock Compressed Non-Asbestos CP-3900 1/16 & Under                                     |   Garlock
+  1.50     3600.0  Garlock Compressed Non-Asbestos CP-3900 1/8                                              |   Garlock
+  6.60     2600.0  Garlock Compressed Non-Asbestos IFG-5500 1/16 & Under                                    |   Garlock
+  6.60     3300.0  Garlock Compressed Non-Asbestos IFG-5500 1/8                                             |   Garlock
+  3.50     2400.0  Garlock Compressed Non-Asbestos IFG-5507 1/16 & Under                                    |   Garlock
+  5.50     3900.0  Garlock Compressed Non-Asbestos IFG-5507 1/8                                             |   Garlock
+  3.50     2350.0  Garlock Compressed Non-Asbestos HTC-9800 1/16 & Under                                    |   Garlock
+  8.00     3200.0  Garlock Compressed Non-Asbestos HTC-9800 1/8                                             |   Garlock
+  6.50     2550.0  Garlock Compressed Non-Asbestos HTC-9850 1/16 & Under                                    |   Garlock
+  8.00     2800.0  Garlock Compressed Non-Asbestos HTC-9850 1/8                                             |   Garlock
+  4.50     4100.0  Garlock Compressed Non-Asbestos G-9900   1/16 & Under                                    |   Garlock
+  6.00     4100.0  Garlock Compressed Non-Asbestos G-9900   1/8                                             |   Garlock
+ 11.40     4800.0  Garlock Compressed Non-Asbestos ST-706   1/16 & Under                                    |   Garlock
+ 22.00     6500.0  Garlock Compressed Non-Asbestos ST-706   1/8                                             |   Garlock
+  5.00     2750.0  Garlock GYLON Series Fawn 1/16 & Under                                                   |   Garlock
+  5.00     3500.0  Garlock GYLON Series Fawn 1/8                                                            |   Garlock
+  3.00     1650.0  Garlock GYLON Series 3504 Blue 1/16 & Under                                              |   Garlock
+  2.50     3000.0  Garlock GYLON Series 3504 Blue 1/8, 3/16, 1/4                                            |   Garlock
+  2.00     2350.0  Garlock GYLON Series 3510 Off-White 1/16 & Under                                         |   Garlock
+  2.00     2500.0  Garlock GYLON Series 3510 Off-White 1/8, 3/16, 1/4                                       |   Garlock
+  2.80     1650.0  Garlock GYLON Series 3530 Black 1/16 & Under                                             |   Garlock
+  2.00     1600.0  Garlock GYLON Series 3530 Black 1/8, 3/16, 1/4                                           |   Garlock
+  3.00     1700.0  Garlock GYLON Series 3540 1/16 & Under                                                   |   Garlock
+  3.00     2200.0  Garlock GYLON Series 3540 1/8                                                            |   Garlock
+  2.00     2200.0  Garlock GYLON Series 3540 3/16                                                           |   Garlock
+  2.00     2500.0  Garlock GYLON Series 3540 1/4                                                            |   Garlock
+  2.60     1500.0  Garlock GYLON Series 3545 1/16 & Under                                                   |   Garlock
+  2.00     2200.0  Garlock GYLON Series 3545 1/8                                                            |   Garlock
+  2.00     2200.0  Garlock GYLON Series 3545 3/16                                                           |   Garlock
+  7.00     3700.0  Garlock GYLON Series 3545 1/4                                                            |   Garlock
+  2.00      800.0  Garlock GYLON Series 3545 1/8 (in envelope)                                              |   Garlock
+  2.80     1400.0  Garlock ENVELON Series 3565 1/16 & Under                                                 |   Garlock
+  3.70     2300.0  Garlock ENVELON Series 3565 1/8                                                          |   Garlock
+  5.50     2800.0  Garlock ENVELON Series 3565 3/16                                                         |   Garlock
+  6.00     2800.0  Garlock ENVELON Series 3565 1/4                                                          |   Garlock
+  5.00     3500.0  Garlock ENVELON Series 3560 1/16 & Under                                                 |   Garlock
+  5.00     4000.0  Garlock ENVELON Series 3560 1/8                                                          |   Garlock
+  5.00     3500.0  Garlock ENVELON Series 3561 1/16 & Under                                                 |   Garlock
+  5.00     4000.0  Garlock ENVELON Series 3561 1/8                                                          |   Garlock
+  3.00     1650.0  Garlock GYLONGen2 3594 1/16 & Under                                                      |   Garlock
+  3.00     2500.0  Garlock GYLONGen2 3594 1/8                                                               |   Garlock
+  3.00     1500.0  Garlock PTFE 8764 1/16 & Under                                                           |   Garlock
+  3.00     1700.0  Garlock PTFE 8764 1/8                                                                    |   Garlock
