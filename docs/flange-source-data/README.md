@@ -15,8 +15,8 @@ Text data files from the owner's PV Elite installation, as uploaded on 2026-12-1
 | BoltData.txt | Bolt root areas and dimensions, TEMA and UNC series | Database fill: bolt root area |
 | FlangeGrades.txt | B16.5 material group names | Not read by the app (reference) |
 | GasketsApp2.txt | ASME VIII-1 Table 2-5.1 gasket factors m and y | Database fill: gasket type list on the page |
+| ANSI_A.TXT to ANSI_D.TXT | PV Elite flange drawing files (DXF text); three carry the software vendor's contact address | Not read by the app (reference) |
 
-Left out of this folder: ANSI_A.TXT to ANSI_D.TXT. They are PV Elite drawing files (not data the app uses), and three of them carry the software vendor's contact address.
 
 ## pvelite-cases/
 The owner's 9 PV Elite flange cases (.FLG, binary input files, PV Elite inputs only) and an empty flange leakage check log template, as uploaded on 2026-12-18 ("ASME Sec VIII Div I Flange Check.zip").
@@ -38,5 +38,5 @@ There are no PV Elite output reports for these cases, so they are a regression r
 | asme_viii_app2_flange_reference.md | The owner's ASME VIII-1 Appendix 2 reference notes: ASME II-D allowables and moduli, B16.5 data, as collected by another agent from unofficial copies. |
 | flange-material-table.json | The material table built from those notes by `scripts/flange-material-table-from-reference.mjs`; the page's built-in default (`src/workspace/flange-appendix2/flange-material-table-data.js`). |
 
-## Not saved here
-The owner's flange check workbook (the "source xlsx") is not in this folder: it names a client, a project and a document number.
+## workbook/
+`flange-leakage-check-workbook.xlsx`: the owner's flange leakage check workbook (the "source xlsx"), saved as uploaded at the owner's request on 2026-12-19. Its sheets (FLANGECHK, flange and gasket, bolt data, gasket, allowable stresses for flange and bolt, modulus of elasticity) are the source of the workbook input set on the flange page and of `src/core/flange-axisymmetric/appendix2-workbook-18in-cl300-case.json`. It carries the original project, client and document details.
