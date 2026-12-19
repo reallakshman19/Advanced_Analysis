@@ -1,0 +1,1435 @@
+{
+ "schema": "flange-page-comparison/v1",
+ "status": "REGRESSION_COMPARISON_NO_PVELITE_RESULTS",
+ "note": "PV Elite inputs only; no PV Elite results. Page results use the flange page model with the joint FEA off; \"page\" uses the hand J only, \"pageWithFeaRingTwist\" uses the page default (FEA ring twist beside J for thick hubs).",
+ "inputs": {
+  "file": "pvelite-flg-cases-decoded.json",
+  "sha256": "def747816c5f8680259c128f9e6559dc2d44a09aa1455027c46da67ee56fe6d0"
+ },
+ "repoHead": "faae4116b53e8a563d0669cc6e585f2e4d60685e",
+ "generatedBy": "page-comparison.mjs",
+ "records": [
+  {
+   "case": "Example 1 Inch #1500 CS",
+   "file": "1inch#1500.FLG",
+   "referenceId": "WN-RF-NPS1-CL1500",
+   "page": {
+    "flangeMaterial": "SA-105",
+    "boltMaterial": "SA-193 B7",
+    "gasketRow": "spiral-wound-metal-monel-and-nickel-base-alloys",
+    "designTempC": 300,
+    "ambientTempC": 21,
+    "P": 5.5,
+    "Fa": 500,
+    "Me": 1000,
+    "usesPlaceholders": false,
+    "usesTableInputs": true
+   },
+   "inputs": {
+    "Sfo": {
+     "pvelite": 129.18,
+     "page": 129.18,
+     "pct": 0
+    },
+    "Sfa": {
+     "pvelite": 137.89,
+     "page": 137.9,
+     "pct": 0
+    },
+    "Sb": {
+     "pvelite": 172.37,
+     "page": 172.37,
+     "pct": 0
+    },
+    "Sa": {
+     "pvelite": 172.37,
+     "page": 172.37,
+     "pct": 0
+    },
+    "Eop": {
+     "pvelite": 182710,
+     "page": 183373,
+     "pct": 0.36
+    },
+    "Eamb": {
+     "pvelite": 202016,
+     "page": 201327,
+     "pct": -0.34
+    },
+    "m": {
+     "pvelite": 3,
+     "page": 3,
+     "pct": 0
+    },
+    "y": {
+     "pvelite": 69,
+     "page": 68.95,
+     "pct": -0.07
+    }
+   },
+   "inputNotes": {
+    "Bolt allowable at design Sb": "SA-193 B7 at 300 deg C (572 deg F): 25 ksi; Table 3 Line 31, edition 2013 (checked unrevised in 2019 Metric), from the loaded table.",
+    "Bolt allowable at ambient Sa": "SA-193 B7 at 21 deg C (69.8 deg F): 25 ksi; Table 3 Line 31, edition 2013 (checked unrevised in 2019 Metric), from the loaded table.",
+    "Flange allowable at design Sfo": "SA-105 at 300 deg C (572 deg F): 18.736 ksi; Table 1A Line 32, edition 2013 (checked unrevised in 2019 Metric), from the loaded table.",
+    "Flange allowable at ambient Sfa": "SA-105 at 21 deg C (69.8 deg F): 20 ksi; Table 1A Line 32, edition 2013 (checked unrevised in 2019 Metric), from the loaded table.",
+    "Elastic modulus at design Eop": "Table TM-1 Carbon steels with C > 0.30% at 300 deg C (572 deg F): 26.596 x 10^6 psi; edition 2013, from the loaded table.",
+    "Elastic modulus at ambient Eamb": "Table TM-1 Carbon steels with C > 0.30% at 21 deg C (69.8 deg F): 29.2 x 10^6 psi (the 70 deg F value; the loaded table starts there); edition 2013, from the loaded table."
+   },
+   "results": {
+    "operating.SH": {
+     "pveliteInputs": 0.2478,
+     "page": 0.2459,
+     "baseline20261218": 0.2459
+    },
+    "operating.SR": {
+     "pveliteInputs": 0.2439,
+     "page": 0.2289,
+     "baseline20261218": 0.2289
+    },
+    "operating.ST": {
+     "pveliteInputs": 0.4753,
+     "page": 0.476,
+     "baseline20261218": 0.476
+    },
+    "operating.SA": {
+     "pveliteInputs": 0.4235,
+     "page": 0.4224,
+     "baseline20261218": 0.4224
+    },
+    "operating.boltStress": {
+     "pveliteInputs": 0.1253,
+     "page": 0.1253,
+     "baseline20261218": 0.1253
+    },
+    "seating.SH": {
+     "pveliteInputs": 0.5975,
+     "page": 0.6009,
+     "baseline20261218": 0.6009
+    },
+    "seating.SR": {
+     "pveliteInputs": 0.5883,
+     "page": 0.5593,
+     "baseline20261218": 0.5593
+    },
+    "seating.ST": {
+     "pveliteInputs": 1.1463,
+     "page": 1.163,
+     "baseline20261218": 1.163
+    },
+    "seating.SA": {
+     "pveliteInputs": 1.0213,
+     "page": 1.0322,
+     "baseline20261218": 1.0322
+    },
+    "seating.boltStress": {
+     "pveliteInputs": 0.1852,
+     "page": 0.185,
+     "baseline20261218": 0.1852
+    }
+   },
+   "governing": {
+    "pveliteInputs": {
+     "key": "seating.ST",
+     "ratio": 1.1463
+    },
+    "page": {
+     "key": "seating.ST",
+     "ratio": 1.163
+    },
+    "pageWithFeaRingTwist": {
+     "key": "seating.ST",
+     "ratio": 1.163
+    },
+    "baseline20261218": {
+     "key": "seating.ST",
+     "ratio": 1.163
+    }
+   },
+   "allPass": {
+    "pveliteInputs": false,
+    "page": false,
+    "pageWithFeaRingTwist": false,
+    "baseline20261218": false
+   },
+   "J": {
+    "pveliteInputs": {
+     "op": 0.0561,
+     "seat": 0.1307
+    },
+    "page": {
+     "op": 0.0578,
+     "seat": 0.1373
+    }
+   },
+   "boltAreaAdequate": {
+    "pveliteInputs": true,
+    "page": true
+   },
+   "referenceResult": "NOT_SUPPLIED"
+  },
+  {
+   "case": "Example 1 Inch #600 CS",
+   "file": "1inch#600.FLG",
+   "referenceId": "WN-RF-NPS1-CL600",
+   "page": {
+    "flangeMaterial": "SA-105",
+    "boltMaterial": "SA-193 B7",
+    "gasketRow": "spiral-wound-metal-monel-and-nickel-base-alloys",
+    "designTempC": 300,
+    "ambientTempC": 21,
+    "P": 5.5,
+    "Fa": 200,
+    "Me": 600,
+    "usesPlaceholders": false,
+    "usesTableInputs": true
+   },
+   "inputs": {
+    "Sfo": {
+     "pvelite": 129.18,
+     "page": 129.18,
+     "pct": 0
+    },
+    "Sfa": {
+     "pvelite": 137.89,
+     "page": 137.9,
+     "pct": 0
+    },
+    "Sb": {
+     "pvelite": 172.37,
+     "page": 172.37,
+     "pct": 0
+    },
+    "Sa": {
+     "pvelite": 172.37,
+     "page": 172.37,
+     "pct": 0
+    },
+    "Eop": {
+     "pvelite": 182710,
+     "page": 183373,
+     "pct": 0.36
+    },
+    "Eamb": {
+     "pvelite": 202016,
+     "page": 201327,
+     "pct": -0.34
+    },
+    "m": {
+     "pvelite": 3,
+     "page": 3,
+     "pct": 0
+    },
+    "y": {
+     "pvelite": 69,
+     "page": 68.95,
+     "pct": -0.07
+    }
+   },
+   "inputNotes": {
+    "Bolt allowable at design Sb": "SA-193 B7 at 300 deg C (572 deg F): 25 ksi; Table 3 Line 31, edition 2013 (checked unrevised in 2019 Metric), from the loaded table.",
+    "Bolt allowable at ambient Sa": "SA-193 B7 at 21 deg C (69.8 deg F): 25 ksi; Table 3 Line 31, edition 2013 (checked unrevised in 2019 Metric), from the loaded table.",
+    "Flange allowable at design Sfo": "SA-105 at 300 deg C (572 deg F): 18.736 ksi; Table 1A Line 32, edition 2013 (checked unrevised in 2019 Metric), from the loaded table.",
+    "Flange allowable at ambient Sfa": "SA-105 at 21 deg C (69.8 deg F): 20 ksi; Table 1A Line 32, edition 2013 (checked unrevised in 2019 Metric), from the loaded table.",
+    "Elastic modulus at design Eop": "Table TM-1 Carbon steels with C > 0.30% at 300 deg C (572 deg F): 26.596 x 10^6 psi; edition 2013, from the loaded table.",
+    "Elastic modulus at ambient Eamb": "Table TM-1 Carbon steels with C > 0.30% at 21 deg C (69.8 deg F): 29.2 x 10^6 psi (the 70 deg F value; the loaded table starts there); edition 2013, from the loaded table."
+   },
+   "results": {
+    "operating.SH": {
+     "pveliteInputs": 0.4541,
+     "page": 0.4555,
+     "baseline20261218": 0.4555
+    },
+    "operating.SR": {
+     "pveliteInputs": 0.9745,
+     "page": 1.0334,
+     "baseline20261218": 1.0334
+    },
+    "operating.ST": {
+     "pveliteInputs": 0.6118,
+     "page": 0.6015,
+     "baseline20261218": 0.6015
+    },
+    "operating.SA": {
+     "pveliteInputs": 0.8278,
+     "page": 0.8583,
+     "baseline20261218": 0.8583
+    },
+    "operating.boltStress": {
+     "pveliteInputs": 0.2595,
+     "page": 0.2598,
+     "baseline20261218": 0.2598
+    },
+    "seating.SH": {
+     "pveliteInputs": 0.7394,
+     "page": 0.7256,
+     "baseline20261218": 0.7256
+    },
+    "seating.SR": {
+     "pveliteInputs": 1.5868,
+     "page": 1.6463,
+     "baseline20261218": 1.6463
+    },
+    "seating.ST": {
+     "pveliteInputs": 0.9961,
+     "page": 0.9582,
+     "baseline20261218": 0.9582
+    },
+    "seating.SA": {
+     "pveliteInputs": 1.3479,
+     "page": 1.3674,
+     "baseline20261218": 1.3674
+    },
+    "seating.boltStress": {
+     "pveliteInputs": 0.3837,
+     "page": 0.3838,
+     "baseline20261218": 0.3841
+    }
+   },
+   "governing": {
+    "pveliteInputs": {
+     "key": "seating.SR",
+     "ratio": 1.5868
+    },
+    "page": {
+     "key": "seating.SR",
+     "ratio": 1.6463
+    },
+    "pageWithFeaRingTwist": {
+     "key": "seating.SR",
+     "ratio": 1.6463
+    },
+    "baseline20261218": {
+     "key": "seating.SR",
+     "ratio": 1.6463
+    }
+   },
+   "allPass": {
+    "pveliteInputs": false,
+    "page": false,
+    "pageWithFeaRingTwist": false,
+    "baseline20261218": false
+   },
+   "J": {
+    "pveliteInputs": {
+     "op": 0.0916,
+     "seat": 0.144
+    },
+    "page": {
+     "op": 0.085,
+     "seat": 0.1316
+    }
+   },
+   "boltAreaAdequate": {
+    "pveliteInputs": true,
+    "page": true
+   },
+   "referenceResult": "NOT_SUPPLIED"
+  },
+  {
+   "case": "Example 1.5 Inch #1500 CS",
+   "file": "1.5inch#1500.FLG",
+   "referenceId": "WN-RF-NPS1+1/2-CL1500",
+   "page": {
+    "flangeMaterial": "SA-105",
+    "boltMaterial": "SA-193 B7",
+    "gasketRow": "spiral-wound-metal-monel-and-nickel-base-alloys",
+    "designTempC": 300,
+    "ambientTempC": 21,
+    "P": 5.5,
+    "Fa": 1200,
+    "Me": 4800,
+    "usesPlaceholders": false,
+    "usesTableInputs": true
+   },
+   "inputs": {
+    "Sfo": {
+     "pvelite": 129.18,
+     "page": 129.18,
+     "pct": 0
+    },
+    "Sfa": {
+     "pvelite": 137.89,
+     "page": 137.9,
+     "pct": 0
+    },
+    "Sb": {
+     "pvelite": 172.37,
+     "page": 172.37,
+     "pct": 0
+    },
+    "Sa": {
+     "pvelite": 172.37,
+     "page": 172.37,
+     "pct": 0
+    },
+    "Eop": {
+     "pvelite": 182710,
+     "page": 183373,
+     "pct": 0.36
+    },
+    "Eamb": {
+     "pvelite": 202016,
+     "page": 201327,
+     "pct": -0.34
+    },
+    "m": {
+     "pvelite": 3,
+     "page": 3,
+     "pct": 0
+    },
+    "y": {
+     "pvelite": 69,
+     "page": 68.95,
+     "pct": -0.07
+    }
+   },
+   "inputNotes": {
+    "Bolt allowable at design Sb": "SA-193 B7 at 300 deg C (572 deg F): 25 ksi; Table 3 Line 31, edition 2013 (checked unrevised in 2019 Metric), from the loaded table.",
+    "Bolt allowable at ambient Sa": "SA-193 B7 at 21 deg C (69.8 deg F): 25 ksi; Table 3 Line 31, edition 2013 (checked unrevised in 2019 Metric), from the loaded table.",
+    "Flange allowable at design Sfo": "SA-105 at 300 deg C (572 deg F): 18.736 ksi; Table 1A Line 32, edition 2013 (checked unrevised in 2019 Metric), from the loaded table.",
+    "Flange allowable at ambient Sfa": "SA-105 at 21 deg C (69.8 deg F): 20 ksi; Table 1A Line 32, edition 2013 (checked unrevised in 2019 Metric), from the loaded table.",
+    "Elastic modulus at design Eop": "Table TM-1 Carbon steels with C > 0.30% at 300 deg C (572 deg F): 26.596 x 10^6 psi; edition 2013, from the loaded table.",
+    "Elastic modulus at ambient Eamb": "Table TM-1 Carbon steels with C > 0.30% at 21 deg C (69.8 deg F): 29.2 x 10^6 psi (the 70 deg F value; the loaded table starts there); edition 2013, from the loaded table."
+   },
+   "results": {
+    "operating.SH": {
+     "pveliteInputs": 0.6373,
+     "page": 0.5889,
+     "baseline20261218": 0.5889
+    },
+    "operating.SR": {
+     "pveliteInputs": 0.4407,
+     "page": 0.5232,
+     "baseline20261218": 0.5232
+    },
+    "operating.ST": {
+     "pveliteInputs": 0.9753,
+     "page": 0.9818,
+     "baseline20261218": 0.9818
+    },
+    "operating.SA": {
+     "pveliteInputs": 0.9656,
+     "page": 0.9326,
+     "baseline20261218": 0.9325
+    },
+    "operating.boltStress": {
+     "pveliteInputs": 0.1983,
+     "page": 0.1986,
+     "baseline20261218": 0.1986
+    },
+    "seating.SH": {
+     "pveliteInputs": 1.0405,
+     "page": 0.918,
+     "baseline20261218": 0.918
+    },
+    "seating.SR": {
+     "pveliteInputs": 0.7195,
+     "page": 0.8156,
+     "baseline20261218": 0.8156
+    },
+    "seating.ST": {
+     "pveliteInputs": 1.5922,
+     "page": 1.5304,
+     "baseline20261218": 1.5304
+    },
+    "seating.SA": {
+     "pveliteInputs": 1.5765,
+     "page": 1.4537,
+     "baseline20261218": 1.4537
+    },
+    "seating.boltStress": {
+     "pveliteInputs": 0.2873,
+     "page": 0.2874,
+     "baseline20261218": 0.2876
+    }
+   },
+   "governing": {
+    "pveliteInputs": {
+     "key": "seating.ST",
+     "ratio": 1.5922
+    },
+    "page": {
+     "key": "seating.ST",
+     "ratio": 1.5304
+    },
+    "pageWithFeaRingTwist": {
+     "key": "seating.ST",
+     "ratio": 1.5304
+    },
+    "baseline20261218": {
+     "key": "seating.ST",
+     "ratio": 1.5304
+    }
+   },
+   "allPass": {
+    "pveliteInputs": false,
+    "page": false,
+    "pageWithFeaRingTwist": false,
+    "baseline20261218": false
+   },
+   "J": {
+    "pveliteInputs": {
+     "op": 0.1721,
+     "seat": 0.2712
+    },
+    "page": {
+     "op": 0.1586,
+     "seat": 0.2404
+    }
+   },
+   "boltAreaAdequate": {
+    "pveliteInputs": false,
+    "page": false
+   },
+   "referenceResult": "NOT_SUPPLIED"
+  },
+  {
+   "case": "Example 1.5 Inch #600 CS",
+   "file": "1.5inch#600.FLG",
+   "referenceId": "WN-RF-NPS1+1/2-CL600",
+   "page": {
+    "flangeMaterial": "SA-105",
+    "boltMaterial": "SA-193 B7",
+    "gasketRow": "spiral-wound-metal-monel-and-nickel-base-alloys",
+    "designTempC": 300,
+    "ambientTempC": 21,
+    "P": 5.5,
+    "Fa": 1000,
+    "Me": 4700,
+    "usesPlaceholders": false,
+    "usesTableInputs": true
+   },
+   "inputs": {
+    "Sfo": {
+     "pvelite": 129.18,
+     "page": 129.18,
+     "pct": 0
+    },
+    "Sfa": {
+     "pvelite": 137.89,
+     "page": 137.9,
+     "pct": 0
+    },
+    "Sb": {
+     "pvelite": 172.37,
+     "page": 172.37,
+     "pct": 0
+    },
+    "Sa": {
+     "pvelite": 172.37,
+     "page": 172.37,
+     "pct": 0
+    },
+    "Eop": {
+     "pvelite": 182710,
+     "page": 183373,
+     "pct": 0.36
+    },
+    "Eamb": {
+     "pvelite": 202016,
+     "page": 201327,
+     "pct": -0.34
+    },
+    "m": {
+     "pvelite": 3,
+     "page": 3,
+     "pct": 0
+    },
+    "y": {
+     "pvelite": 69,
+     "page": 68.95,
+     "pct": -0.07
+    }
+   },
+   "inputNotes": {
+    "Bolt allowable at design Sb": "SA-193 B7 at 300 deg C (572 deg F): 25 ksi; Table 3 Line 31, edition 2013 (checked unrevised in 2019 Metric), from the loaded table.",
+    "Bolt allowable at ambient Sa": "SA-193 B7 at 21 deg C (69.8 deg F): 25 ksi; Table 3 Line 31, edition 2013 (checked unrevised in 2019 Metric), from the loaded table.",
+    "Flange allowable at design Sfo": "SA-105 at 300 deg C (572 deg F): 18.736 ksi; Table 1A Line 32, edition 2013 (checked unrevised in 2019 Metric), from the loaded table.",
+    "Flange allowable at ambient Sfa": "SA-105 at 21 deg C (69.8 deg F): 20 ksi; Table 1A Line 32, edition 2013 (checked unrevised in 2019 Metric), from the loaded table.",
+    "Elastic modulus at design Eop": "Table TM-1 Carbon steels with C > 0.30% at 300 deg C (572 deg F): 26.596 x 10^6 psi; edition 2013, from the loaded table.",
+    "Elastic modulus at ambient Eamb": "Table TM-1 Carbon steels with C > 0.30% at 21 deg C (69.8 deg F): 29.2 x 10^6 psi (the 70 deg F value; the loaded table starts there); edition 2013, from the loaded table."
+   },
+   "results": {
+    "operating.SH": {
+     "pveliteInputs": 1.242,
+     "page": 1.2699,
+     "baseline20261218": 1.2699
+    },
+    "operating.SR": {
+     "pveliteInputs": 1.8927,
+     "page": 2.1621,
+     "baseline20261218": 2.1621
+    },
+    "operating.ST": {
+     "pveliteInputs": 1.5316,
+     "page": 1.4963,
+     "baseline20261218": 1.4963
+    },
+    "operating.SA": {
+     "pveliteInputs": 1.8778,
+     "page": 2.0335,
+     "baseline20261218": 2.0335
+    },
+    "operating.boltStress": {
+     "pveliteInputs": 0.3126,
+     "page": 0.3126,
+     "baseline20261218": 0.3126
+    },
+    "seating.SH": {
+     "pveliteInputs": 1.3225,
+     "page": 1.2802,
+     "baseline20261218": 1.2802
+    },
+    "seating.SR": {
+     "pveliteInputs": 2.0155,
+     "page": 2.1795,
+     "baseline20261218": 2.1795
+    },
+    "seating.ST": {
+     "pveliteInputs": 1.6309,
+     "page": 1.5083,
+     "baseline20261218": 1.5083
+    },
+    "seating.SA": {
+     "pveliteInputs": 1.9996,
+     "page": 2.0498,
+     "baseline20261218": 2.0499
+    },
+    "seating.boltStress": {
+     "pveliteInputs": 0.3952,
+     "page": 0.3949,
+     "baseline20261218": 0.3952
+    }
+   },
+   "governing": {
+    "pveliteInputs": {
+     "key": "seating.SR",
+     "ratio": 2.0155
+    },
+    "page": {
+     "key": "seating.SR",
+     "ratio": 2.1795
+    },
+    "pageWithFeaRingTwist": {
+     "key": "seating.SR",
+     "ratio": 2.1795
+    },
+    "baseline20261218": {
+     "key": "seating.SR",
+     "ratio": 2.1795
+    }
+   },
+   "allPass": {
+    "pveliteInputs": false,
+    "page": false,
+    "pageWithFeaRingTwist": false,
+    "baseline20261218": false
+   },
+   "J": {
+    "pveliteInputs": {
+     "op": 0.2823,
+     "seat": 0.2902
+    },
+    "page": {
+     "op": 0.2527,
+     "seat": 0.2477
+    }
+   },
+   "boltAreaAdequate": {
+    "pveliteInputs": false,
+    "page": false
+   },
+   "referenceResult": "NOT_SUPPLIED"
+  },
+  {
+   "case": "Example 3 Inch #150 SS",
+   "file": "3inch#150.FLG",
+   "referenceId": "WN-RF-NPS3-CL150",
+   "page": {
+    "flangeMaterial": "SA-105",
+    "boltMaterial": "SA-193 B7",
+    "gasketRow": "spiral-wound-metal-monel-and-nickel-base-alloys",
+    "designTempC": 120,
+    "ambientTempC": 21,
+    "P": 1.2,
+    "Fa": 0,
+    "Me": 0,
+    "usesPlaceholders": false,
+    "usesTableInputs": true
+   },
+   "inputs": {
+    "Sfo": {
+     "pvelite": 137.89,
+     "page": 137.9,
+     "pct": 0
+    },
+    "Sfa": {
+     "pvelite": 137.89,
+     "page": 137.9,
+     "pct": 0
+    },
+    "Sb": {
+     "pvelite": 172.37,
+     "page": 172.37,
+     "pct": 0
+    },
+    "Sa": {
+     "pvelite": 172.37,
+     "page": 172.37,
+     "pct": 0
+    },
+    "Eop": {
+     "pvelite": 196910,
+     "page": 195535,
+     "pct": -0.7
+    },
+    "Eamb": {
+     "pvelite": 203760,
+     "page": 201327,
+     "pct": -1.19
+    },
+    "m": {
+     "pvelite": 3,
+     "page": 3,
+     "pct": 0
+    },
+    "y": {
+     "pvelite": 69,
+     "page": 68.95,
+     "pct": -0.07
+    }
+   },
+   "inputNotes": {
+    "Bolt allowable at design Sb": "SA-193 B7 at 120 deg C (248 deg F): 25 ksi; Table 3 Line 31, edition 2013 (checked unrevised in 2019 Metric), from the loaded table.",
+    "Bolt allowable at ambient Sa": "SA-193 B7 at 21 deg C (69.8 deg F): 25 ksi; Table 3 Line 31, edition 2013 (checked unrevised in 2019 Metric), from the loaded table.",
+    "Flange allowable at design Sfo": "SA-105 at 120 deg C (248 deg F): 20 ksi; Table 1A Line 32, edition 2013 (checked unrevised in 2019 Metric), from the loaded table.",
+    "Flange allowable at ambient Sfa": "SA-105 at 21 deg C (69.8 deg F): 20 ksi; Table 1A Line 32, edition 2013 (checked unrevised in 2019 Metric), from the loaded table.",
+    "Elastic modulus at design Eop": "Table TM-1 Carbon steels with C > 0.30% at 120 deg C (248 deg F): 28.36 x 10^6 psi; edition 2013, from the loaded table.",
+    "Elastic modulus at ambient Eamb": "Table TM-1 Carbon steels with C > 0.30% at 21 deg C (69.8 deg F): 29.2 x 10^6 psi (the 70 deg F value; the loaded table starts there); edition 2013, from the loaded table."
+   },
+   "results": {
+    "operating.SH": {
+     "pveliteInputs": 0.1446,
+     "page": 0.1387,
+     "baseline20261218": 0.1387
+    },
+    "operating.SR": {
+     "pveliteInputs": 0.1656,
+     "page": 0.1763,
+     "baseline20261218": 0.1763
+    },
+    "operating.ST": {
+     "pveliteInputs": 0.1214,
+     "page": 0.1127,
+     "baseline20261218": 0.1128
+    },
+    "operating.SA": {
+     "pveliteInputs": 0.1913,
+     "page": 0.1921,
+     "baseline20261218": 0.1921
+    },
+    "operating.boltStress": {
+     "pveliteInputs": 0.2632,
+     "page": 0.2632,
+     "baseline20261218": 0.2632
+    },
+    "seating.SH": {
+     "pveliteInputs": 0.523,
+     "page": 0.4973,
+     "baseline20261218": 0.4975
+    },
+    "seating.SR": {
+     "pveliteInputs": 0.5991,
+     "page": 0.632,
+     "baseline20261218": 0.6323
+    },
+    "seating.ST": {
+     "pveliteInputs": 0.4392,
+     "page": 0.4043,
+     "baseline20261218": 0.4045
+    },
+    "seating.SA": {
+     "pveliteInputs": 0.6918,
+     "page": 0.689,
+     "baseline20261218": 0.6893
+    },
+    "seating.boltStress": {
+     "pveliteInputs": 1.2804,
+     "page": 1.2795,
+     "baseline20261218": 1.2804
+    }
+   },
+   "governing": {
+    "pveliteInputs": {
+     "key": "seating.boltStress",
+     "ratio": 1.2804
+    },
+    "page": {
+     "key": "seating.boltStress",
+     "ratio": 1.2795
+    },
+    "pageWithFeaRingTwist": {
+     "key": "seating.boltStress",
+     "ratio": 1.2795
+    },
+    "baseline20261218": {
+     "key": "seating.boltStress",
+     "ratio": 1.2804
+    }
+   },
+   "allPass": {
+    "pveliteInputs": false,
+    "page": false,
+    "pageWithFeaRingTwist": false,
+    "baseline20261218": false
+   },
+   "J": {
+    "pveliteInputs": {
+     "op": 0.0356,
+     "seat": 0.1246
+    },
+    "page": {
+     "op": 0.0315,
+     "seat": 0.1098
+    }
+   },
+   "boltAreaAdequate": {
+    "pveliteInputs": false,
+    "page": false
+   },
+   "referenceResult": "NOT_SUPPLIED"
+  },
+  {
+   "case": "Example 4 Inch #150 CS",
+   "file": "4 Inch 150 CS.FLG",
+   "referenceId": "WN-RF-NPS4-CL150",
+   "page": {
+    "flangeMaterial": "SA-105",
+    "boltMaterial": "SA-193 B7",
+    "gasketRow": "spiral-wound-metal-fiber-filled-carbon",
+    "designTempC": 185,
+    "ambientTempC": 21,
+    "P": 0.5,
+    "Fa": 5100,
+    "Me": 5500,
+    "usesPlaceholders": false,
+    "usesTableInputs": true
+   },
+   "inputs": {
+    "Sfo": {
+     "pvelite": 137.89,
+     "page": 137.9,
+     "pct": 0
+    },
+    "Sfa": {
+     "pvelite": 137.89,
+     "page": 137.9,
+     "pct": 0
+    },
+    "Sb": {
+     "pvelite": 172.37,
+     "page": 172.37,
+     "pct": 0
+    },
+    "Sa": {
+     "pvelite": 172.37,
+     "page": 172.37,
+     "pct": 0
+    },
+    "Eop": {
+     "pvelite": 184220,
+     "page": 191950,
+     "pct": 4.2
+    },
+    "Eamb": {
+     "pvelite": 195490,
+     "page": 201327,
+     "pct": 2.99
+    },
+    "m": {
+     "pvelite": 2.5,
+     "page": 2.5,
+     "pct": 0
+    },
+    "y": {
+     "pvelite": 69,
+     "page": 68.95,
+     "pct": -0.07
+    }
+   },
+   "inputNotes": {
+    "Bolt allowable at design Sb": "SA-193 B7 at 185 deg C (365 deg F): 25 ksi; Table 3 Line 31, edition 2013 (checked unrevised in 2019 Metric), from the loaded table.",
+    "Bolt allowable at ambient Sa": "SA-193 B7 at 21 deg C (69.8 deg F): 25 ksi; Table 3 Line 31, edition 2013 (checked unrevised in 2019 Metric), from the loaded table.",
+    "Flange allowable at design Sfo": "SA-105 at 185 deg C (365 deg F): 20 ksi; Table 1A Line 32, edition 2013 (checked unrevised in 2019 Metric), from the loaded table.",
+    "Flange allowable at ambient Sfa": "SA-105 at 21 deg C (69.8 deg F): 20 ksi; Table 1A Line 32, edition 2013 (checked unrevised in 2019 Metric), from the loaded table.",
+    "Elastic modulus at design Eop": "Table TM-1 Carbon steels with C > 0.30% at 185 deg C (365 deg F): 27.84 x 10^6 psi; edition 2013, from the loaded table.",
+    "Elastic modulus at ambient Eamb": "Table TM-1 Carbon steels with C > 0.30% at 21 deg C (69.8 deg F): 29.2 x 10^6 psi (the 70 deg F value; the loaded table starts there); edition 2013, from the loaded table."
+   },
+   "results": {
+    "operating.SH": {
+     "pveliteInputs": 0.6237,
+     "page": 0.6805,
+     "baseline20261218": 0.6805
+    },
+    "operating.SR": {
+     "pveliteInputs": 0.9832,
+     "page": 0.9437,
+     "baseline20261218": 0.9437
+    },
+    "operating.ST": {
+     "pveliteInputs": 0.497,
+     "page": 0.494,
+     "baseline20261218": 0.494
+    },
+    "operating.SA": {
+     "pveliteInputs": 0.9594,
+     "page": 0.9822,
+     "baseline20261218": 0.9822
+    },
+    "operating.boltStress": {
+     "pveliteInputs": 0.0755,
+     "page": 0.0756,
+     "baseline20261218": 0.0756
+    },
+    "seating.SH": {
+     "pveliteInputs": 0.6304,
+     "page": 0.7041,
+     "baseline20261218": 0.7041
+    },
+    "seating.SR": {
+     "pveliteInputs": 0.9937,
+     "page": 0.9765,
+     "baseline20261218": 0.9765
+    },
+    "seating.ST": {
+     "pveliteInputs": 0.5023,
+     "page": 0.5112,
+     "baseline20261218": 0.5112
+    },
+    "seating.SA": {
+     "pveliteInputs": 0.9696,
+     "page": 1.0163,
+     "baseline20261218": 1.0164
+    },
+    "seating.boltStress": {
+     "pveliteInputs": 0.9314,
+     "page": 0.9329,
+     "baseline20261218": 0.9336
+    }
+   },
+   "governing": {
+    "pveliteInputs": {
+     "key": "seating.SR",
+     "ratio": 0.9937
+    },
+    "page": {
+     "key": "seating.SA",
+     "ratio": 1.0163
+    },
+    "pageWithFeaRingTwist": {
+     "key": "seating.SA",
+     "ratio": 1.0163
+    },
+    "baseline20261218": {
+     "key": "seating.SA",
+     "ratio": 1.0164
+    }
+   },
+   "allPass": {
+    "pveliteInputs": true,
+    "page": false,
+    "pageWithFeaRingTwist": false,
+    "baseline20261218": false
+   },
+   "J": {
+    "pveliteInputs": {
+     "op": 0.2135,
+     "seat": 0.2034
+    },
+    "page": {
+     "op": 0.2103,
+     "seat": 0.2074
+    }
+   },
+   "boltAreaAdequate": {
+    "pveliteInputs": true,
+    "page": true
+   },
+   "referenceResult": "NOT_SUPPLIED"
+  },
+  {
+   "case": "Example 4 Inch #600 CS",
+   "file": "SRU6_038_FLG.FLG",
+   "referenceId": "WN-RF-NPS4-CL600",
+   "page": {
+    "flangeMaterial": "SA-105",
+    "boltMaterial": "SA-193 B7",
+    "gasketRow": "spiral-wound-metal-monel-and-nickel-base-alloys",
+    "designTempC": 300,
+    "ambientTempC": 21,
+    "P": 5.5,
+    "Fa": 2400,
+    "Me": 3100,
+    "usesPlaceholders": false,
+    "usesTableInputs": true
+   },
+   "inputs": {
+    "Sfo": {
+     "pvelite": 129.18,
+     "page": 129.18,
+     "pct": 0
+    },
+    "Sfa": {
+     "pvelite": 137.89,
+     "page": 137.9,
+     "pct": 0
+    },
+    "Sb": {
+     "pvelite": 172.37,
+     "page": 172.37,
+     "pct": 0
+    },
+    "Sa": {
+     "pvelite": 172.37,
+     "page": 172.37,
+     "pct": 0
+    },
+    "Eop": {
+     "pvelite": 185250,
+     "page": 183373,
+     "pct": -1.01
+    },
+    "Eamb": {
+     "pvelite": 203700,
+     "page": 201327,
+     "pct": -1.16
+    },
+    "m": {
+     "pvelite": 3,
+     "page": 3,
+     "pct": 0
+    },
+    "y": {
+     "pvelite": 69,
+     "page": 68.95,
+     "pct": -0.07
+    }
+   },
+   "inputNotes": {
+    "Bolt allowable at design Sb": "SA-193 B7 at 300 deg C (572 deg F): 25 ksi; Table 3 Line 31, edition 2013 (checked unrevised in 2019 Metric), from the loaded table.",
+    "Bolt allowable at ambient Sa": "SA-193 B7 at 21 deg C (69.8 deg F): 25 ksi; Table 3 Line 31, edition 2013 (checked unrevised in 2019 Metric), from the loaded table.",
+    "Flange allowable at design Sfo": "SA-105 at 300 deg C (572 deg F): 18.736 ksi; Table 1A Line 32, edition 2013 (checked unrevised in 2019 Metric), from the loaded table.",
+    "Flange allowable at ambient Sfa": "SA-105 at 21 deg C (69.8 deg F): 20 ksi; Table 1A Line 32, edition 2013 (checked unrevised in 2019 Metric), from the loaded table.",
+    "Elastic modulus at design Eop": "Table TM-1 Carbon steels with C > 0.30% at 300 deg C (572 deg F): 26.596 x 10^6 psi; edition 2013, from the loaded table.",
+    "Elastic modulus at ambient Eamb": "Table TM-1 Carbon steels with C > 0.30% at 21 deg C (69.8 deg F): 29.2 x 10^6 psi (the 70 deg F value; the loaded table starts there); edition 2013, from the loaded table."
+   },
+   "results": {
+    "operating.SH": {
+     "pveliteInputs": 0.3854,
+     "page": 0.3878,
+     "baseline20261218": 0.3878
+    },
+    "operating.SR": {
+     "pveliteInputs": 0.5615,
+     "page": 0.5237,
+     "baseline20261218": 0.5237
+    },
+    "operating.ST": {
+     "pveliteInputs": 0.3886,
+     "page": 0.4091,
+     "baseline20261218": 0.4091
+    },
+    "operating.SA": {
+     "pveliteInputs": 0.5698,
+     "page": 0.5527,
+     "baseline20261218": 0.5527
+    },
+    "operating.boltStress": {
+     "pveliteInputs": 0.4677,
+     "page": 0.4677,
+     "baseline20261218": 0.4677
+    },
+    "seating.SH": {
+     "pveliteInputs": 0.4488,
+     "page": 0.4598,
+     "baseline20261218": 0.4598
+    },
+    "seating.SR": {
+     "pveliteInputs": 0.6539,
+     "page": 0.621,
+     "baseline20261218": 0.621
+    },
+    "seating.ST": {
+     "pveliteInputs": 0.4525,
+     "page": 0.4851,
+     "baseline20261218": 0.4851
+    },
+    "seating.SA": {
+     "pveliteInputs": 0.6635,
+     "page": 0.6554,
+     "baseline20261218": 0.6554
+    },
+    "seating.boltStress": {
+     "pveliteInputs": 0.5297,
+     "page": 0.5293,
+     "baseline20261218": 0.5297
+    }
+   },
+   "governing": {
+    "pveliteInputs": {
+     "key": "seating.SA",
+     "ratio": 0.6635
+    },
+    "page": {
+     "key": "seating.SA",
+     "ratio": 0.6554
+    },
+    "pageWithFeaRingTwist": {
+     "key": "seating.SA",
+     "ratio": 0.6554
+    },
+    "baseline20261218": {
+     "key": "seating.SA",
+     "ratio": 0.6554
+    }
+   },
+   "allPass": {
+    "pveliteInputs": true,
+    "page": true,
+    "pageWithFeaRingTwist": true,
+    "baseline20261218": true
+   },
+   "J": {
+    "pveliteInputs": {
+     "op": 0.1156,
+     "seat": 0.1307
+    },
+    "page": {
+     "op": 0.1294,
+     "seat": 0.1492
+    }
+   },
+   "boltAreaAdequate": {
+    "pveliteInputs": true,
+    "page": true
+   },
+   "referenceResult": "NOT_SUPPLIED"
+  },
+  {
+   "case": "Example 6 Inch #150 SS",
+   "file": "6 Inch 150 SS.FLG",
+   "referenceId": "WN-RF-NPS6-CL150",
+   "page": {
+    "flangeMaterial": "SA-182 F304",
+    "boltMaterial": "SA-193 B7",
+    "gasketRow": "spiral-wound-metal-monel-and-nickel-base-alloys",
+    "designTempC": 360,
+    "ambientTempC": 21,
+    "P": 0.5,
+    "Fa": 8700,
+    "Me": 6000,
+    "usesPlaceholders": false,
+    "usesTableInputs": true
+   },
+   "inputs": {
+    "Sfo": {
+     "pvelite": 81.5,
+     "page": 81.5,
+     "pct": 0
+    },
+    "Sfa": {
+     "pvelite": 137.89,
+     "page": 137.9,
+     "pct": 0
+    },
+    "Sb": {
+     "pvelite": 172.37,
+     "page": 172.37,
+     "pct": 0
+    },
+    "Sa": {
+     "pvelite": 172.37,
+     "page": 172.37,
+     "pct": 0
+    },
+    "Eop": {
+     "pvelite": 192430,
+     "page": 171679,
+     "pct": -10.78
+    },
+    "Eamb": {
+     "pvelite": 203760,
+     "page": 195122,
+     "pct": -4.24
+    },
+    "m": {
+     "pvelite": 3,
+     "page": 3,
+     "pct": 0
+    },
+    "y": {
+     "pvelite": 69,
+     "page": 68.95,
+     "pct": -0.07
+    }
+   },
+   "inputNotes": {
+    "Bolt allowable at design Sb": "SA-193 B7 at 360 deg C (680 deg F): 25 ksi; Table 3 Line 31, edition 2013 (checked unrevised in 2019 Metric), from the loaded table.",
+    "Bolt allowable at ambient Sa": "SA-193 B7 at 21 deg C (69.8 deg F): 25 ksi; Table 3 Line 31, edition 2013 (checked unrevised in 2019 Metric), from the loaded table.",
+    "Flange allowable at design Sfo": "SA-182 F304 at 360 deg C (680 deg F): 11.82 ksi; Table 1A Line 36, Line 20, edition 2013 (checked unrevised in 2019 Metric), from the loaded table.",
+    "Flange allowable at ambient Sfa": "SA-182 F304 at 21 deg C (69.8 deg F): 20 ksi; Table 1A Line 36, Line 20, edition 2013 (checked unrevised in 2019 Metric), from the loaded table.",
+    "Elastic modulus at design Eop": "Table TM-1 Material Group G at 360 deg C (680 deg F): 24.9 x 10^6 psi; edition 2013, from the loaded table.",
+    "Elastic modulus at ambient Eamb": "Table TM-1 Material Group G at 21 deg C (69.8 deg F): 28.3 x 10^6 psi (the 70 deg F value; the loaded table starts there); edition 2013, from the loaded table."
+   },
+   "results": {
+    "operating.SH": {
+     "pveliteInputs": 0.7683,
+     "page": 0.6901,
+     "baseline20261218": 0.6901
+    },
+    "operating.SR": {
+     "pveliteInputs": 0.7949,
+     "page": 1.0339,
+     "baseline20261218": 1.0339
+    },
+    "operating.ST": {
+     "pveliteInputs": 0.5389,
+     "page": 0.425,
+     "baseline20261218": 0.425
+    },
+    "operating.SA": {
+     "pveliteInputs": 0.9737,
+     "page": 1.0345,
+     "baseline20261218": 1.0345
+    },
+    "operating.boltStress": {
+     "pveliteInputs": 0.1012,
+     "page": 0.1013,
+     "baseline20261218": 0.1013
+    },
+    "seating.SH": {
+     "pveliteInputs": 0.7819,
+     "page": 0.6136,
+     "baseline20261218": 0.6138
+    },
+    "seating.SR": {
+     "pveliteInputs": 0.809,
+     "page": 0.9192,
+     "baseline20261218": 0.9195
+    },
+    "seating.ST": {
+     "pveliteInputs": 0.5484,
+     "page": 0.3779,
+     "baseline20261218": 0.378
+    },
+    "seating.SA": {
+     "pveliteInputs": 0.9909,
+     "page": 0.9198,
+     "baseline20261218": 0.9201
+    },
+    "seating.boltStress": {
+     "pveliteInputs": 1.0287,
+     "page": 1.0296,
+     "baseline20261218": 1.0303
+    }
+   },
+   "governing": {
+    "pveliteInputs": {
+     "key": "seating.boltStress",
+     "ratio": 1.0287
+    },
+    "page": {
+     "key": "operating.SA",
+     "ratio": 1.0345
+    },
+    "pageWithFeaRingTwist": {
+     "key": "operating.SA",
+     "ratio": 1.0345
+    },
+    "baseline20261218": {
+     "key": "operating.SA",
+     "ratio": 1.0345
+    }
+   },
+   "allPass": {
+    "pveliteInputs": false,
+    "page": false,
+    "pageWithFeaRingTwist": false,
+    "baseline20261218": false
+   },
+   "J": {
+    "pveliteInputs": {
+     "op": 0.2183,
+     "seat": 0.355
+    },
+    "page": {
+     "op": 0.1545,
+     "seat": 0.2045
+    }
+   },
+   "boltAreaAdequate": {
+    "pveliteInputs": false,
+    "page": false
+   },
+   "referenceResult": "NOT_SUPPLIED"
+  },
+  {
+   "case": "Example 6 Inch #600 CS",
+   "file": "6inch#600.FLG",
+   "referenceId": "WN-RF-NPS6-CL600",
+   "page": {
+    "flangeMaterial": "SA-105",
+    "boltMaterial": "SA-193 B7",
+    "gasketRow": "spiral-wound-metal-fiber-filled-carbon",
+    "designTempC": 300,
+    "ambientTempC": 21,
+    "P": 5.5,
+    "Fa": 3800,
+    "Me": 4500,
+    "usesPlaceholders": false,
+    "usesTableInputs": true
+   },
+   "inputs": {
+    "Sfo": {
+     "pvelite": 129.18,
+     "page": 129.18,
+     "pct": 0
+    },
+    "Sfa": {
+     "pvelite": 137.89,
+     "page": 137.9,
+     "pct": 0
+    },
+    "Sb": {
+     "pvelite": 172.37,
+     "page": 172.37,
+     "pct": 0
+    },
+    "Sa": {
+     "pvelite": 172.37,
+     "page": 172.37,
+     "pct": 0
+    },
+    "Eop": {
+     "pvelite": 182710,
+     "page": 183373,
+     "pct": 0.36
+    },
+    "Eamb": {
+     "pvelite": 202016,
+     "page": 201327,
+     "pct": -0.34
+    },
+    "m": {
+     "pvelite": 2.5,
+     "page": 2.5,
+     "pct": 0
+    },
+    "y": {
+     "pvelite": 69,
+     "page": 68.95,
+     "pct": -0.07
+    }
+   },
+   "inputNotes": {
+    "Bolt allowable at design Sb": "SA-193 B7 at 300 deg C (572 deg F): 25 ksi; Table 3 Line 31, edition 2013 (checked unrevised in 2019 Metric), from the loaded table.",
+    "Bolt allowable at ambient Sa": "SA-193 B7 at 21 deg C (69.8 deg F): 25 ksi; Table 3 Line 31, edition 2013 (checked unrevised in 2019 Metric), from the loaded table.",
+    "Flange allowable at design Sfo": "SA-105 at 300 deg C (572 deg F): 18.736 ksi; Table 1A Line 32, edition 2013 (checked unrevised in 2019 Metric), from the loaded table.",
+    "Flange allowable at ambient Sfa": "SA-105 at 21 deg C (69.8 deg F): 20 ksi; Table 1A Line 32, edition 2013 (checked unrevised in 2019 Metric), from the loaded table.",
+    "Elastic modulus at design Eop": "Table TM-1 Carbon steels with C > 0.30% at 300 deg C (572 deg F): 26.596 x 10^6 psi; edition 2013, from the loaded table.",
+    "Elastic modulus at ambient Eamb": "Table TM-1 Carbon steels with C > 0.30% at 21 deg C (69.8 deg F): 29.2 x 10^6 psi (the 70 deg F value; the loaded table starts there); edition 2013, from the loaded table."
+   },
+   "results": {
+    "operating.SH": {
+     "pveliteInputs": 0.2984,
+     "page": 0.3122,
+     "baseline20261218": 0.3122
+    },
+    "operating.SR": {
+     "pveliteInputs": 0.5149,
+     "page": 0.4838,
+     "baseline20261218": 0.4838
+    },
+    "operating.ST": {
+     "pveliteInputs": 0.2944,
+     "page": 0.3092,
+     "baseline20261218": 0.3092
+    },
+    "operating.SA": {
+     "pveliteInputs": 0.4813,
+     "page": 0.476,
+     "baseline20261218": 0.476
+    },
+    "operating.boltStress": {
+     "pveliteInputs": 0.3917,
+     "page": 0.3919,
+     "baseline20261218": 0.3919
+    },
+    "seating.SH": {
+     "pveliteInputs": 0.4019,
+     "page": 0.4285,
+     "baseline20261218": 0.4285
+    },
+    "seating.SR": {
+     "pveliteInputs": 0.6934,
+     "page": 0.664,
+     "baseline20261218": 0.664
+    },
+    "seating.ST": {
+     "pveliteInputs": 0.3964,
+     "page": 0.4244,
+     "baseline20261218": 0.4244
+    },
+    "seating.SA": {
+     "pveliteInputs": 0.6481,
+     "page": 0.6533,
+     "baseline20261218": 0.6533
+    },
+    "seating.boltStress": {
+     "pveliteInputs": 0.4235,
+     "page": 0.4233,
+     "baseline20261218": 0.4236
+    }
+   },
+   "governing": {
+    "pveliteInputs": {
+     "key": "seating.SR",
+     "ratio": 0.6934
+    },
+    "page": {
+     "key": "seating.SR",
+     "ratio": 0.664
+    },
+    "pageWithFeaRingTwist": {
+     "key": "seating.SR",
+     "ratio": 0.664
+    },
+    "baseline20261218": {
+     "key": "seating.SR",
+     "ratio": 0.664
+    }
+   },
+   "allPass": {
+    "pveliteInputs": true,
+    "page": true,
+    "pageWithFeaRingTwist": true,
+    "baseline20261218": true
+   },
+   "J": {
+    "pveliteInputs": {
+     "op": 0.1036,
+     "seat": 0.1347
+    },
+    "page": {
+     "op": 0.1147,
+     "seat": 0.153
+    }
+   },
+   "boltAreaAdequate": {
+    "pveliteInputs": true,
+    "page": true
+   },
+   "referenceResult": "NOT_SUPPLIED"
+  }
+ ]
+}
