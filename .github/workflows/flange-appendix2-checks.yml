@@ -13,6 +13,7 @@ on:
       - 'scripts/lib/flange-*.mjs'
       - 'docs/validation/flange-appendix2/**'
       - 'docs/validation/flange-external-load-checks.md'
+      - 'docs/flange-source-data/material-reference/**'
       - 'package.json'
       - '.github/workflows/flange-appendix2-checks.yml'
   push:
@@ -25,6 +26,7 @@ on:
       - 'scripts/lib/flange-*.mjs'
       - 'docs/validation/flange-appendix2/**'
       - 'docs/validation/flange-external-load-checks.md'
+      - 'docs/flange-source-data/material-reference/**'
       - 'package.json'
       - '.github/workflows/flange-appendix2-checks.yml'
 
@@ -69,6 +71,9 @@ jobs:
 
       - name: External load checks (NC-3658.3, Kellogg, rigidity J; published examples and record)
         run: npm run check:flange-external-load-checks
+
+      - name: B16.5 rating table matches the reference notes
+        run: npm run check:flange-rating-table
 
       - name: Flange drawing
         run: npm run check:flange-sketch

@@ -16,6 +16,8 @@
  *   8 NC-3658.3 rules: Sy cap, torsion, occasional limit, bolting test
  *   9 the flange page model: rows, states, sources, and the hand placeholders unchanged
  *  10 joint FEA beside Kellogg for example B on the pinned NPS 12 Class 300 flange
+ *  11 the B16.5 rating table: the generated data matches the reference notes, lookups
+ *     and bounds, and the ratings the two published examples use
  *
  * --write writes docs/validation/flange-external-load-checks.md; --check (CI)
  * fails when that file differs from what the gates produce.
@@ -36,6 +38,10 @@ import {
 } from '../src/core/flange-axisymmetric/index.js';
 import { createFlangeAppendix2PanelModel } from '../src/workspace/flange-appendix2/flange-appendix2-panel-model.js';
 import { jointRunInputFromPanelModel, runFlangeJointForPanel } from '../src/workspace/flange-appendix2/flange-joint-run.js';
+import { flangeRatingFromTable } from '../src/workspace/flange-appendix2/flange-rating-table.js';
+import { DEFAULT_FLANGE_RATING_TABLE } from '../src/workspace/flange-appendix2/flange-rating-table-data.js';
+import { buildFlangeRatingTable } from './flange-rating-table-from-reference.mjs';
+import { createHash } from 'node:crypto';
 
 const IN = 25.4;
 const IN_LB_TO_NM = 4.4482216152605 * IN / 1000;
@@ -188,16 +194,22 @@ gate('9 the flange page model: rows, states and sources', () => {
   const ids = plain.external.rows.map((r) => r.id);
   assert.deepEqual(ids, ['J', 'ncMoment', 'ncPressure', 'kellogg']);
   const state = (m, id) => m.external.rows.find((r) => r.id === id).state;
-  assert.equal(state(plain, 'kellogg'), 'NEEDS_INPUT');
-  assert.equal(state(plain, 'ncPressure'), 'NEEDS_INPUT');
+  // Default: SA-105 Class 300 at 120 C takes 668 psig from the rating table, below the 5.11 MPa placeholder P.
+  const ratingRow = plain.external.provenance.find((r) => r.quantity.startsWith('B16.5 rating'));
+  assert.equal(ratingRow.source, 'RATING_TABLE');
+  near(ratingRow.value, 668 * PSI_TO_MPA, 1e-9, 'default rating');
+  assert.equal(state(plain, 'ncPressure'), 'FAIL');
+  assert.equal(state(plain, 'kellogg'), 'FAIL');
   assert.equal(state(plain, 'ncMoment'), 'PASS');
+  const unknown = createFlangeAppendix2PanelModel({ jointFea: 'OFF', P: 5.11, tableFlangeMaterial: 'SA-182 F304' });
+  assert.equal(state(unknown, 'kellogg'), 'NEEDS_INPUT');
+  assert.match(unknown.external.provenance.find((r) => r.quantity.startsWith('B16.5 rating')).note, /no Group 2\.1 Class 300/);
   // The external inputs do not make the hand calculation a placeholder calculation.
   assert.equal(plain.usesPlaceholders, false, 'P entered and Sy blank: the hand check has no placeholders');
   assert.ok(!plain.provenance.some((r) => /Sy|rating/i.test(r.quantity)), 'external inputs are not in the hand provenance');
   const sy = plain.external.provenance.find((r) => r.quantity.startsWith('Flange yield'));
   assert.equal(sy.source, 'PLACEHOLDER');
   assert.equal(plain.external.syPlaceholder, true);
-  assert.equal(plain.external.provenance.find((r) => r.quantity.startsWith('B16.5 rating')).value, '');
   // The J row is the operating rigidity row of the hand check.
   assert.equal(plain.external.rows[0].actual, plain.rigidity.operating.J);
   const loaded = createFlangeAppendix2PanelModel({
@@ -217,7 +229,7 @@ gate('9 the flange page model: rows, states and sources', () => {
   const bad = createFlangeAppendix2PanelModel({ jointFea: 'OFF', P: 5.11, ratingPressure: -1 });
   assert.equal(bad.ok, false);
   assert.equal(bad.errorField, 'ratingPressure');
-  return `default NPS 12 Class 300: Kellogg and NC pressure wait for the rating, NC moment passes; NPS 12 at example B loads: Kellogg ${k.ratio.toFixed(3)} fails at the page's G ${loaded.handCalc.gasket.G.toFixed(1)} mm; edited dimensions: does not apply`;
+  return `default NPS 12 Class 300: rating ${(ratingRow.value).toFixed(3)} MPa from the table, so NC pressure and Kellogg fail at the 5.11 MPa placeholder P; F304 (Group 2.1) waits for a typed rating; NPS 12 at example B loads: Kellogg ${k.ratio.toFixed(3)} fails at the page's G ${loaded.handCalc.gasket.G.toFixed(1)} mm; edited dimensions: does not apply`;
 });
 
 gate('10 joint FEA beside Kellogg (example B loads, pinned NPS 12 Class 300)', () => {
@@ -233,9 +245,35 @@ gate('10 joint FEA beside Kellogg (example B loads, pinned NPS 12 Class 300)', (
   return `FEA load ${r.equivalentAxialForce.toFixed(0)} N; gasket open ${(o.openFraction * 100).toFixed(0)}%, lowest gasket stress ${o.minGasketStress.toFixed(2)} MPa; Kellogg ratio ${m.external.kellogg.ratio.toFixed(3)}`;
 });
 
+gate('11 the B16.5 rating table', () => {
+  const bytes = readFileSync(new URL('../docs/flange-source-data/material-reference/asme_viii_app2_flange_reference.md', import.meta.url));
+  const rebuilt = buildFlangeRatingTable(bytes.toString('utf8'), { sourceName: 'asme_viii_app2_flange_reference.md', sha256: createHash('sha256').update(bytes).digest('hex') });
+  assert.deepEqual(JSON.parse(JSON.stringify(DEFAULT_FLANGE_RATING_TABLE)), rebuilt, 'flange-rating-table-data.js matches the reference notes');
+  assert.equal(rebuilt.ratings.length, 14);
+  const look = (material, flangeClass, tempC) => flangeRatingFromTable(DEFAULT_FLANGE_RATING_TABLE, { material, flangeClass, tempC });
+  const toC = (f) => (f - 32) / 1.8;
+  // Example A uses PR 635 psig: Group 1.1 Class 300 at 400 F.
+  const a = look('SA-105', 300, toC(400));
+  near(a.psig, 635, 1e-12, 'Group 1.1 Class 300 at 400 F');
+  // Example B uses PR 4.19 MPa: the B16.5 metric table at 250 C; the inch table, linear in deg F, gives a little more.
+  const b = look('SA-105', 300, 250);
+  near(b.value, 4.19, 6e-3, 'Group 1.1 Class 300 at 250 C');
+  assert.equal(look('SA-105', 300, 30).psig, 740);
+  assert.equal(look('SA-105', 300, -28.8).psig, 740);
+  assert.equal(look('SA-105', 300, -40).value, null);
+  assert.equal(look('SA-105', 300, 430).value, null);
+  near(look('SA-182 F316', 2500, toC(650)).psig, 3680, 1e-12, 'Group 2.2 Class 2500 at 650 F');
+  assert.equal(look('SA-182 F304L', 300, 100).value, null);
+  assert.equal(look(null, 300, 100).value, null);
+  row('Rating table, Group 1.1 Class 300 at 400 F', PIPINGTOOLSET, 'PR, psig', '635', fmt(a.psig, 4), pct(a.psig, 635));
+  row('Rating table, Group 1.1 Class 300 at 250 C', IRJMETS, 'PR, MPa', '4.19 (B16.5 metric table)', `${fmt(b.value)} (inch table, linear in deg F)`, pct(b.value, 4.19));
+  return `14 group/class rows match the notes; 635 psig at 400 F as example A; ${b.value.toFixed(4)} MPa at 250 C against 4.19 in example B (${pct(b.value, 4.19)}, inch table against metric table)`;
+});
+
 lines.push('', '## Gates', '', ...results.map((r) => `- ${r.status} ${r.gate}`), '',
   '## Notes', '',
   '- Example B uses the paper\'s G of 357.5 mm. The page computes G from the B16.20 sealing element and the Appendix 2 width rule, 360.0 mm for this flange, so its Peq is about 0.7% lower.',
+  '- The rating table holds the B16.5 inch ratings (psig, deg F) of Groups 1.1 and 2.2 from the reference notes; the page interpolates linearly in deg F, so at a metric temperature it can differ slightly from the B16.5 metric table (+0.44% at 250 C for Group 1.1 Class 300).',
   '- The App M workbook reads T and U off the charts. The closed-form equations give lower values for its K, which raises J by the amount shown; the page uses the closed form.',
   '- NC-3658.3 also gives Mfd <= [11,250 Ab - (pi/16) Df^2 Pfd] C (Sy/36,000) for some service levels (quoted by the pipingtoolset guide as its eq. (17)). It is not on the page.',
   '');

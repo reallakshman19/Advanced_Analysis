@@ -19,6 +19,8 @@ Equations: `src/core/flange-axisymmetric/flange-external-load-checks.js`, as the
 
 Example B loads (P 3.5 MPa, F 16,200 N, M 14,755 N m) on the pinned B16.5 NPS 12 Class 300 weld neck flange, page defaults (SA-105 / SA-193 B7 at 250 C, sourced gasket curve): Kellogg gives P + Peq 5.270 MPa against the 4.19 MPa rating (ratio 1.258, fails).
 The joint FEA at the same equivalent load (180166 N all round) keeps the gasket face 0% open with a lowest gasket stress of 19.86 MPa and operating bolt stress 137.5 MPa: Kellogg is the conservative screen it is known to be.
+| Rating table, Group 1.1 Class 300 at 400 F | [pipingtoolset.com, Bolted flange external loads](https://pipingtoolset.com/guides/bolted-flange-external-loads/) | PR, psig | 635 | 635 | 0.000% |
+| Rating table, Group 1.1 Class 300 at 250 C | [IRJMETS, Evaluation methods for flange rating (2025)](https://www.irjmets.com/upload_newfiles/irjmets70900023036/paper_file/irjmets70900023036.pdf) | PR, MPa | 4.19 (B16.5 metric table) | 4.209 (inch table, linear in deg F) | 0.443% |
 
 ## Gates
 
@@ -32,9 +34,11 @@ The joint FEA at the same equivalent load (180166 N all round) keeps the gasket 
 - PASS 8 NC-3658.3 rules: Sy cap, torsion, occasional limit, bolting test
 - PASS 9 the flange page model: rows, states and sources
 - PASS 10 joint FEA beside Kellogg (example B loads, pinned NPS 12 Class 300)
+- PASS 11 the B16.5 rating table
 
 ## Notes
 
 - Example B uses the paper's G of 357.5 mm. The page computes G from the B16.20 sealing element and the Appendix 2 width rule, 360.0 mm for this flange, so its Peq is about 0.7% lower.
+- The rating table holds the B16.5 inch ratings (psig, deg F) of Groups 1.1 and 2.2 from the reference notes; the page interpolates linearly in deg F, so at a metric temperature it can differ slightly from the B16.5 metric table (+0.44% at 250 C for Group 1.1 Class 300).
 - The App M workbook reads T and U off the charts. The closed-form equations give lower values for its K, which raises J by the amount shown; the page uses the closed form.
 - NC-3658.3 also gives Mfd <= [11,250 Ab - (pi/16) Df^2 Pfd] C (Sy/36,000) for some service levels (quoted by the pipingtoolset guide as its eq. (17)). It is not on the page.

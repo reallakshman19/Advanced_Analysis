@@ -23,7 +23,7 @@ import { basename } from 'node:path';
 
 export const FLANGE_MATERIAL_TABLE_SCHEMA = 'flange-material-table/v1';
 
-function parseCsv(text) {
+export function parseCsv(text) {
   const rows = [];
   let row = [];
   let cell = '';
@@ -40,7 +40,7 @@ function parseCsv(text) {
   return body.map((r) => Object.fromEntries(head.map((h, i) => [h.trim(), (r[i] ?? '').trim()])));
 }
 
-function csvBlocks(markdown) {
+export function csvBlocks(markdown) {
   const blocks = [];
   let section = '';
   const lines = markdown.split('\n');
@@ -57,7 +57,7 @@ function csvBlocks(markdown) {
 }
 
 /** "-20 to 100" -> 100 (with lowest -20); "650" -> 650. */
-function temperature(text) {
+export function temperature(text) {
   const span = /^(-?\d+)\s*to\s*(-?\d+)$/.exec(text);
   if (span) return { tempF: Number(span[2]), lowestF: Number(span[1]) };
   if (/^-?\d+$/.test(text)) return { tempF: Number(text), lowestF: null };

@@ -133,6 +133,13 @@ export function externalCaveats(model) {
       fix: 'Enter Sy at the design temperature (ASME II-D Table Y-1) under External load checks.',
     });
   }
+  if (x.ratingSource === 'RATING_TABLE') {
+    out.push({
+      id: 'rating', kind: 'assumed', title: 'B16.5 rating from the rating table',
+      why: 'The rating comes from your reference notes: ASME B16.5 values copied from unofficial copies (B16.5-2025 mirror, Fike TB8106 for 2017), not checked against the licensed ASME copy. Between columns it is linear in deg F.',
+      fix: 'Check the rating in Where these inputs came from against your licensed B16.5, or type the rating under External load checks.',
+    });
+  }
   out.push({
     id: 'equations', kind: 'assumed', title: 'Equations from the CAESAR II guide and your workbooks',
     why: 'NC-3658.3 and the Kellogg equivalent pressure are written as the CAESAR II User\'s Guide and your NC-3658.3 workbook give them, and checked against two published worked examples; they are not checked against a controlled copy of ASME III.',
@@ -158,8 +165,8 @@ export function externalCaveatIds(rowId) {
   switch (rowId) {
     case 'J': return ['inputs'];
     case 'ncMoment': return ['sy', 'equations', 'resultant'];
-    case 'ncPressure': return ['equations'];
-    case 'kellogg': return ['equations', 'kellogg'];
+    case 'ncPressure': return ['rating', 'equations'];
+    case 'kellogg': return ['rating', 'equations', 'kellogg'];
     default: return [];
   }
 }

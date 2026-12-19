@@ -46,6 +46,8 @@ export const FLANGE_APPENDIX2_PANEL_STATUS = 'EMPIRICAL_HAND_CALCULATION_UI_ONLY
 import { DEFAULT_GASKET_ROW, GASKET_TABLE_SOURCE, gasketTableRow } from './flange-gasket-table.js';
 import { flangeMaterialTableChoices, materialPropertiesFromTable, validateFlangeMaterialTable } from './flange-material-table.js';
 import { DEFAULT_FLANGE_MATERIAL_TABLE } from './flange-material-table-data.js';
+import { flangeRatingFromTable } from './flange-rating-table.js';
+import { DEFAULT_FLANGE_RATING_TABLE } from './flange-rating-table-data.js';
 
 export const INPUT_SOURCES = Object.freeze({
   PINNED_STANDARD: 'PINNED_STANDARD',
@@ -54,6 +56,7 @@ export const INPUT_SOURCES = Object.freeze({
   OWNER_ENTRY: 'OWNER_ENTRY',
   DATABASE_FILL: 'DATABASE_FILL',
   REFERENCE_TABLE: 'REFERENCE_TABLE',
+  RATING_TABLE: 'RATING_TABLE',
 });
 
 export const INPUT_SOURCE_LABELS = Object.freeze({
@@ -63,6 +66,7 @@ export const INPUT_SOURCE_LABELS = Object.freeze({
   OWNER_ENTRY: 'Entered here',
   DATABASE_FILL: 'Filled by the flange database (owner PV Elite data, then PipeComponentData), not checked against controlled ASME',
   REFERENCE_TABLE: 'From the flange material table (ASME II-D values from unofficial copies), not checked against the licensed ASME copy',
+  RATING_TABLE: 'From the B16.5 rating table (ASME B16.5 values from unofficial copies, in your reference notes), not checked against the licensed ASME copy',
 });
 
 export const INPUT_SETS = Object.freeze(['PLACEHOLDER', 'WORKBOOK_SOURCED']);
@@ -411,8 +415,14 @@ function computeModel(form, partial = {}) {
   const syEntry = optionalNumber(form.Sy, 'Flange yield Sy', 'Sy');
   if (syEntry !== null && !(syEntry > 0)) throw fieldError('Flange yield Sy must be above 0.', 'Sy');
   const Sy = syEntry ?? PLACEHOLDER_FLANGE_YIELD_MPA;
-  const ratingPressure = optionalNumber(form.ratingPressure, 'B16.5 rating', 'ratingPressure');
-  if (ratingPressure !== null && !(ratingPressure > 0)) throw fieldError('The B16.5 rating must be above 0.', 'ratingPressure');
+  const ratingEntry = optionalNumber(form.ratingPressure, 'B16.5 rating', 'ratingPressure');
+  if (ratingEntry !== null && !(ratingEntry > 0)) throw fieldError('The B16.5 rating must be above 0.', 'ratingPressure');
+  // Blank rating: the B16.5 rating table, for the flange material picked from the material
+  // table, the flange class and the design temperature. A typed rating wins.
+  const ratingLookup = ratingEntry === null
+    ? flangeRatingFromTable(DEFAULT_FLANGE_RATING_TABLE, { material: form.tableFlangeMaterial || null, flangeClass: profile.classRating, tempC: designTemp ?? Number.NaN })
+    : null;
+  const ratingPressure = ratingEntry ?? ratingLookup?.value ?? null;
   const ratingFactor = optionalNumber(form.ratingFactor, 'Rating factor', 'ratingFactor') ?? 1;
   if (!(ratingFactor > 0)) throw fieldError('The rating factor must be above 0.', 'ratingFactor');
   const loadCategory = form.loadCategory ?? 'SUSTAINED';
@@ -426,8 +436,10 @@ function computeModel(form, partial = {}) {
   externalRecord('Flange yield Sy at design temperature (NC-3658.3)', Sy, 'MPa',
     syEntry === null ? INPUT_SOURCES.PLACEHOLDER : INPUT_SOURCES.OWNER_ENTRY,
     syEntry === null ? '36 ksi, the room-temperature minimum yield of ASTM A105, so Sy / 36,000 = 1. Enter Sy at the design temperature (ASME II-D Table Y-1).' : '');
-  externalRecord('B16.5 rating at design temperature (NC-3658.3, Kellogg)', ratingPressure ?? '', 'MPa', INPUT_SOURCES.OWNER_ENTRY,
-    ratingPressure === null ? 'Not entered: the pressure checks wait for it. Read it from B16.5 Table 2 for the flange material group, class and design temperature.' : '');
+  externalRecord('B16.5 rating at design temperature (NC-3658.3, Kellogg)', ratingPressure ?? '', 'MPa',
+    ratingEntry === null && ratingPressure !== null ? INPUT_SOURCES.RATING_TABLE : INPUT_SOURCES.OWNER_ENTRY,
+    ratingEntry !== null ? '' : ratingPressure !== null ? ratingLookup.note
+      : `Not available: ${ratingLookup.note} The pressure checks wait for it; enter the rating from B16.5 Table 2 for the flange material group, class and design temperature.`);
   externalRecord('Rating factor (Kellogg)', ratingFactor, '', INPUT_SOURCES.OWNER_ENTRY,
     ratingFactor === 1 ? '' : 'Multiplies the rating in the Kellogg check, as for an occasional load allowance.');
   externalRecord('Load category (NC-3658.3)', loadCategory === 'SUSTAINED' ? 'Sustained (Mfs)' : 'Occasional (Mfd)', '', INPUT_SOURCES.OWNER_ENTRY);
@@ -606,6 +618,7 @@ function externalLoadChecks({ hand, input, profile, rigidity, Fa, Me, Mt, Sy, sy
   ];
   return Object.freeze({
     nc, kellogg, rows: Object.freeze(rows), syPlaceholder, ratingEntered: ratingPressure !== null, b16,
+    ratingSource: externalProvenance.find((row) => row.quantity.startsWith('B16.5 rating'))?.source ?? null,
     provenance: Object.freeze([...externalProvenance]),
     constantsName: constants === NC_3658_3_WORKBOOK ? 'WORKBOOK' : 'PLAIN',
   });
