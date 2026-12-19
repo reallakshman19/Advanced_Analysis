@@ -307,20 +307,28 @@ await gate('12 the external load card: J, NC-3658.3 and Kellogg with sources, li
   const host3 = doc.createElement('div');
   const panel3 = mountFlangeAppendix2Panel(host3, { jointRunner: createFlangeJointRunner({ mode: 'inline' }) });
   await panel3.whenJointSettled();
-  // Default: no rating entered, so the pressure checks wait for it.
+  // Default: the rating comes from the B16.5 rating table (SA-105, Class 300, 120 C).
   const card = role(host3, 'flange-external-output');
   const rows = all(role(card, 'flange-external-checks'), (n) => n.tagName === 'TR' && n.dataset.row !== undefined && n.parent?.tagName === 'TBODY');
   assert.deepEqual(rows.map((r) => r.dataset.row), ['J', 'ncMoment', 'ncPressure', 'kellogg']);
   const stateOf = (host, id) => one(role(host, 'flange-external-checks'), (n) => n.tagName === 'TD' && n.dataset.state && n.parent?.dataset.row === id, `${id} result`).dataset.state;
-  assert.equal(stateOf(host3, 'kellogg'), 'NEEDS_INPUT');
-  assert.match(role(host3, 'flange-verdict-external').textContent, /Kellogg needs the B16.5 rating/);
+  const ratingRow = one(role(card, 'flange-external-inputs'), (n) => n.tagName === 'TR' && /^B16\.5 rating/.test(n.dataset.row ?? ''), 'rating source row');
+  assert.match(textOf(ratingRow), /B16\.5 rating table .*Group 1\.1.*668 psig.*Table 2-1\.1C/);
+  assert.match(textOf(role(card, 'flange-external-limits')), /B16\.5 rating from the rating table/);
+  assert.notEqual(stateOf(host3, 'kellogg'), 'NEEDS_INPUT');
+  assert.match(role(host3, 'flange-verdict-external').textContent, /Kellogg (passes|fails)/);
   assert.match(textOf(role(card, 'flange-external-limits')), /Placeholder flange yield Sy/);
   const syRow = one(role(card, 'flange-external-inputs'), (n) => n.tagName === 'TR' && /^Flange yield/.test(n.dataset.row ?? ''), 'Sy source row');
   assert.match(textOf(syRow), /PLACEHOLDER/);
   // The external inputs leave the hand check's placeholder list alone.
   assert.ok(!/Flange yield/.test(textOf(role(host3, 'flange-appendix2-limits'))), 'Sy is not a hand placeholder');
-  // Example B loads with a rating: Kellogg fails, the FEA column shows the joint gasket.
-  panel3.setForm({ P: '3.5', Fa: '16200', Me: '14755', ratingPressure: '4.19', designTemp: '250', Sy: '210' });
+  // A material the table has no group row for: the pressure checks wait for a typed rating.
+  panel3.setForm({ tableFlangeMaterial: 'SA-182 F304' });
+  await panel3.whenJointSettled();
+  assert.equal(stateOf(host3, 'kellogg'), 'NEEDS_INPUT');
+  assert.match(role(host3, 'flange-verdict-external').textContent, /Kellogg needs the B16\.5 rating/);
+  // Example B loads with a typed rating: Kellogg fails, the FEA column shows the joint gasket.
+  panel3.setForm({ tableFlangeMaterial: 'SA-105', P: '3.5', Fa: '16200', Me: '14755', ratingPressure: '4.19', designTemp: '250', Sy: '210' });
   await panel3.whenJointSettled();
   assert.equal(stateOf(host3, 'kellogg'), 'FAIL');
   assert.equal(stateOf(host3, 'ncMoment'), 'PASS');
@@ -330,6 +338,7 @@ await gate('12 the external load card: J, NC-3658.3 and Kellogg with sources, li
   assert.match(fea[1], /Joint FEA operating bolt stress .* ratio \d/);
   assert.match(role(host3, 'flange-verdict-external').textContent, /Kellogg fails \(1\.\d\d\)/);
   assert.ok(!/Placeholder flange yield/.test(textOf(role(host3, 'flange-external-limits'))), 'Sy entered: no Sy placeholder limit');
+  assert.ok(!/rating from the rating table/.test(textOf(role(host3, 'flange-external-limits'))), 'typed rating: no rating table limit');
   const marked = all(role(host3, 'flange-external-checks'), (n) => n.className === 'fa2-mark');
   assert.ok(marked.length >= 4, 'limit marks next to the values');
   for (const id of ['ncMoment', 'kellogg']) {
@@ -342,7 +351,7 @@ await gate('12 the external load card: J, NC-3658.3 and Kellogg with sources, li
   assert.equal(stateOf(host3, 'kellogg'), 'NOT_APPLICABLE');
   assert.equal(stateOf(host3, 'ncMoment'), 'NOT_APPLICABLE');
   panel3.destroy();
-  return `4 rows; Kellogg waits for the rating, then fails at example B loads with the joint FEA gasket beside it; edited flange: does not apply; ${fea[3]}`;
+  return `4 rows; rating from the B16.5 table by default (typed wins, F304 waits); Kellogg fails at example B loads with the joint FEA gasket beside it; edited flange: does not apply; ${fea[3]}`;
 });
 
 const failed = results.filter((r) => r.status === 'FAIL').map((r) => r.gate);
