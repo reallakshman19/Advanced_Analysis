@@ -58,3 +58,15 @@ jobs:
 
       - name: Flange panel
         run: npm run check:flange-appendix2-ui
+
+      - name: Flange page (inputs, limits, verdict, material table default)
+        run: npm run check:flange-page-ui
+
+      - name: Flange material table (lookup and built-in table values)
+        run: npm run check:flange-material-table
+
+      - name: Flange drawing
+        run: npm run check:flange-sketch
+
+      - name: Flange panel end to end
+        run: npm run check:flange-panel-e2e
