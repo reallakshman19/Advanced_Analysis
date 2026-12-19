@@ -13,6 +13,8 @@
  *  11 the default takes Sa, Sb, Sfa, Sfo, Eamb and Eop from the flange material table (owner choice
  *     2026-12-18), marked as not checked against the licensed ASME copy; no table gives the placeholders again;
  *  10 the bolt root area comes from the database for every bolt size and m and y from the chosen Table 2-5.1 gasket row, each with its source; the workbook set keeps its own.
+ *  12 the external load card: J, NC-3658.3 and Kellogg rows with sources, numbered limits, the
+ *     joint FEA beside each row, the verdict line, and explanations for the new checks.
  */
 import assert from 'node:assert/strict';
 import { mountFlangeAppendix2Panel } from '../src/workspace/flange-appendix2/flange-appendix2-accessory-panel.js';
@@ -299,6 +301,48 @@ await gate('11 the default takes the allowables and moduli from the material tab
   assert.equal(none.provenance.find((r) => r.quantity.startsWith('Flange allowable at design')).source, 'PLACEHOLDER');
   panel2.destroy();
   return `Sfo ${(+sfo.value).toFixed(1)} MPa from SA-105 at 120 C; placeholder limit names only P; with P entered the hand limit is "assumed"; no table gives the placeholders again`;
+});
+
+await gate('12 the external load card: J, NC-3658.3 and Kellogg with sources, limits and the FEA beside them', async () => {
+  const host3 = doc.createElement('div');
+  const panel3 = mountFlangeAppendix2Panel(host3, { jointRunner: createFlangeJointRunner({ mode: 'inline' }) });
+  await panel3.whenJointSettled();
+  // Default: no rating entered, so the pressure checks wait for it.
+  const card = role(host3, 'flange-external-output');
+  const rows = all(role(card, 'flange-external-checks'), (n) => n.tagName === 'TR' && n.dataset.row !== undefined && n.parent?.tagName === 'TBODY');
+  assert.deepEqual(rows.map((r) => r.dataset.row), ['J', 'ncMoment', 'ncPressure', 'kellogg']);
+  const stateOf = (host, id) => one(role(host, 'flange-external-checks'), (n) => n.tagName === 'TD' && n.dataset.state && n.parent?.dataset.row === id, `${id} result`).dataset.state;
+  assert.equal(stateOf(host3, 'kellogg'), 'NEEDS_INPUT');
+  assert.match(role(host3, 'flange-verdict-external').textContent, /Kellogg needs the B16.5 rating/);
+  assert.match(textOf(role(card, 'flange-external-limits')), /Placeholder flange yield Sy/);
+  const syRow = one(role(card, 'flange-external-inputs'), (n) => n.tagName === 'TR' && /^Flange yield/.test(n.dataset.row ?? ''), 'Sy source row');
+  assert.match(textOf(syRow), /PLACEHOLDER/);
+  // The external inputs leave the hand check's placeholder list alone.
+  assert.ok(!/Flange yield/.test(textOf(role(host3, 'flange-appendix2-limits'))), 'Sy is not a hand placeholder');
+  // Example B loads with a rating: Kellogg fails, the FEA column shows the joint gasket.
+  panel3.setForm({ P: '3.5', Fa: '16200', Me: '14755', ratingPressure: '4.19', designTemp: '250', Sy: '210' });
+  await panel3.whenJointSettled();
+  assert.equal(stateOf(host3, 'kellogg'), 'FAIL');
+  assert.equal(stateOf(host3, 'ncMoment'), 'PASS');
+  assert.equal(stateOf(host3, 'ncPressure'), 'PASS');
+  const fea = all(role(host3, 'flange-external-checks'), (n) => n.dataset.role === 'flange-external-fea').map((n) => n.textContent);
+  assert.match(fea[3], /Joint FEA at Fa \+ 4\|Me\|\/G = .* N: gasket face open \d+%, lowest gasket stress/);
+  assert.match(fea[1], /Joint FEA operating bolt stress .* ratio \d/);
+  assert.match(role(host3, 'flange-verdict-external').textContent, /Kellogg fails \(1\.\d\d\)/);
+  assert.ok(!/Placeholder flange yield/.test(textOf(role(host3, 'flange-external-limits'))), 'Sy entered: no Sy placeholder limit');
+  const marked = all(role(host3, 'flange-external-checks'), (n) => n.className === 'fa2-mark');
+  assert.ok(marked.length >= 4, 'limit marks next to the values');
+  for (const id of ['ncMoment', 'kellogg']) {
+    assert.ok(FLANGE_MECHANISMS.some((m) => m.id === id), `explanation for ${id}`);
+    assert.ok(all(host3, (n) => n.tagName === 'A' && n.attributes.href === `#fa2-mech-${id}`).length >= 1, `link to ${id}`);
+  }
+  // An edited flange is not B16.5: NC-3658.3 and Kellogg do not apply.
+  panel3.setForm({ dimensions: { flangeThickness: '40' } });
+  await panel3.whenJointSettled();
+  assert.equal(stateOf(host3, 'kellogg'), 'NOT_APPLICABLE');
+  assert.equal(stateOf(host3, 'ncMoment'), 'NOT_APPLICABLE');
+  panel3.destroy();
+  return `4 rows; Kellogg waits for the rating, then fails at example B loads with the joint FEA gasket beside it; edited flange: does not apply; ${fea[3]}`;
 });
 
 const failed = results.filter((r) => r.status === 'FAIL').map((r) => r.gate);
