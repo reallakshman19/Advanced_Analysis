@@ -4,7 +4,7 @@
  "note": "PV Elite inputs only; no PV Elite results. Page results use the flange page model with the joint FEA off; \"page\" uses the hand J only, \"pageWithFeaRingTwist\" uses the page default (FEA ring twist beside J for thick hubs).",
  "inputs": {
   "file": "pvelite-flg-cases-decoded.json",
-  "sha256": "831910cba0101ae522269396a8f106a238e4c56735935f6f9496fd4bd9322d98"
+  "sha256": "def747816c5f8680259c128f9e6559dc2d44a09aa1455027c46da67ee56fe6d0"
  },
  "repoHead": "faae4116b53e8a563d0669cc6e585f2e4d60685e",
  "generatedBy": "page-comparison.mjs",
@@ -959,7 +959,7 @@
   },
   {
    "case": "Example 4 Inch #600 CS",
-   "file": "4inch#600.FLG",
+   "file": "SRU6_038_FLG.FLG",
    "referenceId": "WN-RF-NPS4-CL600",
    "page": {
     "flangeMaterial": "SA-105",

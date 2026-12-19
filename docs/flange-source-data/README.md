@@ -20,7 +20,7 @@ Text data files from the owner's PV Elite installation, as uploaded on 2026-12-1
 
 ## pvelite-cases/
 The owner's 9 PV Elite flange cases (.FLG, binary input files, PV Elite inputs only) and an empty flange leakage check log template, as uploaded on 2026-12-18 ("ASME Sec VIII Div I Flange Check.zip").
-One file was renamed: the "Example 4 Inch #600 CS" case is saved as `4inch#600.FLG`, to match the others and keep a project-style tag out of the public repo. Its contents are unchanged.
+File names are as uploaded.
 
 There are no PV Elite output reports for these cases, so they are a regression record, not a validation.
 
@@ -39,4 +39,4 @@ There are no PV Elite output reports for these cases, so they are a regression r
 | flange-material-table.json | The material table built from those notes by `scripts/flange-material-table-from-reference.mjs`; the page's built-in default (`src/workspace/flange-appendix2/flange-material-table-data.js`). |
 
 ## workbook/
-`flange-leakage-check-workbook.xlsx`: the owner's flange leakage check workbook (the "source xlsx"), saved as uploaded at the owner's request on 2026-12-19. Its sheets (FLANGECHK, flange and gasket, bolt data, gasket, allowable stresses for flange and bolt, modulus of elasticity) are the source of the workbook input set on the flange page and of `src/core/flange-axisymmetric/appendix2-workbook-18in-cl300-case.json`. It carries the original project, client and document details.
+`flange-leakage-check-workbook.xlsx`: the owner's flange leakage check workbook (the "source xlsx"), saved saved at the owner's request on 2026-12-19 under a neutral file name without the client or project; its contents are as uploaded. Its sheets (FLANGECHK, flange and gasket, bolt data, gasket, allowable stresses for flange and bolt, modulus of elasticity) are the source of the workbook input set on the flange page and of `src/core/flange-axisymmetric/appendix2-workbook-18in-cl300-case.json`. It carries the original project, client and document details.
