@@ -189,13 +189,15 @@ await gate('6 typed entry > workbook table (workbook set) > material table > pla
   const boltOnly = createFlangeAppendix2PanelModel({ ...base, tableFlangeMaterial: '' });
   assert.equal(row(boltOnly, 'Flange allowable at design').source, INPUT_SOURCES.PLACEHOLDER, 'flange falls back to the placeholder');
   const hot = createFlangeAppendix2PanelModel({ ...base, designTemp: fToC(500) });
-  assert.equal(row(hot, 'Flange allowable at design').source, INPUT_SOURCES.PLACEHOLDER, 'out of range falls back');
-  assert.match(row(hot, 'Flange allowable at design').note, /Loaded table: .*above the row's last temperature/);
+  // Owner choice 2026-12-23: a picked material past the end of its table is asked for, not given the placeholder.
+  assert.ok(!hot.ok && hot.inputRequired, 'out of range is asked for');
+  const asked = hot.required.find((r) => r.field === 'override:Sfo');
+  assert.match(asked.reason, /above the row's last temperature/);
   const unknown = createFlangeAppendix2PanelModel({ ...base, tableBoltMaterial: 'NOT-THERE' });
   assert.ok(!unknown.ok && unknown.errorField === 'tableBoltMaterial');
   const broken = createFlangeAppendix2PanelModel({ materialTable: { schema: 'x' } });
   assert.ok(!broken.ok && broken.errorField === 'materialTable');
-  return 'all six from the table in the placeholder set; the workbook set keeps its own tables; typed Sb wins; flange falls back to the placeholder with only a bolt picked; out of range falls back with the reason; unknown material and bad table refused';
+  return 'all six from the table in the placeholder set; the workbook set keeps its own tables; typed Sb wins; flange falls back to the placeholder with only a bolt picked; out of range is asked for with the reason; unknown material and bad table refused';
 });
 
 // Page: a small fake DOM, as in flange-page-ui-check.mjs.

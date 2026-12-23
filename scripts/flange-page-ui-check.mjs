@@ -73,7 +73,7 @@ await gate('0 the page opens asking for the design pressure and the flange yield
   const v = role(host, 'flange-verdict');
   assert.equal(v.dataset.state, 'REQUIRED');
   assert.match(textOf(v), /Input required .*Enter the design pressure P/);
-  assert.match(textOf(v), /Joint FEA: waits for the design pressure/);
+  assert.match(textOf(v), /Joint FEA: waits for the inputs marked INPUT_REQUIRED/);
   assert.equal(panel.getJointState().status, 'NO_INPUT', 'the joint FEA does not run');
   const boxOf = (field) => one(host, (n) => n.className === 'fa2-field' && all(n, (c) => c.dataset.field === field).length === 1, `${field} box`);
   const sourceOf = (field) => one(boxOf(field), (n) => n.dataset.role === 'flange-field-source', `${field} source`);
@@ -198,6 +198,43 @@ await gate('6 the drawing colours entered and row values and hatches the section
   assert.ok(scene.items.some((i) => i.id === 'hatch' && (i.d.match(/M /g) ?? []).length > 10), 'hatch lines');
   role(host, 'flange-sketch-legend');
   return 'entered blue, row grey, bore grey, section hatched, legend shown';
+});
+
+await gate('6a a picked material with no table value at the design temperature is asked for, not filled in', async () => {
+  const before = panel.getForm();
+  const overridesFold = one(host, (n) => n.tagName === 'DETAILS' && all(n, (c) => c.dataset.field === 'override:Sfo').length === 1, 'optional entries');
+  overridesFold.open = false;
+  // 426 C is inside the table (it ends at 800 F, 426.7 C); 430 C is past it.
+  panel.setForm({ P: '2', designTemp: '426', overrides: {}, dimensions: {}, referenceId: 'WN-RF-NPS12-CL300', bore: '', inputSet: 'PLACEHOLDER' });
+  assert.ok(panel.getModel().ok, panel.getModel().error);
+  panel.setForm({ designTemp: '430' });
+  const m = panel.getModel();
+  assert.equal(m.ok, false);
+  assert.equal(m.inputRequired, true);
+  assert.deepEqual(m.required.filter((r) => r.reason).map((r) => r.field), ['override:Sb', 'override:Sfo', 'override:Eop']);
+  assert.match(m.error, /Sb, .*Sfo and .*Eop .*the material table has no value here.*Nothing is calculated without them/);
+  assert.equal(overridesFold.open, true, 'the section with the boxes opens');
+  const box = one(host, (n) => n.className === 'fa2-field' && all(n, (c) => c.dataset.field === 'override:Sfo').length === 1, 'Sfo box');
+  assert.match(textOf(box), /INPUT_REQUIRED: SA-105 at 430 deg C .*above the row's last temperature/);
+  assert.equal(role(host, 'flange-verdict').dataset.state, 'REQUIRED');
+  assert.equal(panel.getJointState().status, 'NO_INPUT');
+  // Each typed value is taken off the list; with all three the page calculates, with no stand-in.
+  panel.setForm({ overrides: { Sfo: '80', Sb: '140' } });
+  assert.deepEqual(panel.getModel().required.filter((r) => r.reason).map((r) => r.field), ['override:Eop']);
+  panel.setForm({ overrides: { Sfo: '80', Sb: '140', Eop: '165000' } });
+  const done = panel.getModel();
+  assert.ok(done.ok, done.error);
+  assert.equal(done.usesPlaceholders, false);
+  assert.equal(done.input.allowables.Sfo, 80);
+  // The workbook set asks too, and a blank pressure is listed with them.
+  for (const inputSet of ['PLACEHOLDER', 'WORKBOOK_SOURCED']) {
+    const hot = createFlangeAppendix2PanelModel({ inputSet, designTemp: '700', feaRigidity: 'OFF' });
+    assert.ok(!hot.ok && hot.inputRequired, inputSet);
+    assert.deepEqual(hot.required.slice(0, 4).map((r) => r.field), ['P', 'override:Sb', 'override:Sfo', 'override:Eop'], inputSet);
+  }
+  panel.setForm({ ...before });
+  await panel.whenJointSettled();
+  return 'SA-105 / B7: 426 C fills from the table, 430 C asks for Sb, Sfo and Eop and calculates nothing; typed values are used';
 });
 
 const marksIn = (node) => all(node, (n) => n.className === 'fa2-mark');

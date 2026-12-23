@@ -252,18 +252,13 @@ function computeModel(form, partial = {}) {
   const setSource = (entry) => (entry.status === WORKBOOK_SOURCED_STATUS ? INPUT_SOURCES.WORKBOOK : INPUT_SOURCES.PLACEHOLDER);
 
   const pressureEntry = optionalNumber(form.P, 'Design pressure', 'P');
-  if (pressureEntry === null) {
-    // No pressure is assumed. The other boxes do not depend on P, so their fills and any wrong
-    // entry still show: they are read at a stand-in pressure whose results are thrown away.
-    partial.required = [Object.freeze({ field: 'P', label: 'design pressure P', blocks: 'every check' })];
-    const others = computeModel({ ...form, P: 1, feaRigidity: 'OFF' });
-    partial.fieldNotes = others.fieldNotes;
-    partial.required.push(...others.required);
-    const error = fieldError(`Enter the design pressure P for ${form.referenceId}. Nothing is calculated without it.`, 'P');
-    error.inputRequired = true;
-    throw error;
-  }
-  const P = pressureEntry;
+  // Blank boxes that every check needs. No value is assumed for them. The rest of the form is
+  // still read, with a stand-in in their place, so the other boxes can show their fills and any
+  // wrong entry; the stand-in results are thrown away at the end (see "Nothing is returned").
+  const missing = [];
+  partial.required = missing;
+  if (pressureEntry === null) missing.push(Object.freeze({ field: 'P', label: 'design pressure P', blocks: 'every check' }));
+  const P = pressureEntry ?? 1;
   const Fa = optionalNumber(form.Fa, 'Axial force Fa', 'Fa') ?? 0;
   const Me = optionalNumber(form.Me, 'External moment Me', 'Me') ?? 0;
 
@@ -444,6 +439,13 @@ function computeModel(form, partial = {}) {
       return;
     } else {
       source = setSource(group);
+      // A material is picked and the temperature entered, but the tables have no value for it (above
+      // 800 deg F, or B7 bolts over 2.5 in, for example): the stand-in could read high, so the value
+      // is asked for (owner choice 2026-12-23).
+      const temperature = ['Sb', 'Sfo', 'Eop'].includes(key) ? designTemp : ambientTemp;
+      if ((fromTable || fromLoaded) && temperature !== null) {
+        missing.push(Object.freeze({ field: `override:${key}`, label: `${label[0].toLowerCase()}${label.slice(1)}`, blocks: 'every check', reason: (fromLoaded ?? fromTable).note }));
+      }
       if (fromTable) materialNotes.push(`${key} stays a placeholder: ${fromTable.note}`);
     }
     if (typed === null && fromLoaded && !(fromTable && fromTable.value !== null)) tableNotes.push(`${key} not from the material table: ${fromLoaded.note}`);
@@ -498,7 +500,7 @@ function computeModel(form, partial = {}) {
   // Rigidity: the owner chose to show the FEA ring twist beside J for thick
   // hubs and use the larger of the two.
   const thickHubBeforeFea = governingRigidity(hand, null).thickHub;
-  const runFea = form.feaRigidity === 'ALWAYS' || (form.feaRigidity === 'AUTO' && thickHubBeforeFea);
+  const runFea = !missing.length && (form.feaRigidity === 'ALWAYS' || (form.feaRigidity === 'AUTO' && thickHubBeforeFea));
   let fea = null;
   let feaError = null;
   if (runFea) {
@@ -521,6 +523,17 @@ function computeModel(form, partial = {}) {
     ...(waits('ncMoment') ? [Object.freeze({ field: 'Sy', label: 'flange yield Sy', blocks: 'the NC-3658.3 moment check' })] : []),
     ...(waits('ncPressure') || waits('kellogg') ? [Object.freeze({ field: 'ratingPressure', label: 'B16.5 rating', blocks: waits('ncPressure') ? 'the NC-3658.3 pressure check and Kellogg' : 'Kellogg' })] : []),
   ];
+
+  // Nothing is returned while a box every check needs is blank.
+  if (missing.length) {
+    partial.required = [...missing, ...required];
+    partial.fieldNotes = fieldNotes;
+    const list = missing.map((entry) => entry.label);
+    const names = list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : list[0];
+    const error = fieldError(`Enter the ${names} for ${form.referenceId}${missing.some((entry) => entry.reason) ? ': the material table has no value here, and each box says why' : ''}. Nothing is calculated without ${list.length > 1 ? 'them' : 'it'}.`, missing[0].field);
+    error.inputRequired = true;
+    throw error;
+  }
 
   const placeholderQuantities = provenance.filter((row) => row.source === INPUT_SOURCES.PLACEHOLDER).map((row) => row.quantity);
   const workbookQuantities = provenance.filter((row) => row.source === INPUT_SOURCES.WORKBOOK).map((row) => row.quantity);

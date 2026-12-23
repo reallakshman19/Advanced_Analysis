@@ -150,6 +150,7 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
     overrides: { ...(initialForm.overrides ?? {}) }, dimensions: { ...(initialForm.dimensions ?? {}) },
   };
   let model = null;
+  let requiredShown = []; // the required boxes already pointed out
   let lastGood = null; // the last model that built, so the drawing stays while an entry is wrong
   const history = createHistory(JSON.stringify(form));
   const listeners = [];
@@ -588,7 +589,7 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
   function jointVerdictText() {
     switch (joint.status) {
       case 'OFF': return 'Joint FEA: off.';
-      case 'NO_INPUT': return model?.inputRequired ? 'Joint FEA: waits for the design pressure.' : 'Joint FEA: waits for a usable input.';
+      case 'NO_INPUT': return model?.inputRequired ? 'Joint FEA: waits for the inputs marked INPUT_REQUIRED.' : 'Joint FEA: waits for a usable input.';
       case 'RUNNING': return 'Joint FEA: running in the background...';
       case 'ERROR': return 'Joint FEA: could not run (see below).';
       case 'DONE': {
@@ -610,7 +611,7 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
     for (const [field, { wrap, node, message, source }] of Object.entries(wraps)) {
       const on = field === bad;
       const needed = model.required?.find((entry) => entry.field === field) ?? null;
-      const note = needed ? { state: 'REQUIRED', text: `INPUT_REQUIRED: ${needed.blocks} ${needed.field === 'ratingPressure' && needed.blocks.includes(' and ') ? 'wait' : 'waits'} for this`, detail: '' } : model.fieldNotes?.[field] ?? null;
+      const note = needed ? { state: 'REQUIRED', text: `INPUT_REQUIRED: ${needed.reason ?? `${needed.blocks} ${needed.blocks.includes(' and ') ? 'wait' : 'waits'} for this`}`, detail: '' } : model.fieldNotes?.[field] ?? null;
       if (source) {
         wrap.dataset.source = note?.state ?? 'NONE';
         source.hidden = !note || on;
@@ -623,8 +624,13 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
       message.hidden = !on;
       message.textContent = on ? model.error : '';
     }
-    const fold = bad ? foldOf(bad) : null;
-    if (fold) fold.open = true;
+    // Open the section of a wrong entry, and of a box that has just become required, so it is seen.
+    const now = (model.required ?? []).map((entry) => entry.field);
+    for (const field of [...(bad ? [bad] : []), ...now.filter((entry) => !requiredShown.includes(entry))]) {
+      const fold = foldOf(field);
+      if (fold) fold.open = true;
+    }
+    if (model.ok || model.inputRequired) requiredShown = now;
   }
 
   function render() {
@@ -716,7 +722,7 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
       return;
     }
     if (joint.status === 'NO_INPUT') {
-      jointOutput.replaceChildren(heading2, el('p', { dataset: { role: 'flange-joint-status', status: 'NO_INPUT' }, text: `${model.inputRequired ? 'Enter the design pressure' : 'Fix the input above'} to run the bolted joint FEA.` }));
+      jointOutput.replaceChildren(heading2, el('p', { dataset: { role: 'flange-joint-status', status: 'NO_INPUT' }, text: `${model.inputRequired ? 'Enter the inputs marked INPUT_REQUIRED' : 'Fix the input above'} to run the bolted joint FEA.` }));
       return;
     }
     if (joint.status === 'ERROR') {
@@ -806,7 +812,7 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
     const heading3 = el('h4', { text: 'Hand checks for external force and moment, with the FEA beside each' });
     const m = model?.ok ? model : null;
     if (!m) {
-      externalOutput.replaceChildren(heading3, el('p', { dataset: { role: 'flange-external-status', status: 'NO_INPUT' }, text: `${model?.inputRequired ? 'Enter the design pressure' : 'Fix the input above'} to run the external load checks.` }));
+      externalOutput.replaceChildren(heading3, el('p', { dataset: { role: 'flange-external-status', status: 'NO_INPUT' }, text: `${model?.inputRequired ? 'Enter the inputs marked INPUT_REQUIRED' : 'Fix the input above'} to run the external load checks.` }));
       return;
     }
     const x = m.external;
@@ -958,11 +964,6 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
 
   let destroyed = false;
   update({});
-  // A required box inside a closed section would not be seen, so its section starts open.
-  for (const { field } of model.required ?? []) {
-    const fold = foldOf(field);
-    if (fold) fold.open = true;
-  }
 
   return Object.freeze({
     getModel: () => model,
