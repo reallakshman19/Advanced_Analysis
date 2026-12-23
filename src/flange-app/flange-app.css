@@ -80,6 +80,12 @@ main[data-flange-app-root] { max-width: 1320px; margin: 0 auto; padding: 0 20px 
 .fa2-verdict__line[data-state='RUNNING'] { color: #57687b; font-style: italic; }
 .fa2-verdict__line[data-state='ERROR'] { color: #b42318; }
 
+.fa2-record { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; color: #57687b; }
+.fa2-record button { font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; border: 1px solid #216189; border-radius: 5px; background: #216189; color: #ffffff; cursor: pointer; }
+.fa2-record button + button { background: #ffffff; color: #216189; }
+.fa2-record button:disabled { opacity: 0.45; cursor: not-allowed; }
+.fa2-record button:focus-visible { outline: 2px solid #5189c6; outline-offset: 1px; }
+
 .fa2-badge { display: inline-block; margin: 0 0 12px; padding: 6px 10px; border-left: 4px solid #bb8039; background: #fff8ed; font-size: 13px; }
 .fa2-conditions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 @media (max-width: 980px) { .fa2-conditions { grid-template-columns: 1fr; } }

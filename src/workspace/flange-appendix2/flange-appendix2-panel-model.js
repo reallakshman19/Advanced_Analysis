@@ -671,13 +671,13 @@ function externalLoadChecks({ hand, input, profile, rigidity, Fa, Me, Mt, Sy, ra
     Object.freeze({
       id: 'J', label: `Rigidity index J, operating, with the external moment Moe in Mo${r.feaJ === null ? '' : ' (larger of hand and FEA)'}`,
       actual: r.J, allowed: 1, ratio: r.J, unit: '', state: r.state === 'FEA_NEEDED' ? 'FEA_NEEDED' : r.pass ? 'PASS' : 'FAIL',
-      detail: `Moe ${round(hand.moments.Moe / 1000)} N m of the operating moment ${round(hand.moments.Mop / 1000)} N m; ring rotation ${round(r.J * 0.3 * 1000) / 1000} deg.`,
+      detail: `Moe ${round(hand.moments.Moe / 1000)} N m of the operating moment ${round(hand.moments.Mop / 1000)} N m; ring rotation ${fine(r.J * 0.3)} deg.`,
     }),
     Object.freeze({
       id: 'ncMoment', label: `NC-3658.3 ${nc.symbol}: larger of bending Me and torsion Mt, ${loadCategory === 'SUSTAINED' ? 'sustained' : 'occasional'}`,
       actual: nc.moment.actual, allowed: nc.moment.allowed, ratio: nc.moment.ratio, unit: 'N m',
       state: state(nc.moment.pass, ncNotApplicable, Sy === null), needs: 'flange yield Sy',
-      detail: ncNotApplicable ?? (Sy === null ? 'Enter the flange yield Sy at the design temperature (ASME II-D Table Y-1).' : `${loadCategory === 'SUSTAINED' ? '3125' : '6250'} (Sy / 36,000) C Ab with Sy / 36,000 = ${round(nc.yieldFactor * 1000) / 1000}${nc.yieldFactorCapped ? ' (capped at 1)' : ''}, C ${round(input.geometry.C)} mm, Ab ${round(Ab)} mm2.`),
+      detail: ncNotApplicable ?? (Sy === null ? 'Enter the flange yield Sy at the design temperature (ASME II-D Table Y-1).' : `${loadCategory === 'SUSTAINED' ? '3125' : '6250'} (Sy / 36,000) C Ab with Sy / 36,000 = ${fine(nc.yieldFactor)}${nc.yieldFactorCapped ? ' (capped at 1)' : ''}, C ${round(input.geometry.C)} mm, Ab ${round(Ab)} mm2.`),
     }),
     Object.freeze({
       id: 'ncPressure', label: 'NC-3658.3 design pressure within the B16.5 rating',
@@ -689,7 +689,7 @@ function externalLoadChecks({ hand, input, profile, rigidity, Fa, Me, Mt, Sy, ra
       id: 'kellogg', label: 'Kellogg: P + 16 M / (pi G^3) + 4 |F| / (pi G^2) within the rating',
       actual: kellogg.total, allowed: kellogg.allowed, ratio: kellogg.ratio, unit: 'MPa',
       state: state(kellogg.pass, notApplicable, kellogg.allowed === null), needs: 'B16.5 rating',
-      detail: notApplicable ?? `Peq ${round(kellogg.Peq * 1000) / 1000} MPa (moment ${round(kellogg.momentTerm * 1000) / 1000}, force ${round(kellogg.forceTerm * 1000) / 1000}) at G ${round(hand.gasket.G)} mm${kellogg.allowed === null ? '; enter the B16.5 rating at the design temperature' : ''}${ratingFactor !== 1 ? `; rating x ${ratingFactor}` : ''}.`,
+      detail: notApplicable ?? `Peq ${fine(kellogg.Peq)} MPa (moment ${fine(kellogg.momentTerm)}, force ${fine(kellogg.forceTerm)}) at G ${round(hand.gasket.G)} mm${kellogg.allowed === null ? '; enter the B16.5 rating at the design temperature' : ''}${ratingFactor !== 1 ? `; rating x ${ratingFactor}` : ''}.`,
     }),
   ];
   return Object.freeze({
@@ -716,4 +716,9 @@ function fieldError(message, field) {
 
 function round(value) {
   return Math.round(value * 100) / 100;
+}
+
+/** A small value for a note, without the tail a division leaves (0.08743000000000001). */
+function fine(value) {
+  return Number(value.toFixed(5));
 }

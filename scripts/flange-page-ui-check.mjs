@@ -15,13 +15,18 @@
  *  10 the bolt root area comes from the database for every bolt size and m and y from the chosen Table 2-5.1 gasket row, each with its source; the workbook set keeps its own.
  *  12 the external load card: J, NC-3658.3 and Kellogg rows with sources, numbered limits, the
  *     joint FEA beside each row, the verdict line, and explanations for the new checks.
+ *  13 the record's equations: each printed equation, evaluated as printed, gives the calculation's value
+ *     for every flange, and each clause is one the validation record or the page already gives;
+ *  14 the record page: it waits for the inputs and the joint FEA, and says what the page says.
  */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { mountFlangeAppendix2Panel } from '../src/workspace/flange-appendix2/flange-appendix2-accessory-panel.js';
 import { createFlangeAppendix2PanelModel } from '../src/workspace/flange-appendix2/flange-appendix2-panel-model.js';
 import { createFlangeJointRunner } from '../src/workspace/flange-appendix2/flange-joint-run.js';
 import { FLANGE_FEA_SCOPE, FLANGE_MECHANISMS, mechanismFigure } from '../src/workspace/flange-appendix2/flange-mechanisms.js';
 import { flangeSketchScene } from '../src/workspace/flange-appendix2/flange-sketch.js';
+import { flangeRecordSteps, substituted } from '../src/workspace/flange-appendix2/flange-record-steps.js';
 import { renderScene } from '../src/workspace/sketch-kit/render-svg.js';
 import { SOURCED_SPIRAL_WOUND_GASKET, sourcedBoltLength } from '../src/workspace/flange-appendix2/flange-joint-data.js';
 import { boltNominalDiameterMm, databaseBoltRootAreaMm2, flangeDatabaseFillSource, flangeProfileFromPinnedRows } from '../src/core/flange-axisymmetric/index.js';
@@ -439,6 +444,117 @@ await gate('12 the external load card: J, NC-3658.3 and Kellogg with sources, li
   assert.equal(stateOf(host3, 'ncMoment'), 'NOT_APPLICABLE');
   panel3.destroy();
   return `4 rows; rating from the B16.5 table by default (typed wins, F304 waits); Kellogg fails at example B loads with the joint FEA gasket beside it; edited flange: does not apply; ${fea[3]}`;
+});
+
+await gate('13 the record prints the equations the calculation uses: each one evaluated as printed gives its value', async () => {
+  const evaluate = (text, symbols) => new Function(...Object.keys(symbols), 'min', 'max', 'sqrt', 'sin', 'ln', 'log10', 'abs', 'pi', `return ${text.replace(/\^/g, '**')};`)(
+    ...Object.values(symbols), Math.min, Math.max, Math.sqrt, Math.sin, Math.log, Math.log10, Math.abs, Math.PI);
+  const known = [
+    readFileSync(new URL('../docs/validation/flange-appendix2/pvelite-2012-pveng-channel.md', import.meta.url), 'utf8'),
+    ...FLANGE_MECHANISMS.map((m) => m.clause),
+  ].join('\n');
+  const clauses = new Set();
+  const seen = new Set();
+  let steps = 0; let worst = 0; let worstPrinted = 0;
+  const loads = [
+    {},
+    { Fa: -5000, Me: 8000, Mt: 9000, Sy: '200', ratingFactor: '1.2', loadCategory: 'OCCASIONAL' },
+    { methodChoices: 'WORKBOOK', inputSet: 'WORKBOOK_SOURCED', Me: 500, Sy: '300' },
+  ];
+  for (const referenceId of flangeAppendix2FlangeChoices()) {
+    for (const load of loads) {
+      // Sb and Sa are typed because the material table has none for bolts over 2.5 in. The FEA ring twist runs on one size.
+      const m = createFlangeAppendix2PanelModel({ referenceId, P: 2, jointFea: 'OFF', feaRigidity: referenceId.includes('NPS4-') ? 'ALWAYS' : 'OFF', overrides: { Sb: '150', Sa: '160' }, ...load });
+      assert.ok(m.ok, `${referenceId}: ${m.error}`);
+      const record = flangeRecordSteps(m);
+      assert.equal(record.corrosion, 0);
+      const symbols = Object.fromEntries(record.inputs.map((i) => [i.symbol, i.value]));
+      for (const step of record.groups.flatMap((group) => group.steps)) {
+        const scale = Math.max(Math.abs(step.value), 1e-12);
+        assert.ok(!(step.symbol in symbols), `${step.symbol} is defined once`);
+        const off = Math.abs(evaluate(step.equation, symbols) - step.value) / scale;
+        const offPrinted = Math.abs(evaluate(substituted(step.equation, symbols), {}) - step.value) / scale;
+        assert.ok(off < 1e-9, `${referenceId} ${step.symbol} = ${step.equation} is off by ${off}`);
+        assert.ok(offPrinted < 1e-3, `${referenceId} ${step.symbol} with its printed values is off by ${offPrinted}`);
+        worst = Math.max(worst, off); worstPrinted = Math.max(worstPrinted, offPrinted);
+        symbols[step.symbol] = step.value;
+        clauses.add(step.basis); seen.add(step.symbol);
+        steps += 1;
+      }
+    }
+  }
+  for (const symbol of ['b', 'Wo', 'Wg', 'Am', 'W', 'M_o', 'M_g', 'SH_o', 'SA_g', 'sb_o', 'J_o', 'J_g', 'M_all', 'u_P', 'P_all']) assert.ok(seen.has(symbol), `step ${symbol}`);
+  // Clauses the validation record and the page do not already name may not appear. The rest are named here.
+  const own = /your flange workbook|^axisymmetric FEA ring twist, beside 2-14 \(not a code equation\)$/;
+  for (const clause of clauses) {
+    for (const part of clause.split('; ')) {
+      const text = part.replace(/^external loads: /, '').replace(/, with the FEA beside it$/, '').replace(/ \(a\)\([12]\), as the CAESAR II User's Guide writes it$/, '').replace(/, as the CAESAR II User's Guide applies it$/, '');
+      assert.ok(own.test(part) || known.includes(text), `clause not in the validation record or the page: ${part}`);
+    }
+  }
+  return `${steps} steps over ${flangeAppendix2FlangeChoices().length} flanges; largest difference ${worst.toExponential(1)}, ${worstPrinted.toExponential(1)} with the six-figure values as printed; ${clauses.size} clauses`;
+});
+
+await gate('14 the record waits for the inputs and the joint FEA, then says what the page says', async () => {
+  const host4 = doc.createElement('div');
+  const panel4 = mountFlangeAppendix2Panel(host4, { jointRunner: runner });
+  const buttons = () => ['flange-record-print', 'flange-record-download'].map((r) => role(host4, r).disabled);
+  const status = () => role(host4, 'flange-record-status').textContent;
+  const count = (html, text) => html.split(text).length - 1;
+  await panel4.whenJointSettled();
+  assert.deepEqual(buttons(), [true, true]);
+  assert.match(status(), /waits for the inputs marked INPUT_REQUIRED/);
+  assert.throws(() => panel4.recordHtml(), /waits/);
+  panel4.setForm({ P: '4', Me: '-3000', overrides: { Sb: '150' } });
+  assert.deepEqual(buttons(), [true, true], 'not while the joint FEA runs');
+  assert.match(status(), /waits for the joint FEA/);
+  assert.throws(() => panel4.recordHtml(), /waits/);
+  await panel4.whenJointSettled();
+  assert.deepEqual(buttons(), [false, false]);
+  assert.match(status(), /INPUT_REQUIRED/);
+  const m = panel4.getModel();
+  let html = panel4.recordHtml();
+  // Every input row, with entries marked and what an entry replaced.
+  assert.equal(count(html, 'data-source="'), m.provenance.length + m.external.provenance.length);
+  assert.equal(count(html, 'data-source="OWNER_ENTRY"'), [...m.provenance, ...m.external.provenance].filter((r) => r.source === 'OWNER_ENTRY').length);
+  assert.match(html, /Entered here, replaces 172\.37 MPa \(flange material table\)/);
+  assert.match(html, /Flange yield Sy[^<]*<\/td><td><b class="near">INPUT_REQUIRED/);
+  // Every check, its result and the page's verdict; the plots; the limits.
+  const verdict = role(host4, 'flange-verdict');
+  for (const node of all(verdict, (n) => n.tagName === 'P' && n.textContent)) assert.ok(html.includes(node.textContent.replace(/ The numbered limits sit above.*/, '').replace(/&/g, '&amp;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;')), `verdict line: ${node.textContent}`);
+  assert.equal(count(html, 'data-result="'), 12 + m.external.rows.length + 2);
+  for (const plot of ['mesh', 'stress', 'gasket', 'bolt']) assert.equal(count(html, `data-plot="${plot}"`), 1, plot);
+  assert.match(html, /this page makes no mesh convergence run/);
+  assert.match(html, /Not for design until/);
+  assert.ok(!/undefined|NaN|\[object|<script/.test(html), 'no broken text');
+  // One step row for each step.
+  const printed = [...html.matchAll(/data-record-step="([^"]*)"><td>.*?<\/td><td>(.*?)<br>(.*?)<\/td>/gs)];
+  assert.equal(printed.length, flangeRecordSteps(m).groups.flatMap((g) => g.steps).length);
+  // The notation keeps every bracket, and leaves no code word.
+  for (const [, symbol, ...lines] of printed) {
+    for (const line of lines) {
+      const text = line.replace(/<[^>]*>/g, '');
+      assert.equal(count(text, '('), count(text, ')'), `${symbol}: ${text}`);
+      assert.ok(!/abs|sqrt|\*|\^|_/.test(text), `${symbol}: ${text}`);
+    }
+  }
+  assert.ok(printed.some(([, symbol, equation]) => symbol === 'M_nc' && equation === '= max(|<i>Me</i>|, |<i>Mt</i>|)'), 'absolute values print as bars');
+  // A failing check, the FEA switched off, and a material name with markup in it.
+  panel4.setForm({ P: '15', jointFea: 'OFF', dimensions: { flangeOd: '530' } });
+  await panel4.whenJointSettled();
+  html = panel4.recordHtml();
+  assert.match(html, /<div class="verdict v-fail"><strong class="fail">Fail/);
+  assert.match(html, /data-joint="OFF">Not run/);
+  assert.match(html, /B16\.5 row A 520/);
+  assert.match(html, /Flange yield Sy[^<]*<\/td><td>blank/, 'NC-3658.3 does not apply to an edited flange, so Sy is not asked for');
+  const table = JSON.parse(JSON.stringify(defaultFlangeAppendix2Form().materialTable));
+  for (const material of table.flange) if (material.material === 'SA-105') material.material = 'SA-105 <img src=x>';
+  panel4.setForm({ materialTable: table, tableFlangeMaterial: 'SA-105 <img src=x>' });
+  await panel4.whenJointSettled();
+  html = panel4.recordHtml();
+  assert.ok(html.includes('SA-105 &lt;img src=x&gt;') && !html.includes('<img'), 'names from a loaded table are escaped');
+  panel4.destroy();
+  return 'both buttons wait, then the record holds every input, check, step and plot, with entries, blanks and limits marked';
 });
 
 const failed = results.filter((r) => r.status === 'FAIL').map((r) => r.gate);

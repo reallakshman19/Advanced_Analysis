@@ -469,6 +469,13 @@ box says where its value comes from, or what a typed value replaces. While any p
 results carry a PLACEHOLDER label. On NPS 18 Class 300 with the workbook set and both
 temperatures entered, no placeholder is left.
 
+**Print record** and **Download record** (2026-12-23) give one self-contained page: every input
+with its value, origin and source, the drawing, each calculation step with its equation, values
+and the clause to confirm it against, the checks with utilisation bars, the joint FEA with its
+plots, and the numbered limits (`flange-record.js`, `flange-record-steps.js`). It waits for the
+required inputs and the joint FEA. `npm run check:flange-page-ui` evaluates every printed equation
+for all 128 flanges and compares it with the calculation.
+
 The "Rigidity check" choice sets how J is checked: by default the panel runs the FEA ring
 twist beside J for thick hubs and uses the larger (see "Rigidity check" below); it can
 also run it for every flange, or show the hand J only. The J row then names both values,

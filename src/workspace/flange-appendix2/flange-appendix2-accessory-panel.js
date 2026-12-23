@@ -35,6 +35,7 @@ import { CAVEAT_KINDS, approximateLine, externalCaveatIds, externalCaveats, hand
 import { GASKET_TABLE_ROWS } from './flange-gasket-table.js';
 import { flangeMaterialTableChoices, validateFlangeMaterialTable } from './flange-material-table.js';
 import { DEFAULT_FLANGE_MATERIAL_TABLE } from './flange-material-table-data.js';
+import { flangeRecordFileName, flangeRecordHtml, openFlangeRecord } from './flange-record.js';
 import { renderScene } from '../sketch-kit/render-svg.js';
 import { bindUndoKeys, mountSketch } from '../sketch-kit/interact.js';
 import { createHistory } from '../sketch-kit/history.js';
@@ -74,6 +75,8 @@ const LOAD_CATEGORY_LABELS = Object.freeze({
   SUSTAINED: 'Sustained: weight, thermal, anchor movement (Mfs, 3125)',
   OCCASIONAL: 'Occasional: sustained plus dynamic loads (Mfd, 6250)',
 });
+/** Where the limits are on the page; the record has its own place for them. */
+const LIMITS_ON_PAGE = ' The numbered limits sit above each results table.';
 /** What each external load check result word says. */
 const EXTERNAL_STATE_TEXT = Object.freeze({
   PASS: 'Pass', FAIL: 'Fail', NEEDS_INPUT: 'INPUT_REQUIRED', NOT_APPLICABLE: 'Does not apply', FEA_NEEDED: 'Pass by hand, FEA not run',
@@ -394,6 +397,14 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
     el('div', {}, [verdictGoverning, verdictFea, verdictExternal, verdictBadge, verdictLimits]),
   ]);
 
+  // The record to print or keep. It waits for the inputs and the joint FEA, so it never holds a part result.
+  const recordButtons = [
+    button('flange-record-print', 'Print record', () => makeRecord(true)),
+    button('flange-record-download', 'Download record', () => makeRecord(false)),
+  ];
+  const recordNote = el('span', { dataset: { role: 'flange-record-status' }, attrs: { role: 'status' } });
+  const recordBar = el('div', { className: 'fa2-record', dataset: { role: 'flange-record' } }, [...recordButtons, recordNote]);
+
   const card = (title, children, props = {}) => el('section', { className: 'fa2-card', ...props }, [el('h4', { className: 'fa2-card__title', text: title }), ...children]);
   const scope = FLANGE_FEA_SCOPE;
   const list = (items) => el('ul', {}, items.map((text) => el('li', { text })));
@@ -430,7 +441,7 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
     el('div', { className: 'fa2-intro' }, [heading, intro, validationRecord]),
     el('div', { className: 'fa2-layout' }, [
       card('Inputs', [formNode], { dataset: { part: 'inputs' } }),
-      el('div', { className: 'fa2-side' }, [verdict, card('Flange drawing', [sketchNode])]),
+      el('div', { className: 'fa2-side' }, [verdict, recordBar, card('Flange drawing', [sketchNode])]),
     ]),
     card('Appendix 2 hand calculation', [output]),
     card('External load checks: rigidity, NC-3658.3 and Kellogg', [externalOutput], { dataset: { part: 'external' } }),
@@ -581,9 +592,48 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
     verdictFea.textContent = jointVerdictText();
     const shown = model.ok ? model : null;
     const line = shown ? approximateLine(handCaveats(shown), joint.status === 'DONE' ? jointCaveats(joint.result, shown) : []) : null;
-    verdictLimits.textContent = line ? `${line} The numbered limits sit above each results table.` : '';
+    verdictLimits.textContent = line ? `${line}${LIMITS_ON_PAGE}` : '';
     verdictLimits.hidden = !line;
     verdict.dataset.approximate = String(Boolean(line));
+    renderRecordBar();
+  }
+
+  const recordReady = () => model.ok && ['DONE', 'OFF', 'ERROR'].includes(joint.status);
+
+  function renderRecordBar() {
+    const ready = recordReady();
+    for (const node of recordButtons) node.disabled = !ready;
+    const blank = model.ok ? model.required.map((entry) => entry.label) : [];
+    recordNote.textContent = !model.ok
+      ? model.inputRequired ? 'The record waits for the inputs marked INPUT_REQUIRED.' : 'The record waits for a usable input.'
+      : !ready ? 'The record waits for the joint FEA.'
+        : blank.length ? `The record will mark the ${blank.join(' and ')} INPUT_REQUIRED.` : '';
+  }
+
+  /** The record of what the page shows now. Its verdict, bolt check and labels are the page's own. */
+  function recordHtml() {
+    if (!recordReady()) throw new Error('The record waits for the inputs and the joint FEA.');
+    const chosen = (field, labels) => [textOf(field, field)[0], labels[form[field]] ?? String(form[field])];
+    return flangeRecordHtml({
+      model,
+      joint,
+      boltRows: joint.status === 'DONE' ? jointBoltRows() : [],
+      verdict: {
+        pass: model.conditions.every((c) => c.pass),
+        lines: [verdictCaption, verdictGoverning, verdictFea, verdictExternal, verdictBadge].map((node) => node.textContent)
+          .concat(verdictLimits.textContent.replace(LIMITS_ON_PAGE, '')),
+      },
+      options: [
+        chosen('inputSet', SET_LABELS), chosen('threadSeries', THREAD_LABELS), chosen('methodChoices', METHOD_LABELS), chosen('feaRigidity', FEA_RIGIDITY_LABELS),
+        chosen('excludeRaisedFace', RAISED_FACE_LABELS), chosen('loadCategory', LOAD_CATEGORY_LABELS), chosen('jointFea', JOINT_FEA_LABELS), chosen('jointData', JOINT_DATA_LABELS),
+      ],
+      stateText: EXTERNAL_STATE_TEXT,
+    });
+  }
+
+  function makeRecord(print) {
+    const opened = openFlangeRecord(doc, { html: recordHtml(), print, fileName: flangeRecordFileName(model.referenceId) });
+    if (!opened) recordNote.textContent = 'The browser blocked the print window. Allow pop-ups for this page, or download the record.';
   }
 
   function jointVerdictText() {
@@ -971,6 +1021,7 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
     whenJointSettled: () => (joint.status === 'RUNNING' ? new Promise((resolve) => { settleWaiters.push(resolve); }) : Promise.resolve(joint)),
     setForm: (patch) => commitForm(patch),
     getForm: () => form,
+    recordHtml: () => recordHtml(),
     undo: () => undoStep(),
     redo: () => redoStep(),
     canUndo: () => history.canUndo,
