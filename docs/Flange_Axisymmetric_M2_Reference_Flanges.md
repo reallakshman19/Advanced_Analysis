@@ -411,8 +411,8 @@ Equation by equation (confidence is in the comparison, not in the edition):
 | SH <= 1.5 Sf, SR and ST <= Sf, (SH + max(SR, ST))/2 <= Sf | Match App 2-8. App 2 also limits SH to 2.5 Sn when the neck is a different material; not modelled. | High |
 | J = 52.14 V Mo / (L E g0^2 KI h0) <= 1, KI = 0.3 | Matches App 2-14. The code divides J by Bsc, as the workbook does; no effect when Bsc = 1, as here. | High (Bsc: medium) |
 | Bs, Bs max = 2a + 6t/(m + 0.5), Bsc = max(sqrt(Bs / (2a + t)), 1) | Match VIII-2 4.16 and TEMA; not part of VIII-1 App 2 | Medium-high |
-| Moe = 4 Me [I / (0.3846 Ip + I)] [hD / (C - 2 hD)] + Fa hD, with I and Ip | Match VIII-2 4.16 external loads (not part of VIII-1 App 2). Kab and Kcd are the rectangle torsion constants (Kcd is half of a 2C x D rectangle). | Medium-high |
-| Fa + 4 Me / G added to Wm1 for Am only | A workbook choice, not App 2. It is the H part of an equivalent pressure and leaves out the gasket part. | Medium-low: confirm the intended method |
+| Moe = 4 \|Me\| [I / (0.3846 Ip + I)] [hD / (C - 2 hD)] + Fa hD, with I and Ip | Match VIII-2 4.16 external loads (not part of VIII-1 App 2). Kab and Kcd are the rectangle torsion constants (Kcd is half of a 2C x D rectangle). | Medium-high |
+| Fa + 4 \|Me\| / G added to Wm1 for Am only | A workbook choice, not App 2. The size of Me is used here and in Moe, so a negative moment cannot lower the result (owner decision, 2026-12-23; the workbook takes the sign as typed). Fa keeps its sign. It is the H part of an equivalent pressure and leaves out the gasket part. | Medium-low: confirm the intended method |
 | Gasket m, y for spiral wound | Match Table 2-5.1 (carbon filler 2.5 / 69 MPa; stainless, Monel and nickel 3.0 / 69 MPa). That table is non-mandatory. | High |
 | Ring thickness t includes the 2 mm raised face (Class 150 and 300) | Not settled by the published text checked here. Leaving it out (h unchanged) raises SR by about 8.5%, SA by about 6% and SH, ST and J by 1 to 3% on NPS 18 Class 300; every check still passes. The panel's raised face option (off by default) gives either reading. | Confirm convention |
 

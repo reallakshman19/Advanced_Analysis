@@ -458,7 +458,7 @@ await gate('13 the record prints the equations the calculation uses: each one ev
   let steps = 0; let worst = 0; let worstPrinted = 0;
   const loads = [
     {},
-    { Fa: -5000, Me: 8000, Mt: 9000, Sy: '200', ratingFactor: '1.2', loadCategory: 'OCCASIONAL' },
+    { Fa: -5000, Me: -8000, Mt: 9000, Sy: '200', ratingFactor: '1.2', loadCategory: 'OCCASIONAL' },
     { methodChoices: 'WORKBOOK', inputSet: 'WORKBOOK_SOURCED', Me: 500, Sy: '300' },
   ];
   for (const referenceId of flangeAppendix2FlangeChoices()) {

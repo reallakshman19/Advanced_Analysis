@@ -21,8 +21,11 @@
  *   rigidityFactor       multiplier on J           (workbook 1.013)
  * Two workbook choices are kept as they are, because they define the method
  * rather than a constant: XH is capped at 2, and the external loads enter the
- * required bolt area (Fa + 4 Me / G) and the operating moment (Moe) but not
+ * required bolt area (Fa + 4 |Me| / G) and the operating moment (Moe) but not
  * the bolt load Wo or the operating bolt stress.
+ * Me enters both by its size (owner decision, 2026-12-23). A bending moment
+ * opens one side of the joint whichever way it turns, so its sign must not
+ * lower the result; the workbook takes the sign as typed. Fa keeps its sign.
  */
 
 import { boltNominalDiameterMm } from './flange-profile.js';
@@ -110,7 +113,7 @@ export function appendix2HandCalc(input, options = {}) {
   const Wo = Math.max(H + Hp, 0);
   const Wg = Math.PI * y * G * b;
   const HG = Wo - H;
-  const AmOperating = (Wo + Fa + (4 * 1000 * Me) / G) / (o.operatingBoltAllowableMultiplier * Sb);
+  const AmOperating = (Wo + Fa + (4 * 1000 * Math.abs(Me)) / G) / (o.operatingBoltAllowableMultiplier * Sb);
   const AmSeating = Wg / Sa;
   const Am = Math.max(AmOperating, AmSeating);
   const Ab = n * g.boltRootArea;
@@ -158,7 +161,7 @@ export function appendix2HandCalc(input, options = {}) {
   const MD = HD * hD * Bsc;
   const MT = HT * hT * Bsc;
   const MG = HG * hG * Bsc;
-  const Moe = 4 * Me * 1000 * (I / (0.3846 * Ip + I)) * (hD / (C - 2 * hD)) + Fa * hD;
+  const Moe = 4 * Math.abs(Me) * 1000 * (I / (0.3846 * Ip + I)) * (hD / (C - 2 * hD)) + Fa * hD;
   const Mop = MD + MT + MG + Moe;
   const Matm = W * hG * Bsc;
 

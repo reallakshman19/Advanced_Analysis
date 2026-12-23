@@ -35,6 +35,6 @@ Overall: **PASS**, 9 of 9 cases.
 
 ## Versions
 
-- `src/core/flange-axisymmetric/appendix2-hand-calc.js` sha256 `4213458bbb0fc994af4354e92f5b66b6c81c7d0b40e406eb5e801a44548c3c74`
+- `src/core/flange-axisymmetric/appendix2-hand-calc.js` sha256 `e067b92856391228ae9f7a1137ead83c532b985856bdeee89f2d2223395217e6`
 - `scripts/lib/flange-appendix2-published-cases.mjs` sha256 `f2e9cf8c0d44a7b7a291ecdad73f4f3591e853ea4ed005d8ea96ba244d862c1a`
-- `scripts/flange-validation-record.mjs` sha256 `7aa879fce5ecb08c257e2e77619f142d005a67c8b9c5d013dcd31d1f3a9fbde4`
+- `scripts/flange-validation-record.mjs` sha256 `df1f98dcd532dc7bf5d8f61c307a7d80be512f6f2f3c3f9300de4016995e74dd`

@@ -77,7 +77,7 @@ As computed by `src/core/flange-axisymmetric/appendix2-hand-calc.js`, with this 
 | Wm1 | H + Hp | 495218 | N | ASME VIII-1 Mandatory Appendix 2, 2-5(c)(1) |
 | HG | Wm1 − H | 84774.1 | N | ASME VIII-1 Mandatory Appendix 2, 2-3 |
 | Wm2 | π·b·G·y | 12143.7 | N | ASME VIII-1 Mandatory Appendix 2, 2-5(c)(2) |
-| Am | max((Wm1 + Fa + 4000·Me/G) / Sb, Wm2 / Sa)  (the Fa, Me terms are the workbook's) | 495218 | mm² | ASME VIII-1 Mandatory Appendix 2, 2-5(d); external loads: ASME VIII-2 4.16 |
+| Am | max((Wm1 + Fa + 4000·\|Me\|/G) / Sb, Wm2 / Sa)  (the Fa, Me terms are the workbook's, with the size of Me) | 495218 | mm² | ASME VIII-1 Mandatory Appendix 2, 2-5(d); external loads: ASME VIII-2 4.16 |
 | Ab | n × root area per bolt | 21329 | mm² | ASME VIII-1 Mandatory Appendix 2, 2-3 |
 | W | (Am + Ab)·Sa / 2 | 258274 | N | ASME VIII-1 Mandatory Appendix 2, 2-5(e) |
 
@@ -105,7 +105,7 @@ As computed by `src/core/flange-axisymmetric/appendix2-hand-calc.js`, with this 
 | MD | HD·hD·Bsc | 17799242 | N·mm | ASME VIII-1 Mandatory Appendix 2, 2-6 |
 | MT | HT·hT·Bsc | 3662822 | N·mm | ASME VIII-1 Mandatory Appendix 2, 2-6 |
 | MG | HG·hG·Bsc | 1884105 | N·mm | ASME VIII-1 Mandatory Appendix 2, 2-6 |
-| Moe | 4000·Me·(I / (0.3846·Ip + I))·(hD / (C − 2hD)) + Fa·hD | 0 | N·mm | ASME VIII-2 4.16 (external moment term) |
+| Moe | 4000·\|Me\|·(I / (0.3846·Ip + I))·(hD / (C − 2hD)) + Fa·hD | 0 | N·mm | ASME VIII-2 4.16 (external moment term) |
 | Mo, design | MD + MT + MG + Moe | 23346169 | N·mm | ASME VIII-1 Mandatory Appendix 2, 2-6 |
 | Mo, seating | W·hG·Bsc | 5740132 | N·mm | ASME VIII-1 Mandatory Appendix 2, 2-6 |
 
@@ -174,6 +174,6 @@ For every case:
 
 ## Versions
 
-- `src/core/flange-axisymmetric/appendix2-hand-calc.js` sha256 `4213458bbb0fc994af4354e92f5b66b6c81c7d0b40e406eb5e801a44548c3c74`
+- `src/core/flange-axisymmetric/appendix2-hand-calc.js` sha256 `e067b92856391228ae9f7a1137ead83c532b985856bdeee89f2d2223395217e6`
 - `scripts/lib/flange-appendix2-published-cases.mjs` sha256 `f2e9cf8c0d44a7b7a291ecdad73f4f3591e853ea4ed005d8ea96ba244d862c1a`
-- `scripts/flange-validation-record.mjs` sha256 `7aa879fce5ecb08c257e2e77619f142d005a67c8b9c5d013dcd31d1f3a9fbde4`
+- `scripts/flange-validation-record.mjs` sha256 `df1f98dcd532dc7bf5d8f61c307a7d80be512f6f2f3c3f9300de4016995e74dd`

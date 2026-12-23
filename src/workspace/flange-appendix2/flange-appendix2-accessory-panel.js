@@ -103,7 +103,7 @@ const FIELD_TEXT = Object.freeze({
   bore: ['Bore B, mm', 'Blank uses the source bore column, or the database Schedule STD bore where the source has none.'],
   P: ['Design pressure P, MPa', 'Internal design pressure. Required: no pressure is assumed, and nothing is calculated until you enter it.'],
   Fa: ['Axial force Fa, N', 'External axial force on the pipe end. It adds Fa x hD to the operating moment and goes into the bolt area and the joint FEA.'],
-  Me: ['External moment Me, N m', 'External bending moment on the pipe. It enters the bolt load as 4 Me / G and the joint FEA as Fa + 4|Me|/G all round.'],
+  Me: ['External moment Me, N m', 'External bending moment on the pipe. Its size is used and its sign ignored. It enters the bolt area needed as 4|Me|/G, the flange moment as Moe, and the joint FEA as Fa + 4|Me|/G all round.'],
   Mt: ['Torsional moment Mt, N m', 'Torsion on the pipe at the flange. Only NC-3658.3 uses it: it checks the bending or the torsional moment, whichever is greater.'],
   Sy: ['Flange yield Sy at design temperature, MPa', 'For NC-3658.3. Required for the NC-3658.3 moment check, which waits for it: no yield is assumed. Enter the yield at the design temperature from ASME II-D Table Y-1.'],
   ratingPressure: ['B16.5 rating at design temperature, MPa', 'The flange pressure rating for its material group, class and design temperature (ASME B16.5 Table 2). NC-3658.3 needs the design pressure within it, and Kellogg compares P + Peq with it. Blank takes it from the B16.5 rating table (your reference notes: Groups 1.1 and 2.2) for the flange material picked from the material table; a typed value wins. Where the table has no value, both pressure checks wait for one.'],
