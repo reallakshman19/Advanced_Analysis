@@ -63,6 +63,50 @@ const runner = createFlangeJointRunner({ mode: 'inline' });
 const panel = mountFlangeAppendix2Panel(host, { jointRunner: runner });
 await panel.whenJointSettled();
 
+await gate('0 the page opens asking for the design pressure and the flange yield, and assumes neither', async () => {
+  const m = panel.getModel();
+  assert.equal(m.ok, false);
+  assert.equal(m.inputRequired, true);
+  assert.deepEqual(m.required.map((r) => r.field), ['P', 'Sy']);
+  assert.equal(panel.getForm().P, '');
+  assert.equal(panel.getForm().Sy, '');
+  const v = role(host, 'flange-verdict');
+  assert.equal(v.dataset.state, 'REQUIRED');
+  assert.match(textOf(v), /Input required .*Enter the design pressure P/);
+  assert.match(textOf(v), /Joint FEA: waits for the design pressure/);
+  assert.equal(panel.getJointState().status, 'NO_INPUT', 'the joint FEA does not run');
+  const boxOf = (field) => one(host, (n) => n.className === 'fa2-field' && all(n, (c) => c.dataset.field === field).length === 1, `${field} box`);
+  const sourceOf = (field) => one(boxOf(field), (n) => n.dataset.role === 'flange-field-source', `${field} source`);
+  for (const field of ['P', 'Sy']) {
+    assert.equal(boxOf(field).dataset.source, 'REQUIRED');
+    assert.match(sourceOf(field).textContent, /^INPUT_REQUIRED: /);
+    assert.equal(sourceOf(field).hidden, false);
+  }
+  assert.equal(all(host, (n) => n.dataset.invalid === 'true').length, 0, 'a blank box is not a wrong entry');
+  // Filled boxes say from where, before any pressure is entered.
+  assert.match(sourceOf('ratingPressure').textContent, /^4\.61 MPa: B16\.5 rating table/);
+  assert.match(sourceOf('override:Sfo').textContent, /^137\.9 MPa: flange material table/);
+  assert.match(sourceOf('designTemp').textContent, /Starting value, not entered/);
+  // No flange gets a pressure from the page.
+  for (const referenceId of flangeAppendix2FlangeChoices()) {
+    const blank = createFlangeAppendix2PanelModel({ referenceId });
+    assert.ok(!blank.ok && blank.inputRequired && blank.errorField === 'P', `${referenceId} asks for P`);
+  }
+  // A wrong entry elsewhere is still reported while P is blank.
+  const wrong = createFlangeAppendix2PanelModel({ Fa: 'abc' });
+  assert.ok(!wrong.ok && !wrong.inputRequired && wrong.errorField === 'Fa');
+  assert.deepEqual(wrong.required.map((r) => r.field), ['P']);
+  // A replaced value is marked, with what it replaces.
+  panel.setForm({ overrides: { Sfo: '100' } });
+  assert.equal(boxOf('override:Sfo').dataset.source, 'ENTERED');
+  assert.match(sourceOf('override:Sfo').textContent, /Entered here, replaces 137\.9 MPa/);
+  panel.setForm({ overrides: {}, P: '5.11' });
+  await panel.whenJointSettled();
+  assert.equal(boxOf('P').dataset.source, 'NONE');
+  assert.equal(boxOf('Sy').dataset.source, 'REQUIRED', 'Sy is still asked for');
+  return `P and Sy marked INPUT_REQUIRED, no result and no FEA run; ${flangeAppendix2FlangeChoices().length} flanges ask for P; filled boxes name their source; an override says what it replaces`;
+});
+
 await gate('1 the verdict shows pass or fail and the governing check', () => {
   const v = role(host, 'flange-verdict');
   const model = panel.getModel();
@@ -97,22 +141,27 @@ await gate('3 the FEA scope panel answers what the FEA models and checks', () =>
   return `${FLANGE_FEA_SCOPE.models.length} modelled, ${FLANGE_FEA_SCOPE.checks.length} checked, ${FLANGE_FEA_SCOPE.notModelled.length} not modelled`;
 });
 
-await gate('4 an input error marks its box, greys the last results and draws the new flange', () => {
+await gate('4 a blank pressure or an input error marks its box, greys the last results and draws the new flange', () => {
   const before = panel.getModel().referenceId;
   panel.setForm({ referenceId: 'WN-RF-NPS4-CL300', P: '' });
   const m = panel.getModel();
   assert.equal(m.ok, false);
   assert.equal(m.errorField, 'P');
   assert.equal(m.profile.referenceId, 'WN-RF-NPS4-CL300');
-  const bad = all(host, (n) => n.dataset.invalid === 'true');
-  assert.equal(bad.length, 1);
-  assert.ok(all(bad[0], (n) => n.dataset.field === 'P').length === 1, 'the P box is marked');
-  assert.match(textOf(bad[0]), /Enter a design pressure/);
+  const bad = all(host, (n) => n.dataset.source === 'REQUIRED' && all(n, (c) => c.dataset.field === 'P').length === 1);
+  assert.equal(bad.length, 1, 'the P box is marked');
+  assert.match(textOf(bad[0]), /INPUT_REQUIRED: every check waits for this/);
   assert.match(textOf(role(host, 'flange-appendix2-error')), /design pressure/);
   const stale = one(host, (n) => n.dataset.stale === 'true', 'out of date results');
   assert.match(textOf(stale), new RegExp(`Out of date: .*${before}`));
-  assert.equal(role(host, 'flange-verdict').dataset.state, 'ERROR');
+  assert.equal(role(host, 'flange-verdict').dataset.state, 'REQUIRED');
   assert.match(panel.sketchScene().title, /NPS4-CL300/);
+  panel.setForm({ P: 'abc' });
+  assert.equal(role(host, 'flange-verdict').dataset.state, 'ERROR');
+  const wrong = all(host, (n) => n.dataset.invalid === 'true');
+  assert.equal(wrong.length, 1);
+  assert.ok(all(wrong[0], (n) => n.dataset.field === 'P').length === 1, 'the wrong P is marked');
+  assert.match(textOf(wrong[0]), /Design pressure must be a number/);
   panel.setForm({ P: '5' });
   assert.equal(panel.getModel().ok, true);
   assert.equal(all(host, (n) => n.dataset.invalid === 'true').length, 0, 'mark cleared');
@@ -140,7 +189,7 @@ await gate('5 the joint FEA bolt check uses the hand bolt allowables and changes
 });
 
 await gate('6 the drawing colours entered and row values and hatches the section', () => {
-  const m = createFlangeAppendix2PanelModel({ dimensions: { flangeThickness: '52' } });
+  const m = createFlangeAppendix2PanelModel({ P: '5.11', dimensions: { flangeThickness: '52' } });
   const svg = renderScene(flangeSketchScene({ profile: m.profile, editedKeys: ['flangeThickness'], form: m.form }), { interactive: true });
   assert.match(svg, /data-tone="entered"><title>Flange thickness/);
   assert.match(svg, /data-tone="row">/);
@@ -248,7 +297,7 @@ await gate('10 root area from the database, m and y from the chosen Table 2-5.1 
   }
   let rows = 0;
   for (const row of GASKET_TABLE_ROWS) {
-    const m = createFlangeAppendix2PanelModel({ gasketRow: row.id, feaRigidity: 'OFF', jointFea: 'OFF' });
+    const m = createFlangeAppendix2PanelModel({ P: '5.11', gasketRow: row.id, feaRigidity: 'OFF', jointFea: 'OFF' });
     assert.ok(m.ok, `${row.label}: ${m.error}`);
     assert.equal(prov(m, 'Gasket factor m').value, row.m);
     assert.equal(prov(m, 'Gasket seating stress y').value, row.yMpa);
@@ -256,7 +305,7 @@ await gate('10 root area from the database, m and y from the chosen Table 2-5.1 
     assert.match(prov(m, 'Gasket seating stress y').note, new RegExp(`line ${row.line}$`));
     rows += 1;
   }
-  const wb = createFlangeAppendix2PanelModel({ inputSet: 'WORKBOOK_SOURCED', gasketRow: GASKET_TABLE_ROWS[0].id, feaRigidity: 'OFF', jointFea: 'OFF' });
+  const wb = createFlangeAppendix2PanelModel({ P: '5.11', inputSet: 'WORKBOOK_SOURCED', gasketRow: GASKET_TABLE_ROWS[0].id, feaRigidity: 'OFF', jointFea: 'OFF' });
   assert.equal(prov(wb, 'Gasket factor m').source, 'WORKBOOK');
   assert.equal(prov(wb, 'Gasket factor m').value, 2.5);
   // On the page: the choice is there, and picking a gasket moves m and y.
@@ -279,33 +328,30 @@ await gate('11 the default takes the allowables and moduli from the material tab
   assert.equal(defaultForm.tableFlangeMaterial, 'SA-105');
   assert.equal(defaultForm.tableBoltMaterial, 'SA-193 B7');
   const host2 = doc.createElement('div');
-  const panel2 = mountFlangeAppendix2Panel(host2, { jointRunner: createFlangeJointRunner({ mode: 'inline' }) });
+  const panel2 = mountFlangeAppendix2Panel(host2, { initialForm: { P: '5' }, jointRunner: createFlangeJointRunner({ mode: 'inline' }) });
   await panel2.whenJointSettled();
   const m = panel2.getModel();
   const limitIds = (r) => all(role(host2, r), (n) => n.tagName === 'LI').map((n) => n.attributes.id.replace(/^fa2-limit-(hand|joint)-/, ''));
   const sources = Object.fromEntries(m.provenance.filter((r) => /allowable|modulus/i.test(r.quantity)).map((r) => [r.quantity, r.source]));
   assert.ok(Object.values(sources).length === 6 && Object.values(sources).every((s) => s === 'REFERENCE_TABLE'), JSON.stringify(sources));
-  // The default design pressure is still the placeholder, so the hand limit stays a placeholder, for P alone.
+  // With the pressure entered nothing is a placeholder: the hand limit is the unofficial copies alone.
   assert.deepEqual(limitIds('flange-appendix2-limits'), ['inputs']);
-  assert.match(textOf(role(host2, 'flange-appendix2-limits')), /not code values: Design pressure P\./);
-  panel2.setForm({ P: '5' });
-  await panel2.whenJointSettled();
   assert.deepEqual(all(role(host2, 'flange-appendix2-limits'), (n) => n.tagName === 'LI').map((n) => n.dataset.kind), ['assumed']);
   assert.match(textOf(role(host2, 'flange-appendix2-limits')), /Material table inputs/);
   assert.match(role(host2, 'flange-verdict-limits').textContent, /material table values not checked against the licensed ASME copy/);
   const sfo = m.provenance.find((r) => r.quantity.startsWith('Flange allowable at design'));
   assert.match(sfo.note, /SA-105 at 120 deg C .*Table 1A Line 32, edition 2013/);
-  const fresh = createFlangeAppendix2PanelModel({});
+  const fresh = createFlangeAppendix2PanelModel({ P: '5' });
   assert.equal(fresh.provenance.find((r) => r.quantity.startsWith('Flange allowable at design')).source, 'REFERENCE_TABLE');
-  const none = createFlangeAppendix2PanelModel({ materialTable: null, tableFlangeMaterial: '', tableBoltMaterial: '' });
+  const none = createFlangeAppendix2PanelModel({ P: '5', materialTable: null, tableFlangeMaterial: '', tableBoltMaterial: '' });
   assert.equal(none.provenance.find((r) => r.quantity.startsWith('Flange allowable at design')).source, 'PLACEHOLDER');
   panel2.destroy();
-  return `Sfo ${(+sfo.value).toFixed(1)} MPa from SA-105 at 120 C; placeholder limit names only P; with P entered the hand limit is "assumed"; no table gives the placeholders again`;
+  return `Sfo ${(+sfo.value).toFixed(1)} MPa from SA-105 at 120 C; the hand limit is "assumed", no placeholder left; no table gives the placeholders again`;
 });
 
 await gate('12 the external load card: J, NC-3658.3 and Kellogg with sources, limits and the FEA beside them', async () => {
   const host3 = doc.createElement('div');
-  const panel3 = mountFlangeAppendix2Panel(host3, { jointRunner: createFlangeJointRunner({ mode: 'inline' }) });
+  const panel3 = mountFlangeAppendix2Panel(host3, { initialForm: { P: '5.11' }, jointRunner: createFlangeJointRunner({ mode: 'inline' }) });
   await panel3.whenJointSettled();
   // Default: the rating comes from the B16.5 rating table (SA-105, Class 300, 120 C).
   const card = role(host3, 'flange-external-output');
@@ -317,9 +363,14 @@ await gate('12 the external load card: J, NC-3658.3 and Kellogg with sources, li
   assert.match(textOf(role(card, 'flange-external-limits')), /B16\.5 rating from the rating table/);
   assert.notEqual(stateOf(host3, 'kellogg'), 'NEEDS_INPUT');
   assert.match(role(host3, 'flange-verdict-external').textContent, /Kellogg (passes|fails)/);
-  assert.match(textOf(role(card, 'flange-external-limits')), /Placeholder flange yield Sy/);
+  // No yield is assumed: the moment check waits, shows no limit and no ratio, and the verdict says why.
+  assert.equal(stateOf(host3, 'ncMoment'), 'NEEDS_INPUT');
+  assert.match(textOf(rows[1]), /needs the flange yield Sy.*INPUT_REQUIRED/);
+  assert.match(textOf(rows[1]), /n\/a/);
+  assert.match(role(host3, 'flange-verdict-external').textContent, /NC-3658\.3 moment needs the flange yield Sy/);
   const syRow = one(role(card, 'flange-external-inputs'), (n) => n.tagName === 'TR' && /^Flange yield/.test(n.dataset.row ?? ''), 'Sy source row');
-  assert.match(textOf(syRow), /PLACEHOLDER/);
+  assert.match(textOf(syRow), /INPUT_REQUIRED, not entered/);
+  assert.doesNotMatch(textOf(card), /PLACEHOLDER|248\.2/);
   // The external inputs leave the hand check's placeholder list alone.
   assert.ok(!/Flange yield/.test(textOf(role(host3, 'flange-appendix2-limits'))), 'Sy is not a hand placeholder');
   // A material the table has no group row for: the pressure checks wait for a typed rating.
@@ -337,7 +388,6 @@ await gate('12 the external load card: J, NC-3658.3 and Kellogg with sources, li
   assert.match(fea[3], /Joint FEA at Fa \+ 4\|Me\|\/G = .* N: gasket face open \d+%, lowest gasket stress/);
   assert.match(fea[1], /Joint FEA operating bolt stress .* ratio \d/);
   assert.match(role(host3, 'flange-verdict-external').textContent, /Kellogg fails \(1\.\d\d\)/);
-  assert.ok(!/Placeholder flange yield/.test(textOf(role(host3, 'flange-external-limits'))), 'Sy entered: no Sy placeholder limit');
   assert.ok(!/rating from the rating table/.test(textOf(role(host3, 'flange-external-limits'))), 'typed rating: no rating table limit');
   const marked = all(role(host3, 'flange-external-checks'), (n) => n.className === 'fa2-mark');
   assert.ok(marked.length >= 4, 'limit marks next to the values');

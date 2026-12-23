@@ -194,13 +194,27 @@ gate('9 the flange page model: rows, states and sources', () => {
   const ids = plain.external.rows.map((r) => r.id);
   assert.deepEqual(ids, ['J', 'ncMoment', 'ncPressure', 'kellogg']);
   const state = (m, id) => m.external.rows.find((r) => r.id === id).state;
-  // Default: SA-105 Class 300 at 120 C takes 668 psig from the rating table, below the 5.11 MPa placeholder P.
+  // Default: SA-105 Class 300 at 120 C takes 668 psig from the rating table, below the 5.11 MPa entered here.
   const ratingRow = plain.external.provenance.find((r) => r.quantity.startsWith('B16.5 rating'));
   assert.equal(ratingRow.source, 'RATING_TABLE');
   near(ratingRow.value, 668 * PSI_TO_MPA, 1e-9, 'default rating');
   assert.equal(state(plain, 'ncPressure'), 'FAIL');
   assert.equal(state(plain, 'kellogg'), 'FAIL');
-  assert.equal(state(plain, 'ncMoment'), 'PASS');
+  // No yield is assumed: without Sy the moment check waits and gives no limit, whatever the moment.
+  for (const Me of ['', 0, 5e4]) {
+    const m = createFlangeAppendix2PanelModel({ jointFea: 'OFF', P: 5.11, Me });
+    assert.equal(state(m, 'ncMoment'), 'NEEDS_INPUT', `Me ${Me}`);
+    const row = m.external.rows.find((r) => r.id === 'ncMoment');
+    assert.deepEqual([row.allowed, row.ratio, m.external.nc.yieldFactor, m.external.nc.moment.pass], [null, null, null, null]);
+  }
+  assert.deepEqual(plain.required.map((r) => r.field), ['Sy']);
+  // With Sy the limit is the core check's own, and scales with Sy below the cap.
+  const withSy = createFlangeAppendix2PanelModel({ jointFea: 'OFF', P: 5.11, Me: 6e4, Sy: 170 });
+  const direct = nc3658_3Check({ C: withSy.input.geometry.C, Ab: withSy.handCalc.loads.Ab, Sy: 170, bendingNm: 6e4, loadCategory: 'SUSTAINED' });
+  const syRow = withSy.external.rows.find((r) => r.id === 'ncMoment');
+  assert.equal(syRow.allowed, direct.moment.allowed);
+  assert.equal(syRow.state, 'FAIL');
+  assert.deepEqual(withSy.required, []);
   const unknown = createFlangeAppendix2PanelModel({ jointFea: 'OFF', P: 5.11, tableFlangeMaterial: 'SA-182 F304' });
   assert.equal(state(unknown, 'kellogg'), 'NEEDS_INPUT');
   assert.match(unknown.external.provenance.find((r) => r.quantity.startsWith('B16.5 rating')).note, /no Group 2\.1 Class 300/);
@@ -208,8 +222,16 @@ gate('9 the flange page model: rows, states and sources', () => {
   assert.equal(plain.usesPlaceholders, false, 'P entered and Sy blank: the hand check has no placeholders');
   assert.ok(!plain.provenance.some((r) => /Sy|rating/i.test(r.quantity)), 'external inputs are not in the hand provenance');
   const sy = plain.external.provenance.find((r) => r.quantity.startsWith('Flange yield'));
-  assert.equal(sy.source, 'PLACEHOLDER');
-  assert.equal(plain.external.syPlaceholder, true);
+  assert.equal(sy.source, 'INPUT_REQUIRED');
+  assert.equal(sy.value, '');
+  assert.equal(plain.external.syEntered, false);
+  // A value nobody entered does not say it was entered; one that was, does.
+  const sourceIn = (rows, q) => rows.find((r) => r.quantity.startsWith(q)).source;
+  for (const q of ['Torsional moment', 'Rating factor', 'Load category']) assert.equal(sourceIn(plain.external.provenance, q), 'STARTING_VALUE', q);
+  for (const q of ['Axial force', 'External moment', 'Design temperature', 'Flange material', 'Bolting material']) assert.equal(sourceIn(plain.provenance, q), 'STARTING_VALUE', q);
+  const entered = createFlangeAppendix2PanelModel({ jointFea: 'OFF', P: 5.11, Fa: 100, Mt: 50, designTemp: 150 });
+  assert.equal(sourceIn(entered.external.provenance, 'Torsional moment'), 'OWNER_ENTRY');
+  for (const q of ['Design pressure', 'Axial force', 'Design temperature']) assert.equal(sourceIn(entered.provenance, q), 'OWNER_ENTRY', q);
   // The J row is the operating rigidity row of the hand check.
   assert.equal(plain.external.rows[0].actual, plain.rigidity.operating.J);
   const loaded = createFlangeAppendix2PanelModel({
@@ -229,7 +251,7 @@ gate('9 the flange page model: rows, states and sources', () => {
   const bad = createFlangeAppendix2PanelModel({ jointFea: 'OFF', P: 5.11, ratingPressure: -1 });
   assert.equal(bad.ok, false);
   assert.equal(bad.errorField, 'ratingPressure');
-  return `default NPS 12 Class 300: rating ${(ratingRow.value).toFixed(3)} MPa from the table, so NC pressure and Kellogg fail at the 5.11 MPa placeholder P; F304 (Group 2.1) waits for a typed rating; NPS 12 at example B loads: Kellogg ${k.ratio.toFixed(3)} fails at the page's G ${loaded.handCalc.gasket.G.toFixed(1)} mm; edited dimensions: does not apply`;
+  return `default NPS 12 Class 300: rating ${(ratingRow.value).toFixed(3)} MPa from the table, so NC pressure and Kellogg fail at P 5.11 MPa; the NC moment waits for Sy; F304 (Group 2.1) waits for a typed rating; NPS 12 at example B loads: Kellogg ${k.ratio.toFixed(3)} fails at the page's G ${loaded.handCalc.gasket.G.toFixed(1)} mm; edited dimensions: does not apply`;
 });
 
 gate('10 joint FEA beside Kellogg (example B loads, pinned NPS 12 Class 300)', () => {

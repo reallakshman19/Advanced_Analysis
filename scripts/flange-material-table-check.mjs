@@ -142,11 +142,13 @@ const strip = (model) => JSON.stringify({
   conditions: model.conditions,
 });
 
-const NO_TABLE = Object.freeze({ materialTable: null, tableFlangeMaterial: '', tableBoltMaterial: '' });
+// The page assumes no design pressure, so these cases enter one.
+const P = '5.11';
+const NO_TABLE = Object.freeze({ P, materialTable: null, tableFlangeMaterial: '', tableBoltMaterial: '' });
 
 await gate('5 the default takes the table; no table, or no material picked, gives the input set as before', () => {
   const sourceOf = (model, q) => model.provenance.find((r) => r.quantity.startsWith(q)).source;
-  const plain = createFlangeAppendix2PanelModel({});
+  const plain = createFlangeAppendix2PanelModel({ P });
   assert.ok(plain.ok, plain.error);
   assert.equal(sourceOf(plain, 'Flange allowable at design'), INPUT_SOURCES.REFERENCE_TABLE, 'default from the table');
   const noTable = createFlangeAppendix2PanelModel(NO_TABLE);
@@ -165,7 +167,7 @@ await gate('5 the default takes the table; no table, or no material picked, give
 
 await gate('6 typed entry > workbook table (workbook set) > material table > placeholder, each with its source', () => {
   const row = (model, quantity) => model.provenance.find((r) => r.quantity.startsWith(quantity));
-  const base = { materialTable: clone(FAKE), tableFlangeMaterial: 'TEST-FLANGE', tableBoltMaterial: 'TEST-BOLT', designTemp: fToC(200), ambientTemp: fToC(100) };
+  const base = { P, materialTable: clone(FAKE), tableFlangeMaterial: 'TEST-FLANGE', tableBoltMaterial: 'TEST-BOLT', designTemp: fToC(200), ambientTemp: fToC(100) };
   for (const set of ['PLACEHOLDER']) {
     const m = createFlangeAppendix2PanelModel({ ...base, inputSet: set });
     assert.ok(m.ok, m.error);

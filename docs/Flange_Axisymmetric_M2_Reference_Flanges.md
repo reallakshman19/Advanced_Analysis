@@ -459,7 +459,11 @@ temperature (default 120 deg C) and ambient temperature (default 21 deg C) pick 
 Sfa, Sfo, Eamb and Eop
 from the workbook tables; a typed value still wins, and a blank design temperature keeps
 Sb, Sfo and Eop as placeholders. Every input is listed with its source: pinned B16.5 /
-B16.20 row, PLACEHOLDER, owner workbook, or entered. While any placeholder is in use the
+B16.20 row, PLACEHOLDER, owner workbook, or entered; a value nobody entered or picked says
+"Starting value of this page". The design pressure P is required: the page opens with it
+blank, says INPUT_REQUIRED and calculates nothing until it is entered. The flange yield Sy
+is required for the NC-3658.3 moment check alone, which waits for it. The line under each
+box says where its value comes from, or what a typed value replaces. While any placeholder is in use the
 results carry a PLACEHOLDER label. On NPS 18 Class 300 with the workbook set and both
 temperatures entered, no placeholder is left.
 

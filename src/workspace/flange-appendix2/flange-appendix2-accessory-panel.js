@@ -5,7 +5,8 @@
  * UI composition only, through the public accessory-panel descriptor
  * (lafea-workbench-accessory-panel/v1). It reads no workbench state, imports
  * no document, and changes no solver, template, registry or release state.
- * Every input shows where it came from, and placeholder inputs stay marked as
+ * Every input shows where it came from, a required box left blank says
+ * INPUT_REQUIRED and is never filled in, and placeholder inputs stay marked as
  * placeholders in the results.
  */
 
@@ -75,7 +76,7 @@ const LOAD_CATEGORY_LABELS = Object.freeze({
 });
 /** What each external load check result word says. */
 const EXTERNAL_STATE_TEXT = Object.freeze({
-  PASS: 'Pass', FAIL: 'Fail', NEEDS_INPUT: 'Needs the B16.5 rating', NOT_APPLICABLE: 'Does not apply', FEA_NEEDED: 'Pass by hand, FEA not run',
+  PASS: 'Pass', FAIL: 'Fail', NEEDS_INPUT: 'INPUT_REQUIRED', NOT_APPLICABLE: 'Does not apply', FEA_NEEDED: 'Pass by hand, FEA not run',
 });
 const RAISED_FACE_LABELS = Object.freeze({
   OFF: 'Off: t is the B16.5 tf (includes the 2 mm raised face for Class 150/300)',
@@ -97,11 +98,11 @@ const OVERRIDE_LABELS = Object.freeze({
 const FIELD_TEXT = Object.freeze({
   referenceId: ['Flange', 'ASME B16.5 weld neck flange, raised face: size (NPS) and pressure class. Its dimensions come from the pinned B16.5 / B16.20 rows.'],
   bore: ['Bore B, mm', 'Blank uses the source bore column, or the database Schedule STD bore where the source has none.'],
-  P: ['Design pressure P, MPa', 'Internal design pressure. Blank uses the placeholder where this flange has one; otherwise enter it.'],
+  P: ['Design pressure P, MPa', 'Internal design pressure. Required: no pressure is assumed, and nothing is calculated until you enter it.'],
   Fa: ['Axial force Fa, N', 'External axial force on the pipe end. It adds Fa x hD to the operating moment and goes into the bolt area and the joint FEA.'],
   Me: ['External moment Me, N m', 'External bending moment on the pipe. It enters the bolt load as 4 Me / G and the joint FEA as Fa + 4|Me|/G all round.'],
   Mt: ['Torsional moment Mt, N m', 'Torsion on the pipe at the flange. Only NC-3658.3 uses it: it checks the bending or the torsional moment, whichever is greater.'],
-  Sy: ['Flange yield Sy at design temperature, MPa', 'For NC-3658.3. Blank uses a PLACEHOLDER of 248.2 MPa (36 ksi, the room-temperature minimum yield of ASTM A105), which puts Sy / 36,000 at its cap of 1. Enter the yield at the design temperature from ASME II-D Table Y-1.'],
+  Sy: ['Flange yield Sy at design temperature, MPa', 'For NC-3658.3. Required for the NC-3658.3 moment check, which waits for it: no yield is assumed. Enter the yield at the design temperature from ASME II-D Table Y-1.'],
   ratingPressure: ['B16.5 rating at design temperature, MPa', 'The flange pressure rating for its material group, class and design temperature (ASME B16.5 Table 2). NC-3658.3 needs the design pressure within it, and Kellogg compares P + Peq with it. Blank takes it from the B16.5 rating table (your reference notes: Groups 1.1 and 2.2) for the flange material picked from the material table; a typed value wins. Where the table has no value, both pressure checks wait for one.'],
   ratingFactor: ['Rating factor (Kellogg)', 'Multiplies the rating in the Kellogg check, for example an occasional load allowance your piping code permits. 1 compares with the rating itself.'],
   loadCategory: ['Load category (NC-3658.3)', 'Sustained loads are checked against Mfs = 3125 (Sy / 36,000) C Ab; occasional loads, which include the dynamic ones, against Mfd = 6250 (Sy / 36,000) C Ab.'],
@@ -176,11 +177,13 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
   const help = (text) => el('span', { className: 'fa2-help', text: '?', title: text, attrs: { tabindex: '0', role: 'note', 'aria-label': text } });
   const wrapField = (field, label, helpText, node) => {
     const message = el('small', { className: 'fa2-field__error', hidden: true, attrs: { 'aria-live': 'polite' } });
+    // Where the box's value comes from: filled (with its source), entered, a starting value, or required.
+    const source = el('small', { className: 'fa2-field__source', hidden: true, dataset: { role: 'flange-field-source' } });
     const wrap = el('label', { className: 'fa2-field' }, [
       el('span', { className: 'fa2-field__label' }, [el('span', { text: label }), ...(helpText ? [help(helpText)] : [])]),
-      node, message,
+      node, source, message,
     ]);
-    wraps[field] = { wrap, node, message };
+    wraps[field] = { wrap, node, message, source };
     return wrap;
   };
   const textOf = (field, fallback) => FIELD_TEXT[field] ?? [fallback, ''];
@@ -558,8 +561,8 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
 
   function renderVerdict() {
     if (!model.ok) {
-      verdict.dataset.state = 'ERROR';
-      verdictWord.textContent = 'Check input';
+      verdict.dataset.state = model.inputRequired ? 'REQUIRED' : 'ERROR';
+      verdictWord.textContent = model.inputRequired ? 'Input required' : 'Check input';
       verdictCaption.textContent = lastGood ? `Results shown are for ${lastGood.referenceId} and out of date` : 'No results yet';
       verdictGoverning.textContent = model.error;
       verdictBadge.textContent = '';
@@ -585,7 +588,7 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
   function jointVerdictText() {
     switch (joint.status) {
       case 'OFF': return 'Joint FEA: off.';
-      case 'NO_INPUT': return 'Joint FEA: waits for a usable input.';
+      case 'NO_INPUT': return model?.inputRequired ? 'Joint FEA: waits for the design pressure.' : 'Joint FEA: waits for a usable input.';
       case 'RUNNING': return 'Joint FEA: running in the background...';
       case 'ERROR': return 'Joint FEA: could not run (see below).';
       case 'DONE': {
@@ -598,11 +601,23 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
     }
   }
 
-  /** Mark the box the input error is about, and clear the others. */
+  /**
+   * Mark the box the input error is about and the required boxes left blank,
+   * and say under each box where its value comes from.
+   */
   function markFields() {
-    const bad = model.ok ? null : model.errorField;
-    for (const [field, { wrap, node, message }] of Object.entries(wraps)) {
+    const bad = model.ok || model.inputRequired ? null : model.errorField;
+    for (const [field, { wrap, node, message, source }] of Object.entries(wraps)) {
       const on = field === bad;
+      const needed = model.required?.find((entry) => entry.field === field) ?? null;
+      const note = needed ? { state: 'REQUIRED', text: `INPUT_REQUIRED: ${needed.blocks} ${needed.field === 'ratingPressure' && needed.blocks.includes(' and ') ? 'wait' : 'waits'} for this`, detail: '' } : model.fieldNotes?.[field] ?? null;
+      if (source) {
+        wrap.dataset.source = note?.state ?? 'NONE';
+        source.hidden = !note || on;
+        source.textContent = note?.text ?? '';
+        source.title = note?.detail ?? '';
+        if (node) node.setAttribute('aria-required', String(Boolean(needed)));
+      }
       wrap.dataset.invalid = String(on);
       if (node) node.setAttribute('aria-invalid', String(on));
       message.hidden = !on;
@@ -616,7 +631,12 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
     renderMaterialTable();
     markFields();
     if (!model.ok) {
-      const error = el('p', { dataset: { role: 'flange-appendix2-error' }, attrs: { role: 'alert' }, className: 'fa2-alert', text: model.error });
+      const error = el('p', {
+        dataset: { role: 'flange-appendix2-error', kind: model.inputRequired ? 'INPUT_REQUIRED' : 'ERROR' },
+        attrs: { role: model.inputRequired ? 'status' : 'alert' },
+        className: model.inputRequired ? 'fa2-alert fa2-alert--required' : 'fa2-alert',
+        text: model.inputRequired ? `INPUT_REQUIRED. ${model.error}` : model.error,
+      });
       if (!lastGood) {
         output.replaceChildren(error);
       } else {
@@ -696,7 +716,7 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
       return;
     }
     if (joint.status === 'NO_INPUT') {
-      jointOutput.replaceChildren(heading2, el('p', { dataset: { role: 'flange-joint-status', status: 'NO_INPUT' }, text: 'Fix the input above to run the bolted joint FEA.' }));
+      jointOutput.replaceChildren(heading2, el('p', { dataset: { role: 'flange-joint-status', status: 'NO_INPUT' }, text: `${model.inputRequired ? 'Enter the design pressure' : 'Fix the input above'} to run the bolted joint FEA.` }));
       return;
     }
     if (joint.status === 'ERROR') {
@@ -786,7 +806,7 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
     const heading3 = el('h4', { text: 'Hand checks for external force and moment, with the FEA beside each' });
     const m = model?.ok ? model : null;
     if (!m) {
-      externalOutput.replaceChildren(heading3, el('p', { dataset: { role: 'flange-external-status', status: 'NO_INPUT' }, text: 'Fix the input above to run the external load checks.' }));
+      externalOutput.replaceChildren(heading3, el('p', { dataset: { role: 'flange-external-status', status: 'NO_INPUT' }, text: `${model?.inputRequired ? 'Enter the design pressure' : 'Fix the input above'} to run the external load checks.` }));
       return;
     }
     const x = m.external;
@@ -817,7 +837,7 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
       values: [
         { text: `${row.label} `, children: [mechanismLink(row.id === 'ncPressure' ? 'ncMoment' : row.id)] },
         { text: `${formatValue(row.actual)}${row.unit ? ` ${row.unit}` : ''}`, dataset: { value: String(row.actual) }, children: marks('external', limits, externalCaveatIds(row.id)) },
-        { text: row.allowed === null ? 'not entered' : `${formatValue(row.allowed)}${row.unit ? ` ${row.unit}` : ''}` },
+        { text: row.allowed === null ? (row.state === 'NEEDS_INPUT' ? `needs the ${row.needs}` : 'not used') : `${formatValue(row.allowed)}${row.unit ? ` ${row.unit}` : ''}` },
         ratioCell(row.ratio ?? Number.NaN),
         { text: EXTERNAL_STATE_TEXT[row.state], dataset: { state: row.state, pass: String(row.state === 'PASS') }, className: 'fa2-result' },
         { text: jointText(row.id), dataset: { role: 'flange-external-fea' } },
@@ -848,7 +868,7 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
     const parts = model.external.rows.filter((row) => row.id !== 'J').map((row) => {
       const name = row.id === 'ncMoment' ? 'NC-3658.3 moment' : row.id === 'ncPressure' ? 'NC-3658.3 pressure' : 'Kellogg';
       if (row.state === 'PASS' || row.state === 'FAIL') return `${name} ${row.state === 'PASS' ? 'passes' : 'fails'} (${row.ratio.toFixed(2)})`;
-      return `${name} ${row.state === 'NEEDS_INPUT' ? 'needs the B16.5 rating' : 'does not apply'}`;
+      return `${name} ${row.state === 'NEEDS_INPUT' ? `needs the ${row.needs}` : 'does not apply'}`;
     });
     return `External loads: ${parts.join('; ')}.`;
   }
@@ -863,7 +883,7 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
       editedKeys: good.profile.editedDimensions.map((e) => e.key),
       boreEdited: !(good.form.bore === '' || good.form.bore === null || good.form.bore === undefined),
       // Red on the drawing only when it shows the flange the error is about.
-      invalidField: model && !model.ok && model.profile ? model.errorField : null,
+      invalidField: model && !model.ok && !model.inputRequired && model.profile ? model.errorField : null,
       form,
     };
   }
@@ -876,10 +896,10 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
     const drawingNow = !model.ok && model.profile
       ? `The drawing shows ${showing} as chosen. `
       : showing ? 'The drawing shows the last flange that worked. ' : '';
-    sketchNote.textContent = !model.ok
+    sketchNote.textContent = !model.ok && !model.inputRequired
       ? `This entry could not be used: ${model.error} ${drawingNow}Undo (Ctrl+Z) goes back a step.`
       : 'Double-click a dimension, or select it and press Enter, to change it. Tab moves to the next one, Esc cancels. Ctrl+Z undoes, Ctrl+Y redoes.';
-    sketchNote.dataset.state = model.ok ? 'OK' : 'ERROR';
+    sketchNote.dataset.state = model.ok || model.inputRequired ? 'OK' : 'ERROR';
     undoButton.disabled = !history.canUndo;
     redoButton.disabled = !history.canRedo;
     resetButton.disabled = !Object.keys(form.dimensions ?? {}).length;
@@ -938,6 +958,11 @@ export function mountFlangeAppendix2Panel(hostElement, { initialForm = {}, joint
 
   let destroyed = false;
   update({});
+  // A required box inside a closed section would not be seen, so its section starts open.
+  for (const { field } of model.required ?? []) {
+    const fold = foldOf(field);
+    if (fold) fold.open = true;
+  }
 
   return Object.freeze({
     getModel: () => model,
