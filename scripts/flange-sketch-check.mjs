@@ -193,8 +193,8 @@ const fixture = (name, form) => {
   return { name, model: { profile: m.profile, editedKeys: m.profile.editedDimensions.map((e) => e.key), boreEdited: form.bore !== undefined, form: m.form } };
 };
 const fixtures = [
-  fixture('NPS4 Class 150', { referenceId: 'WN-RF-NPS4-CL150' }),
-  fixture('NPS12 Class 300', { referenceId: 'WN-RF-NPS12-CL300' }),
+  fixture('NPS4 Class 150', { referenceId: 'WN-RF-NPS4-CL150', P: 1.96 }),
+  fixture('NPS12 Class 300', { referenceId: 'WN-RF-NPS12-CL300', P: 5.11 }),
   fixture('NPS18 Class 300 typed bore', { referenceId: ID, bore: BORE, P: 2, inputSet: 'WORKBOOK_SOURCED' }),
   fixture('NPS18 Class 600 (raised face added)', { referenceId: 'WN-RF-NPS18-CL600', bore: BORE, P: 5, inputSet: 'WORKBOOK_SOURCED' }),
   fixture('NPS18 Class 300 edited', { referenceId: ID, bore: BORE, P: 2, inputSet: 'WORKBOOK_SOURCED', dimensions: { flangeThickness: '66', boltCount: '20', gasketSealingOd: '520' } }),

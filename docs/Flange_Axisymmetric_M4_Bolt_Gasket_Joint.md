@@ -148,7 +148,7 @@ spread over the pipe end with the pressure end load (`externalLoads` option of
 axisymmetric model cannot carry a moment, so the tension-side value is applied all round: this
 is conservative for the gasket and overstates the mean bolt load change.
 
-The Appendix 2 side keeps the workbook's form: Moe = 4 Me (I / (0.3846 Ip + I)) (hD / (C - 2 hD))
+The Appendix 2 side keeps the workbook's form, with the size of Me: Moe = 4 |Me| (I / (0.3846 Ip + I)) (hD / (C - 2 hD))
 + Fa hD added to Mop. The FEA J is taken from the ring twist, which already carries Feq, so Moe is
 not added to it a second time.
 

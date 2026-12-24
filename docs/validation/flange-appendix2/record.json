@@ -11,9 +11,9 @@
   "KR": 0.3
  },
  "hashes": {
-  "src/core/flange-axisymmetric/appendix2-hand-calc.js": "4213458bbb0fc994af4354e92f5b66b6c81c7d0b40e406eb5e801a44548c3c74",
+  "src/core/flange-axisymmetric/appendix2-hand-calc.js": "e067b92856391228ae9f7a1137ead83c532b985856bdeee89f2d2223395217e6",
   "scripts/lib/flange-appendix2-published-cases.mjs": "f2e9cf8c0d44a7b7a291ecdad73f4f3591e853ea4ed005d8ea96ba244d862c1a",
-  "scripts/flange-validation-record.mjs": "7aa879fce5ecb08c257e2e77619f142d005a67c8b9c5d013dcd31d1f3a9fbde4"
+  "scripts/flange-validation-record.mjs": "df1f98dcd532dc7bf5d8f61c307a7d80be512f6f2f3c3f9300de4016995e74dd"
  },
  "equations": [
   {
@@ -103,7 +103,7 @@
     },
     {
      "symbol": "Am",
-     "expression": "max((Wm1 + Fa + 4000·Me/G) / Sb, Wm2 / Sa)  (the Fa, Me terms are the workbook's)",
+     "expression": "max((Wm1 + Fa + 4000·|Me|/G) / Sb, Wm2 / Sa)  (the Fa, Me terms are the workbook's, with the size of Me)",
      "path": "loads.Am",
      "unit": "mm2",
      "basis": "ASME VIII-1 Mandatory Appendix 2, 2-5(d); external loads: ASME VIII-2 4.16"
@@ -209,7 +209,7 @@
     },
     {
      "symbol": "Moe",
-     "expression": "4000·Me·(I / (0.3846·Ip + I))·(hD / (C − 2hD)) + Fa·hD",
+     "expression": "4000·|Me|·(I / (0.3846·Ip + I))·(hD / (C − 2hD)) + Fa·hD",
      "path": "moments.Moe",
      "unit": "N mm",
      "basis": "ASME VIII-2 4.16 (external moment term)"

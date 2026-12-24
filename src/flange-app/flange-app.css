@@ -46,6 +46,15 @@ main[data-flange-app-root] { max-width: 1320px; margin: 0 auto; padding: 0 20px 
 .fa2-field[data-invalid='true'] .fa2-field__label { color: #b42318; }
 .fa2-field__error { color: #b42318; font-size: 12px; font-weight: 600; }
 .fa2-field__error[hidden] { display: none; }
+/* Where each box's value comes from. Amber: required and blank. Green edge: filled from a table. */
+.fa2-field__source { color: #57687b; font-size: 12px; }
+.fa2-field__source[hidden] { display: none; }
+.fa2-field[data-source='FILLED'] input, .fa2-field[data-source='FILLED'] select { border-left: 4px solid #4f9a77; }
+.fa2-field[data-source='FILLED'] .fa2-field__source { color: var(--fa2-pass); }
+.fa2-field[data-source='ENTERED'] .fa2-field__source { color: #15528f; }
+.fa2-field[data-source='PLACEHOLDER'] .fa2-field__source { color: #93370d; font-weight: 600; }
+.fa2-field[data-source='REQUIRED'] input { border: 1px solid #b7791f; border-left-width: 4px; background: #fffaeb; }
+.fa2-field[data-source='REQUIRED'] .fa2-field__source { color: #7a4a08; font-weight: 600; }
 .fa2-fold { margin-top: 12px; border: 1px solid #d7e1e9; border-radius: 7px; background: #f8fafc; padding: 0 12px; }
 .fa2-fold[open] { padding-bottom: 12px; }
 .fa2-fold > summary { cursor: pointer; padding: 9px 0; font-weight: 600; color: #203f59; font-size: 0.92rem; }
@@ -66,8 +75,16 @@ main[data-flange-app-root] { max-width: 1320px; margin: 0 auto; padding: 0 20px 
 .fa2-verdict[data-state='FAIL'] .fa2-verdict__word { color: var(--fa2-fail); }
 .fa2-verdict[data-state='ERROR'] { border-left-color: #b42318; background: #fffafa; }
 .fa2-verdict[data-state='ERROR'] .fa2-verdict__word { color: #b42318; font-size: 22px; }
+.fa2-verdict[data-state='REQUIRED'] { border-left-color: #b7791f; background: #fffdf6; }
+.fa2-verdict[data-state='REQUIRED'] .fa2-verdict__word { color: #7a4a08; font-size: 22px; }
 .fa2-verdict__line[data-state='RUNNING'] { color: #57687b; font-style: italic; }
 .fa2-verdict__line[data-state='ERROR'] { color: #b42318; }
+
+.fa2-record { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; color: #57687b; }
+.fa2-record button { font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; border: 1px solid #216189; border-radius: 5px; background: #216189; color: #ffffff; cursor: pointer; }
+.fa2-record button + button { background: #ffffff; color: #216189; }
+.fa2-record button:disabled { opacity: 0.45; cursor: not-allowed; }
+.fa2-record button:focus-visible { outline: 2px solid #5189c6; outline-offset: 1px; }
 
 .fa2-badge { display: inline-block; margin: 0 0 12px; padding: 6px 10px; border-left: 4px solid #bb8039; background: #fff8ed; font-size: 13px; }
 .fa2-conditions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
@@ -93,6 +110,7 @@ main[data-flange-app-root] { max-width: 1320px; margin: 0 auto; padding: 0 20px 
 .fa2-how:hover { background: #eef4fa; }
 .fa2-notices { margin: 4px 0 0; padding-left: 18px; font-size: 13px; color: #30455a; }
 .fa2-alert { margin: 0 0 12px; padding: 10px 12px; border-left: 5px solid #b42318; background: #fdecea; color: #8a1c1c; font-weight: 600; }
+.fa2-alert--required { border-left-color: #b7791f; background: #fff8ed; color: #7a4a08; }
 .fa2-stale { opacity: 0.55; filter: grayscale(0.7); }
 .fa2-stale__note { margin: 0 0 10px; font-weight: 700; color: #57687b; }
 

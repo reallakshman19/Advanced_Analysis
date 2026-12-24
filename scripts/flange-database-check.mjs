@@ -90,13 +90,22 @@ gate('4b PV Elite spiral wound m, y equal the workbook rows', carbon.m === wbC.m
   && Math.abs(carbon.yMpa - wbC.y) / wbC.y < 0.002 && Math.abs(monel.yMpa - wbM.y) / wbM.y < 0.002,
 `carbon ${carbon.m} / ${carbon.yMpa} MPa vs ${wbC.m} / ${wbC.y}; Monel ${monel.m} / ${monel.yMpa} vs ${wbM.m} / ${wbM.y}`);
 
-// 5. The page model for every flange, both input sets, design pressure typed only.
+// 5. The page model for every flange, both input sets, design pressure typed only. The material
+// table has no SA-193 B7 row over 2.5 in, so the flanges with larger bolts ask for Sb and Sa.
+const asksForBoltAllowables = new Set();
 let modelRuns = 0; let labelledBores = 0; let labelledAreas = 0;
 for (const id of ids) {
   for (const inputSet of ['PLACEHOLDER', 'WORKBOOK_SOURCED']) {
     const form = { ...defaultFlangeAppendix2Form(), referenceId: id, inputSet, P: 1, feaRigidity: 'OFF', jointFea: 'OFF' };
     let model;
     try { model = createFlangeAppendix2PanelModel(form); } catch (error) { fail(`${id} ${inputSet}`, error.message); continue; }
+    if (!model.ok && model.inputRequired) {
+      const asked = model.required.filter((r) => r.reason);
+      if (asked.map((r) => r.field).join() !== 'override:Sb,override:Sa' || !asked.every((r) => /no row for (2\.75|3|3\.5) in bolts/.test(r.reason))) fail(`${id} ${inputSet}`, `asks for ${model.error}`);
+      asksForBoltAllowables.add(id);
+      model = createFlangeAppendix2PanelModel({ ...form, overrides: { Sb: 100, Sa: 100 } });
+    }
+    if (!model.ok) { fail(`${id} ${inputSet}`, model.error); continue; }
     modelRuns += 1;
     const bore = model.provenance.find((p) => p.quantity === 'Bore B');
     const area = model.provenance.find((p) => p.quantity === 'Bolt root area per bolt');
@@ -109,6 +118,8 @@ for (const id of ids) {
 }
 gate('5  page model runs for every flange with only P typed, both input sets', modelRuns === 2 * ids.length,
   `${modelRuns}/${2 * ids.length} runs; ${labelledBores} filled bores and ${labelledAreas} filled root areas labelled as database fill`);
+gate('5a only the flanges with B7 bolts over 2.5 in ask for Sb and Sa', [...asksForBoltAllowables].sort().join() === 'WN-RF-NPS12-CL2500,WN-RF-NPS18-CL1500,WN-RF-NPS20-CL1500,WN-RF-NPS24-CL1500',
+  [...asksForBoltAllowables].join(', '));
 
 // The screenshot case, with the FEA rigidity left on AUTO.
 try {

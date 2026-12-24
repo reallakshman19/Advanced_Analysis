@@ -411,8 +411,8 @@ Equation by equation (confidence is in the comparison, not in the edition):
 | SH <= 1.5 Sf, SR and ST <= Sf, (SH + max(SR, ST))/2 <= Sf | Match App 2-8. App 2 also limits SH to 2.5 Sn when the neck is a different material; not modelled. | High |
 | J = 52.14 V Mo / (L E g0^2 KI h0) <= 1, KI = 0.3 | Matches App 2-14. The code divides J by Bsc, as the workbook does; no effect when Bsc = 1, as here. | High (Bsc: medium) |
 | Bs, Bs max = 2a + 6t/(m + 0.5), Bsc = max(sqrt(Bs / (2a + t)), 1) | Match VIII-2 4.16 and TEMA; not part of VIII-1 App 2 | Medium-high |
-| Moe = 4 Me [I / (0.3846 Ip + I)] [hD / (C - 2 hD)] + Fa hD, with I and Ip | Match VIII-2 4.16 external loads (not part of VIII-1 App 2). Kab and Kcd are the rectangle torsion constants (Kcd is half of a 2C x D rectangle). | Medium-high |
-| Fa + 4 Me / G added to Wm1 for Am only | A workbook choice, not App 2. It is the H part of an equivalent pressure and leaves out the gasket part. | Medium-low: confirm the intended method |
+| Moe = 4 \|Me\| [I / (0.3846 Ip + I)] [hD / (C - 2 hD)] + Fa hD, with I and Ip | Match VIII-2 4.16 external loads (not part of VIII-1 App 2). Kab and Kcd are the rectangle torsion constants (Kcd is half of a 2C x D rectangle). | Medium-high |
+| Fa + 4 \|Me\| / G added to Wm1 for Am only | A workbook choice, not App 2. The size of Me is used here and in Moe, so a negative moment cannot lower the result (owner decision, 2026-12-23; the workbook takes the sign as typed). Fa keeps its sign. It is the H part of an equivalent pressure and leaves out the gasket part. | Medium-low: confirm the intended method |
 | Gasket m, y for spiral wound | Match Table 2-5.1 (carbon filler 2.5 / 69 MPa; stainless, Monel and nickel 3.0 / 69 MPa). That table is non-mandatory. | High |
 | Ring thickness t includes the 2 mm raised face (Class 150 and 300) | Not settled by the published text checked here. Leaving it out (h unchanged) raises SR by about 8.5%, SA by about 6% and SH, ST and J by 1 to 3% on NPS 18 Class 300; every check still passes. The panel's raised face option (off by default) gives either reading. | Confirm convention |
 
@@ -459,9 +459,22 @@ temperature (default 120 deg C) and ambient temperature (default 21 deg C) pick 
 Sfa, Sfo, Eamb and Eop
 from the workbook tables; a typed value still wins, and a blank design temperature keeps
 Sb, Sfo and Eop as placeholders. Every input is listed with its source: pinned B16.5 /
-B16.20 row, PLACEHOLDER, owner workbook, or entered. While any placeholder is in use the
+B16.20 row, PLACEHOLDER, owner workbook, or entered; a value nobody entered or picked says
+"Starting value of this page". The design pressure P is required: the page opens with it
+blank, says INPUT_REQUIRED and calculates nothing until it is entered. The flange yield Sy
+is required for the NC-3658.3 moment check alone, which waits for it. An allowable or modulus
+that the picked material's table does not give (above 800 deg F, or SA-193 B7 bolts over
+2.5 in) is required too; it does not fall back to the placeholder. The line under each
+box says where its value comes from, or what a typed value replaces. While any placeholder is in use the
 results carry a PLACEHOLDER label. On NPS 18 Class 300 with the workbook set and both
 temperatures entered, no placeholder is left.
+
+**Print record** and **Download record** (2026-12-23) give one self-contained page: every input
+with its value, origin and source, the drawing, each calculation step with its equation, values
+and the clause to confirm it against, the checks with utilisation bars, the joint FEA with its
+plots, and the numbered limits (`flange-record.js`, `flange-record-steps.js`). It waits for the
+required inputs and the joint FEA. `npm run check:flange-page-ui` evaluates every printed equation
+for all 128 flanges and compares it with the calculation.
 
 The "Rigidity check" choice sets how J is checked: by default the panel runs the FEA ring
 twist beside J for thick hubs and uses the larger (see "Rigidity check" below); it can

@@ -141,7 +141,21 @@ controller.init();
 const panel = byRole(root, 'flange-appendix2-panel');
 const results = [];
 
-// 1. On mount: the default flange with placeholder inputs, marked as such.
+// 1. On mount the design pressure is asked for: no pressure is assumed and nothing is calculated.
+{
+  const error = byRole(panel, 'flange-appendix2-error');
+  assert.equal(error.dataset.kind, 'INPUT_REQUIRED');
+  assert.match(error.textContent, /INPUT_REQUIRED.*design pressure P/);
+  assert.equal(all(panel, (n) => n.dataset.role === 'flange-appendix2-condition').length, 0, 'no result without a pressure');
+  assert.equal(all(panel, (n) => n.dataset.role === 'flange-external-checks').length, 0, 'no external check without a pressure');
+  results.push({ step: 'default mount asks for the design pressure and calculates nothing', status: 'PASS' });
+}
+
+// 1'. Placeholder allowables (no temperatures, workbook set) stay marked as placeholders.
+setField(panel, 'P', 5.11);
+setField(panel, 'inputSet', 'WORKBOOK_SOURCED');
+setField(panel, 'designTemp', '');
+setField(panel, 'ambientTemp', '');
 {
   const badge = byRole(panel, 'flange-appendix2-badge');
   assert.equal(badge.dataset.placeholders, 'true');
@@ -151,8 +165,12 @@ const results = [];
     const block = one(panel, (n) => n.dataset.role === 'flange-appendix2-condition' && n.dataset.condition === condition, condition);
     assert.match(textOf(block), /PLACEHOLDER inputs/);
   }
-  results.push({ step: 'default mount shows placeholders', status: 'PASS' });
+  results.push({ step: 'placeholder allowables are marked in the badge, the checks and the sources', status: 'PASS' });
 }
+setField(panel, 'inputSet', 'PLACEHOLDER');
+setField(panel, 'designTemp', 120);
+setField(panel, 'ambientTemp', 21);
+setField(panel, 'P', '');
 
 // 1a. The panel links the validation record, opened in a new tab.
 {
@@ -187,7 +205,7 @@ const results = [];
 }
 
 // 2. NPS 18 Class 300 without a bore: the source column gives no pipe wall, so the flange database fills a
-// Schedule STD bore and the only input the panel still asks for is the design pressure (no placeholder here).
+// Schedule STD bore and the only input the results still wait for is the design pressure.
 setField(panel, 'referenceId', 'WN-RF-NPS18-CL300');
 {
   const error = byRole(panel, 'flange-appendix2-error');
@@ -198,7 +216,7 @@ setField(panel, 'referenceId', 'WN-RF-NPS18-CL300');
 
 // 3. NPS 18 Class 300 with a bore and a pressure entered, workbook-sourced bolt and gasket data, plain method.
 const BORE = 434.94; // 18 in pipe, 11.13 mm wall (Schedule 30)
-const P = 5.11; // the Class 300 placeholder pressure used for the NPS 12 reference flange
+const P = 5.11; // the Class 300 pressure used for the NPS 12 reference flange
 setField(panel, 'bore', BORE);
 setField(panel, 'P', P);
 setField(panel, 'inputSet', 'WORKBOOK_SOURCED');

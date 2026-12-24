@@ -57,6 +57,8 @@ export const INPUT_SOURCES = Object.freeze({
   DATABASE_FILL: 'DATABASE_FILL',
   REFERENCE_TABLE: 'REFERENCE_TABLE',
   RATING_TABLE: 'RATING_TABLE',
+  STARTING_VALUE: 'STARTING_VALUE',
+  INPUT_REQUIRED: 'INPUT_REQUIRED',
 });
 
 export const INPUT_SOURCE_LABELS = Object.freeze({
@@ -67,6 +69,18 @@ export const INPUT_SOURCE_LABELS = Object.freeze({
   DATABASE_FILL: 'Filled by the flange database (owner PV Elite data, then PipeComponentData), not checked against controlled ASME',
   REFERENCE_TABLE: 'From the flange material table (ASME II-D values from unofficial copies), not checked against the licensed ASME copy',
   RATING_TABLE: 'From the B16.5 rating table (ASME B16.5 values from unofficial copies, in your reference notes), not checked against the licensed ASME copy',
+  STARTING_VALUE: 'Starting value of this page, not entered: change it if yours differs',
+  INPUT_REQUIRED: 'INPUT_REQUIRED, not entered',
+});
+
+/** The same sources in a few words, for the line under a box. */
+const SHORT_SOURCE = Object.freeze({
+  PINNED_STANDARD: 'B16.5 / B16.20 row',
+  PLACEHOLDER: 'PLACEHOLDER, not a code value',
+  WORKBOOK: 'your workbook',
+  DATABASE_FILL: 'flange database',
+  REFERENCE_TABLE: 'flange material table',
+  RATING_TABLE: 'B16.5 rating table',
 });
 
 export const INPUT_SETS = Object.freeze(['PLACEHOLDER', 'WORKBOOK_SOURCED']);
@@ -85,13 +99,6 @@ export const JOINT_DATA_FORM_CHOICES = Object.freeze(['PLACEHOLDER', 'SOURCED'])
 export const OVERRIDE_KEYS = Object.freeze(['boltRootArea', 'm', 'y', 'Sa', 'Sb', 'Sfa', 'Sfo', 'Eop', 'Eamb']);
 /** Load category for the NC-3658.3 limit (Mfs or Mfd): sustained or occasional. */
 export const LOAD_CATEGORY_CHOICES = LOAD_CATEGORIES;
-/**
- * PLACEHOLDER flange yield Sy for NC-3658.3 when none is entered: 36 ksi
- * (248.2 MPa), the room-temperature minimum yield of ASTM A105, which makes
- * Sy / 36,000 = 1. Hot flanges have a lower yield; enter Sy at the design
- * temperature (ASME II-D Table Y-1).
- */
-export const PLACEHOLDER_FLANGE_YIELD_MPA = NC_3658_3_PLAIN.referenceYieldMpa;
 /** Flange dimensions the owner may change from the pinned row (form.dimensions; blank keeps the row value). */
 export const DIMENSION_KEYS = Object.freeze(Object.keys(EDITABLE_FLANGE_DIMENSIONS));
 
@@ -107,7 +114,10 @@ export function flangeAppendix2FlangeChoices() {
   return pinnedStandardIds().filter((id) => id.startsWith('WN-RF-'));
 }
 
-/** Default form state: the first offered flange, placeholder inputs, plain method choices. */
+/**
+ * Default form state. The design pressure P and the flange yield Sy start blank
+ * and stay blank until entered: nothing is assumed for them.
+ */
 export function defaultFlangeAppendix2Form() {
   return Object.freeze({
     referenceId: 'WN-RF-NPS12-CL300',
@@ -175,6 +185,7 @@ export function createFlangeAppendix2PanelModel(formValue = {}) {
     // errorField: the form field the error is about (a data-field name), or null.
     // profile: the flange as chosen, when it was built before the error, so the
     // drawing can show the new flange while another entry is wrong.
+    // inputRequired: a required box is blank, which is not a wrong entry.
     return Object.freeze({
       schema: FLANGE_APPENDIX2_PANEL_MODEL_SCHEMA,
       status: FLANGE_APPENDIX2_PANEL_STATUS,
@@ -182,6 +193,9 @@ export function createFlangeAppendix2PanelModel(formValue = {}) {
       form,
       error: error instanceof Error ? error.message : String(error),
       errorField: typeof error?.field === 'string' ? error.field : null,
+      inputRequired: error?.inputRequired === true,
+      required: Object.freeze([...(partial.required ?? [])]),
+      fieldNotes: Object.freeze({ ...(partial.fieldNotes ?? {}) }),
       profile: partial.profile ?? null,
     });
   }
@@ -238,18 +252,13 @@ function computeModel(form, partial = {}) {
   const setSource = (entry) => (entry.status === WORKBOOK_SOURCED_STATUS ? INPUT_SOURCES.WORKBOOK : INPUT_SOURCES.PLACEHOLDER);
 
   const pressureEntry = optionalNumber(form.P, 'Design pressure', 'P');
-  const placeholderPressure = PLACEHOLDER_INPUTS.designPressure[form.referenceId];
-  let P;
-  let pSource;
-  if (pressureEntry !== null) {
-    P = pressureEntry;
-    pSource = INPUT_SOURCES.OWNER_ENTRY;
-  } else if (Number.isFinite(placeholderPressure)) {
-    P = placeholderPressure;
-    pSource = INPUT_SOURCES.PLACEHOLDER;
-  } else {
-    throw fieldError(`Enter a design pressure for ${form.referenceId}; there is no placeholder for this flange.`, 'P');
-  }
+  // Blank boxes that every check needs. No value is assumed for them. The rest of the form is
+  // still read, with a stand-in in their place, so the other boxes can show their fills and any
+  // wrong entry; the stand-in results are thrown away at the end (see "Nothing is returned").
+  const missing = [];
+  partial.required = missing;
+  if (pressureEntry === null) missing.push(Object.freeze({ field: 'P', label: 'design pressure P', blocks: 'every check' }));
+  const P = pressureEntry ?? 1;
   const Fa = optionalNumber(form.Fa, 'Axial force Fa', 'Fa') ?? 0;
   const Me = optionalNumber(form.Me, 'External moment Me', 'Me') ?? 0;
 
@@ -277,6 +286,28 @@ function computeModel(form, partial = {}) {
   const record = (quantity, value, unit, source, note = '') => {
     provenance.push(Object.freeze({ quantity, value, unit, source, sourceLabel: INPUT_SOURCE_LABELS[source], note }));
   };
+  // The line under a box: the value a blank box takes with its source, or that a typed
+  // value replaces a filled one. Display only.
+  const fieldNotes = {};
+  const noteField = (field, { typed, value, unit = '', source, note = '' }) => {
+    const known = value !== null && value !== undefined && value !== '';
+    const shown = known ? `${round(value)}${unit ? ` ${unit}` : ''}` : '';
+    if (typed !== null) {
+      fieldNotes[field] = Object.freeze({ state: 'ENTERED', text: known && source !== INPUT_SOURCES.PLACEHOLDER ? `Entered here, replaces ${shown} (${SHORT_SOURCE[source]})` : 'Entered here', detail: note });
+    } else if (known) {
+      fieldNotes[field] = Object.freeze({ state: source === INPUT_SOURCES.PLACEHOLDER ? 'PLACEHOLDER' : 'FILLED', text: `${shown}: ${SHORT_SOURCE[source]}`, detail: note });
+    }
+  };
+  // A value still at the page's own starting value was not entered by anyone.
+  const defaults = defaultFlangeAppendix2Form();
+  const entrySource = (field, blank = false) => {
+    const value = form[field];
+    const untouched = blank || value === undefined || value === null || String(value) === String(defaults[field]);
+    if (untouched) fieldNotes[field] = Object.freeze({ state: 'STARTING', text: 'Starting value, not entered', detail: INPUT_SOURCE_LABELS.STARTING_VALUE });
+    return untouched ? INPUT_SOURCES.STARTING_VALUE : INPUT_SOURCES.OWNER_ENTRY;
+  };
+  // A blank load or factor takes its starting value (0, or 1), so it reads the same as an untouched one.
+  const loadSource = (field) => entrySource(field, form[field] === '');
 
   // Geometry from the pinned rows; the bore is the owner's entry or the source column.
   const gm = input.geometry;
@@ -289,6 +320,7 @@ function computeModel(form, partial = {}) {
     record('Bore B', gm.B, 'mm', INPUT_SOURCES.DATABASE_FILL,
       `Schedule STD bore from ${profile.boreFill.file} line ${profile.boreFill.line} (${profile.boreFill.sourceValue}); the source bore column does not fit this flange. Enter the bore for another schedule.`);
   } else record('Bore B', gm.B, 'mm', INPUT_SOURCES.PINNED_STANDARD, 'Source long neck ID column');
+  noteField('bore', boreEntry !== null ? { typed: boreEntry } : { typed: null, value: gm.B, unit: 'mm', source: provenance.at(-1).source, note: provenance.at(-1).note });
   record('Bolt circle C', gm.C, 'mm', geomSource('boltCircleDia'), rowNote('boltCircleDia'));
   record(raisedFaceRemoved
     ? `Ring thickness t (B16.5 tf ${round(profile.flangeThickness)} less the ${round(profile.raisedFaceHeight)} mm raised face)`
@@ -311,6 +343,11 @@ function computeModel(form, partial = {}) {
     rootAreaEntry !== null ? INPUT_SOURCES.OWNER_ENTRY : filledRootArea !== null ? INPUT_SOURCES.DATABASE_FILL : setSource(inputs.boltRootArea),
     filledRootArea !== null ? `${form.threadSeries ?? 'TEMA'} series, bolt size ${profile.boltSize}, from PV Elite BoltData.txt${workbookSet ? ' (the workbook table has no value for this size)' : ''}`
       : rootAreaEntry === null && workbookSet ? `${form.threadSeries} series` : '');
+  noteField('override:boltRootArea', {
+    typed: rootAreaEntry, unit: 'mm2',
+    value: rootAreaEntry === null ? input.geometry.boltRootArea : workbookSet && Number.isFinite(inputs.boltRootArea[profile.boltSize]) ? inputs.boltRootArea[profile.boltSize] : databaseBoltRootAreaMm2(profile.boltSize, form.threadSeries ?? 'TEMA'),
+    source: workbookSet && Number.isFinite(inputs.boltRootArea[profile.boltSize]) ? setSource(inputs.boltRootArea) : INPUT_SOURCES.DATABASE_FILL,
+  });
 
   const gasket = { m: entry('m', 'Gasket factor m'), y: entry('y', 'Gasket seating stress y') };
   // Without the workbook set, m and y come from the chosen gasket type's Table 2-5.1 row;
@@ -324,6 +361,10 @@ function computeModel(form, partial = {}) {
     input.gasket.y = gasketRow.yMpa;
   }
   for (const key of ['m', 'y']) {
+    noteField(`override:${key}`, {
+      typed: gasket[key], value: input.gasket[key], unit: key === 'y' ? 'MPa' : '',
+      source: gasketRow ? INPUT_SOURCES.DATABASE_FILL : setSource(inputs.gasket), note: tableNote,
+    });
     if (gasket[key] !== null) input.gasket[key] = gasket[key];
   }
   const gasketSource = (key) => (gasket[key] !== null ? INPUT_SOURCES.OWNER_ENTRY : gasketRow ? INPUT_SOURCES.DATABASE_FILL : setSource(inputs.gasket));
@@ -344,10 +385,10 @@ function computeModel(form, partial = {}) {
       flangeThicknessMm: profile.flangeThickness,
       boltDiameterIn: input.geometry.boltDia / 25.4,
     });
-    record('Flange material (workbook table)', form.flangeMaterial, '', INPUT_SOURCES.OWNER_ENTRY);
-    record('Bolting material (workbook table)', form.boltMaterial, '', INPUT_SOURCES.OWNER_ENTRY);
-    record('Design temperature', designTemp ?? '', 'deg C', INPUT_SOURCES.OWNER_ENTRY, designTemp === null ? 'Not entered: design-temperature values stay placeholders' : '');
-    record('Ambient temperature', ambientTemp ?? '', 'deg C', INPUT_SOURCES.OWNER_ENTRY, ambientTemp === null ? 'Not entered: ambient values stay placeholders' : '');
+    record('Flange material (workbook table)', form.flangeMaterial, '', entrySource('flangeMaterial'));
+    record('Bolting material (workbook table)', form.boltMaterial, '', entrySource('boltMaterial'));
+    record('Design temperature', designTemp ?? '', 'deg C', designTemp === null ? INPUT_SOURCES.INPUT_REQUIRED : entrySource('designTemp'), designTemp === null ? 'Not entered: design-temperature values stay placeholders' : '');
+    record('Ambient temperature', ambientTemp ?? '', 'deg C', ambientTemp === null ? INPUT_SOURCES.INPUT_REQUIRED : entrySource('ambientTemp'), ambientTemp === null ? 'Not entered: ambient values stay placeholders' : '');
   }
   // The material table: the chosen materials' values at the entered temperatures, ahead of the
   // placeholders, behind a typed entry and (with the workbook set) the workbook's own tables.
@@ -364,11 +405,11 @@ function computeModel(form, partial = {}) {
     : {};
   if (useTable) {
     const fileNote = materialTable.sourceFile?.name ? `Table built from ${materialTable.sourceFile.name}` : '';
-    if (form.tableFlangeMaterial) record('Flange material (loaded table)', form.tableFlangeMaterial, '', INPUT_SOURCES.OWNER_ENTRY, fileNote);
-    if (form.tableBoltMaterial) record('Bolting material (loaded table)', form.tableBoltMaterial, '', INPUT_SOURCES.OWNER_ENTRY, fileNote);
+    if (form.tableFlangeMaterial) record('Flange material (loaded table)', form.tableFlangeMaterial, '', entrySource('tableFlangeMaterial'), fileNote);
+    if (form.tableBoltMaterial) record('Bolting material (loaded table)', form.tableBoltMaterial, '', entrySource('tableBoltMaterial'), fileNote);
     if (!workbookSet) {
-      record('Design temperature', designTemp ?? '', 'deg C', INPUT_SOURCES.OWNER_ENTRY, designTemp === null ? 'Not entered: design-temperature values stay as the input set gives them' : '');
-      record('Ambient temperature', ambientTemp ?? '', 'deg C', INPUT_SOURCES.OWNER_ENTRY, ambientTemp === null ? 'Not entered: ambient values stay as the input set gives them' : '');
+      record('Design temperature', designTemp ?? '', 'deg C', designTemp === null ? INPUT_SOURCES.INPUT_REQUIRED : entrySource('designTemp'), designTemp === null ? 'Not entered: design-temperature values stay as the input set gives them' : '');
+      record('Ambient temperature', ambientTemp ?? '', 'deg C', ambientTemp === null ? INPUT_SOURCES.INPUT_REQUIRED : entrySource('ambientTemp'), ambientTemp === null ? 'Not entered: ambient values stay as the input set gives them' : '');
     }
   }
   const tableNotes = [];
@@ -377,6 +418,10 @@ function computeModel(form, partial = {}) {
     const typed = entry(key, label);
     const fromLoaded = loaded[key] ?? null;
     const fromTable = material?.[key] ?? null;
+    const fill = fromTable && fromTable.value !== null ? { value: fromTable.value, source: INPUT_SOURCES.WORKBOOK, note: fromTable.note }
+      : fromLoaded && fromLoaded.value !== null ? { value: fromLoaded.value, source: INPUT_SOURCES.REFERENCE_TABLE, note: fromLoaded.note }
+        : { value: target[key], source: setSource(group), note: (fromTable ?? fromLoaded)?.note ?? '' };
+    noteField(`override:${key}`, { typed, unit: 'MPa', ...fill });
     let source;
     if (typed !== null) {
       target[key] = typed;
@@ -394,6 +439,13 @@ function computeModel(form, partial = {}) {
       return;
     } else {
       source = setSource(group);
+      // A material is picked and the temperature entered, but the tables have no value for it (above
+      // 800 deg F, or B7 bolts over 2.5 in, for example): the stand-in could read high, so the value
+      // is asked for (owner choice 2026-12-23).
+      const temperature = ['Sb', 'Sfo', 'Eop'].includes(key) ? designTemp : ambientTemp;
+      if ((fromTable || fromLoaded) && temperature !== null) {
+        missing.push(Object.freeze({ field: `override:${key}`, label: `${label[0].toLowerCase()}${label.slice(1)}`, blocks: 'every check', reason: (fromLoaded ?? fromTable).note }));
+      }
       if (fromTable) materialNotes.push(`${key} stays a placeholder: ${fromTable.note}`);
     }
     if (typed === null && fromLoaded && !(fromTable && fromTable.value !== null)) tableNotes.push(`${key} not from the material table: ${fromLoaded.note}`);
@@ -406,23 +458,21 @@ function computeModel(form, partial = {}) {
   materialValue('Sfa', input.allowables, 'Flange allowable at ambient Sfa', inputs.flangeAllowable);
   materialValue('Eop', input.modulus, 'Elastic modulus at design Eop', inputs.material);
   materialValue('Eamb', input.modulus, 'Elastic modulus at ambient Eamb', inputs.material);
-  record('Design pressure P', P, 'MPa', pSource);
-  record('Axial force Fa', Fa, 'N', INPUT_SOURCES.OWNER_ENTRY);
-  record('External moment Me', Me, 'N m', INPUT_SOURCES.OWNER_ENTRY);
+  record('Design pressure P', P, 'MPa', INPUT_SOURCES.OWNER_ENTRY);
+  record('Axial force Fa', Fa, 'N', loadSource('Fa'));
+  record('External moment Me', Me, 'N m', loadSource('Me'));
 
   // External load check inputs (NC-3658.3 and Kellogg).
   const Mt = optionalNumber(form.Mt, 'Torsional moment Mt', 'Mt') ?? 0;
   const syEntry = optionalNumber(form.Sy, 'Flange yield Sy', 'Sy');
   if (syEntry !== null && !(syEntry > 0)) throw fieldError('Flange yield Sy must be above 0.', 'Sy');
-  const Sy = syEntry ?? PLACEHOLDER_FLANGE_YIELD_MPA;
   const ratingEntry = optionalNumber(form.ratingPressure, 'B16.5 rating', 'ratingPressure');
   if (ratingEntry !== null && !(ratingEntry > 0)) throw fieldError('The B16.5 rating must be above 0.', 'ratingPressure');
   // Blank rating: the B16.5 rating table, for the flange material picked from the material
   // table, the flange class and the design temperature. A typed rating wins.
-  const ratingLookup = ratingEntry === null
-    ? flangeRatingFromTable(DEFAULT_FLANGE_RATING_TABLE, { material: form.tableFlangeMaterial || null, flangeClass: profile.classRating, tempC: designTemp ?? Number.NaN })
-    : null;
-  const ratingPressure = ratingEntry ?? ratingLookup?.value ?? null;
+  const ratingLookup = flangeRatingFromTable(DEFAULT_FLANGE_RATING_TABLE, { material: form.tableFlangeMaterial || null, flangeClass: profile.classRating, tempC: designTemp ?? Number.NaN });
+  const ratingPressure = ratingEntry ?? ratingLookup.value ?? null;
+  noteField('ratingPressure', { typed: ratingEntry, value: ratingLookup.value, unit: 'MPa', source: INPUT_SOURCES.RATING_TABLE, note: ratingLookup.note });
   const ratingFactor = optionalNumber(form.ratingFactor, 'Rating factor', 'ratingFactor') ?? 1;
   if (!(ratingFactor > 0)) throw fieldError('The rating factor must be above 0.', 'ratingFactor');
   const loadCategory = form.loadCategory ?? 'SUSTAINED';
@@ -432,17 +482,17 @@ function computeModel(form, partial = {}) {
   const externalRecord = (quantity, value, unit, source, note = '') => {
     externalProvenance.push(Object.freeze({ quantity, value, unit, source, sourceLabel: INPUT_SOURCE_LABELS[source], note }));
   };
-  externalRecord('Torsional moment Mt (NC-3658.3)', Mt, 'N m', INPUT_SOURCES.OWNER_ENTRY);
-  externalRecord('Flange yield Sy at design temperature (NC-3658.3)', Sy, 'MPa',
-    syEntry === null ? INPUT_SOURCES.PLACEHOLDER : INPUT_SOURCES.OWNER_ENTRY,
-    syEntry === null ? '36 ksi, the room-temperature minimum yield of ASTM A105, so Sy / 36,000 = 1. Enter Sy at the design temperature (ASME II-D Table Y-1).' : '');
+  externalRecord('Torsional moment Mt (NC-3658.3)', Mt, 'N m', loadSource('Mt'));
+  externalRecord('Flange yield Sy at design temperature (NC-3658.3)', syEntry ?? '', 'MPa',
+    syEntry === null ? INPUT_SOURCES.INPUT_REQUIRED : INPUT_SOURCES.OWNER_ENTRY,
+    syEntry === null ? 'The NC-3658.3 moment check waits for it. Enter Sy at the design temperature (ASME II-D Table Y-1).' : '');
   externalRecord('B16.5 rating at design temperature (NC-3658.3, Kellogg)', ratingPressure ?? '', 'MPa',
-    ratingEntry === null && ratingPressure !== null ? INPUT_SOURCES.RATING_TABLE : INPUT_SOURCES.OWNER_ENTRY,
+    ratingEntry !== null ? INPUT_SOURCES.OWNER_ENTRY : ratingPressure !== null ? INPUT_SOURCES.RATING_TABLE : INPUT_SOURCES.INPUT_REQUIRED,
     ratingEntry !== null ? '' : ratingPressure !== null ? ratingLookup.note
       : `Not available: ${ratingLookup.note} The pressure checks wait for it; enter the rating from B16.5 Table 2 for the flange material group, class and design temperature.`);
-  externalRecord('Rating factor (Kellogg)', ratingFactor, '', INPUT_SOURCES.OWNER_ENTRY,
+  externalRecord('Rating factor (Kellogg)', ratingFactor, '', loadSource('ratingFactor'),
     ratingFactor === 1 ? '' : 'Multiplies the rating in the Kellogg check, as for an occasional load allowance.');
-  externalRecord('Load category (NC-3658.3)', loadCategory === 'SUSTAINED' ? 'Sustained (Mfs)' : 'Occasional (Mfd)', '', INPUT_SOURCES.OWNER_ENTRY);
+  externalRecord('Load category (NC-3658.3)', loadCategory === 'SUSTAINED' ? 'Sustained (Mfs)' : 'Occasional (Mfd)', '', entrySource('loadCategory'));
 
   const options = form.methodChoices === 'WORKBOOK' ? WORKBOOK_HAND_CALC_OPTIONS : HAND_CALC_DEFAULT_OPTIONS;
   const hand = appendix2HandCalc(input, options);
@@ -450,7 +500,7 @@ function computeModel(form, partial = {}) {
   // Rigidity: the owner chose to show the FEA ring twist beside J for thick
   // hubs and use the larger of the two.
   const thickHubBeforeFea = governingRigidity(hand, null).thickHub;
-  const runFea = form.feaRigidity === 'ALWAYS' || (form.feaRigidity === 'AUTO' && thickHubBeforeFea);
+  const runFea = !missing.length && (form.feaRigidity === 'ALWAYS' || (form.feaRigidity === 'AUTO' && thickHubBeforeFea));
   let fea = null;
   let feaError = null;
   if (runFea) {
@@ -463,9 +513,27 @@ function computeModel(form, partial = {}) {
   const rigidity = governingRigidity(hand, fea);
 
   const external = externalLoadChecks({
-    hand, input, profile, rigidity, Fa, Me, Mt, Sy, syPlaceholder: syEntry === null, ratingPressure, ratingFactor, loadCategory, externalProvenance,
+    hand, input, profile, rigidity, Fa, Me, Mt, Sy: syEntry, ratingPressure, ratingFactor, loadCategory, externalProvenance,
     constants: form.methodChoices === 'WORKBOOK' ? NC_3658_3_WORKBOOK : NC_3658_3_PLAIN,
   });
+
+  // Blank boxes that hold up a check, each with the checks that wait for it.
+  const waits = (id) => external.rows.some((row) => row.id === id && row.state === 'NEEDS_INPUT');
+  const required = [
+    ...(waits('ncMoment') ? [Object.freeze({ field: 'Sy', label: 'flange yield Sy', blocks: 'the NC-3658.3 moment check' })] : []),
+    ...(waits('ncPressure') || waits('kellogg') ? [Object.freeze({ field: 'ratingPressure', label: 'B16.5 rating', blocks: waits('ncPressure') ? 'the NC-3658.3 pressure check and Kellogg' : 'Kellogg' })] : []),
+  ];
+
+  // Nothing is returned while a box every check needs is blank.
+  if (missing.length) {
+    partial.required = [...missing, ...required];
+    partial.fieldNotes = fieldNotes;
+    const list = missing.map((entry) => entry.label);
+    const names = list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : list[0];
+    const error = fieldError(`Enter the ${names} for ${form.referenceId}${missing.some((entry) => entry.reason) ? ': the material table has no value here, and each box says why' : ''}. Nothing is calculated without ${list.length > 1 ? 'them' : 'it'}.`, missing[0].field);
+    error.inputRequired = true;
+    throw error;
+  }
 
   const placeholderQuantities = provenance.filter((row) => row.source === INPUT_SOURCES.PLACEHOLDER).map((row) => row.quantity);
   const workbookQuantities = provenance.filter((row) => row.source === INPUT_SOURCES.WORKBOOK).map((row) => row.quantity);
@@ -540,6 +608,8 @@ function computeModel(form, partial = {}) {
     usesWorkbookInputs: workbookQuantities.length > 0,
     usesTableInputs: tableQuantities.length > 0,
     provenance: Object.freeze(provenance),
+    required: Object.freeze(required),
+    fieldNotes: Object.freeze(fieldNotes),
     notices: Object.freeze(notices),
     summary: Object.freeze([
       Object.freeze({ label: 'Gasket reaction diameter G', value: hand.gasket.G, unit: 'mm' }),
@@ -571,17 +641,23 @@ function computeModel(form, partial = {}) {
  * rigidity index J with the external moment in it (the operating row of the
  * rigidity check), the NC-3658.3 moment and pressure limits, and the Kellogg
  * equivalent pressure. Each row: id, label, actual, allowed, ratio, unit and
- * state PASS, FAIL, NEEDS_INPUT (the B16.5 rating is not entered) or
- * NOT_APPLICABLE (the flange is not a B16.5 joint, or its bolting is too weak
+ * state PASS, FAIL, NEEDS_INPUT (needs names the blank box: the flange yield
+ * Sy or the B16.5 rating) or NOT_APPLICABLE (the flange is not a B16.5 joint, or its bolting is too weak
  * for NC-3658.3).
  */
-function externalLoadChecks({ hand, input, profile, rigidity, Fa, Me, Mt, Sy, syPlaceholder, ratingPressure, ratingFactor, loadCategory, constants, externalProvenance }) {
+function externalLoadChecks({ hand, input, profile, rigidity, Fa, Me, Mt, Sy, ratingPressure, ratingFactor, loadCategory, constants, externalProvenance }) {
   const b16 = profile.editedDimensions.length === 0;
   const Ab = hand.loads.Ab;
-  const nc = nc3658_3Check({
-    C: input.geometry.C, Ab, Sy, bendingNm: Me, torsionNm: Mt, loadCategory,
+  // Without Sy there is no moment limit. The check still runs for its other parts (the moment
+  // that governs, whether the bolting qualifies, the pressure), which do not use Sy; every
+  // number that does is dropped below, so none can be shown.
+  const ncRun = nc3658_3Check({
+    C: input.geometry.C, Ab, Sy: Sy ?? constants.referenceYieldMpa, bendingNm: Me, torsionNm: Mt, loadCategory,
     boltAllowableAmbient: input.allowables.Sa, P: input.design.P, ratingPressure: ratingPressure ?? undefined,
   }, constants);
+  const nc = Sy === null
+    ? Object.freeze({ ...ncRun, yieldFactor: null, yieldFactorCapped: null, moment: Object.freeze({ ...ncRun.moment, allowed: null, ratio: null, pass: null }) })
+    : ncRun;
   const kellogg = kelloggEquivalentPressure({
     P: input.design.P, axialForce: Fa, bendingNm: Me, G: hand.gasket.G, ratingPressure, ratingFactor,
   });
@@ -595,29 +671,29 @@ function externalLoadChecks({ hand, input, profile, rigidity, Fa, Me, Mt, Sy, sy
     Object.freeze({
       id: 'J', label: `Rigidity index J, operating, with the external moment Moe in Mo${r.feaJ === null ? '' : ' (larger of hand and FEA)'}`,
       actual: r.J, allowed: 1, ratio: r.J, unit: '', state: r.state === 'FEA_NEEDED' ? 'FEA_NEEDED' : r.pass ? 'PASS' : 'FAIL',
-      detail: `Moe ${round(hand.moments.Moe / 1000)} N m of the operating moment ${round(hand.moments.Mop / 1000)} N m; ring rotation ${round(r.J * 0.3 * 1000) / 1000} deg.`,
+      detail: `Moe ${round(hand.moments.Moe / 1000)} N m of the operating moment ${round(hand.moments.Mop / 1000)} N m; ring rotation ${fine(r.J * 0.3)} deg.`,
     }),
     Object.freeze({
       id: 'ncMoment', label: `NC-3658.3 ${nc.symbol}: larger of bending Me and torsion Mt, ${loadCategory === 'SUSTAINED' ? 'sustained' : 'occasional'}`,
       actual: nc.moment.actual, allowed: nc.moment.allowed, ratio: nc.moment.ratio, unit: 'N m',
-      state: state(nc.moment.pass, ncNotApplicable),
-      detail: ncNotApplicable ?? `${loadCategory === 'SUSTAINED' ? '3125' : '6250'} (Sy / 36,000) C Ab with Sy / 36,000 = ${round(nc.yieldFactor * 1000) / 1000}${nc.yieldFactorCapped ? ' (capped at 1)' : ''}, C ${round(input.geometry.C)} mm, Ab ${round(Ab)} mm2.`,
+      state: state(nc.moment.pass, ncNotApplicable, Sy === null), needs: 'flange yield Sy',
+      detail: ncNotApplicable ?? (Sy === null ? 'Enter the flange yield Sy at the design temperature (ASME II-D Table Y-1).' : `${loadCategory === 'SUSTAINED' ? '3125' : '6250'} (Sy / 36,000) C Ab with Sy / 36,000 = ${fine(nc.yieldFactor)}${nc.yieldFactorCapped ? ' (capped at 1)' : ''}, C ${round(input.geometry.C)} mm, Ab ${round(Ab)} mm2.`),
     }),
     Object.freeze({
       id: 'ncPressure', label: 'NC-3658.3 design pressure within the B16.5 rating',
       actual: input.design.P, allowed: ratingPressure, ratio: nc.pressure?.ratio ?? null, unit: 'MPa',
-      state: state(nc.pressure?.pass, ncNotApplicable, ratingPressure === null),
+      state: state(nc.pressure?.pass, ncNotApplicable, ratingPressure === null), needs: 'B16.5 rating',
       detail: ncNotApplicable ?? (ratingPressure === null ? 'Enter the B16.5 rating at the design temperature.' : ''),
     }),
     Object.freeze({
       id: 'kellogg', label: 'Kellogg: P + 16 M / (pi G^3) + 4 |F| / (pi G^2) within the rating',
       actual: kellogg.total, allowed: kellogg.allowed, ratio: kellogg.ratio, unit: 'MPa',
-      state: state(kellogg.pass, notApplicable, kellogg.allowed === null),
-      detail: notApplicable ?? `Peq ${round(kellogg.Peq * 1000) / 1000} MPa (moment ${round(kellogg.momentTerm * 1000) / 1000}, force ${round(kellogg.forceTerm * 1000) / 1000}) at G ${round(hand.gasket.G)} mm${kellogg.allowed === null ? '; enter the B16.5 rating at the design temperature' : ''}${ratingFactor !== 1 ? `; rating x ${ratingFactor}` : ''}.`,
+      state: state(kellogg.pass, notApplicable, kellogg.allowed === null), needs: 'B16.5 rating',
+      detail: notApplicable ?? `Peq ${fine(kellogg.Peq)} MPa (moment ${fine(kellogg.momentTerm)}, force ${fine(kellogg.forceTerm)}) at G ${round(hand.gasket.G)} mm${kellogg.allowed === null ? '; enter the B16.5 rating at the design temperature' : ''}${ratingFactor !== 1 ? `; rating x ${ratingFactor}` : ''}.`,
     }),
   ];
   return Object.freeze({
-    nc, kellogg, rows: Object.freeze(rows), syPlaceholder, ratingEntered: ratingPressure !== null, b16,
+    nc, kellogg, rows: Object.freeze(rows), syEntered: Sy !== null, ratingEntered: ratingPressure !== null, b16,
     ratingSource: externalProvenance.find((row) => row.quantity.startsWith('B16.5 rating'))?.source ?? null,
     provenance: Object.freeze([...externalProvenance]),
     constantsName: constants === NC_3658_3_WORKBOOK ? 'WORKBOOK' : 'PLAIN',
@@ -640,4 +716,9 @@ function fieldError(message, field) {
 
 function round(value) {
   return Math.round(value * 100) / 100;
+}
+
+/** A small value for a note, without the tail a division leaves (0.08743000000000001). */
+function fine(value) {
+  return Number(value.toFixed(5));
 }

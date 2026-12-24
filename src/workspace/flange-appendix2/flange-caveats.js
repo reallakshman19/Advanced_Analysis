@@ -122,16 +122,9 @@ export function externalCaveats(model) {
   if (!model?.ok || !model.external) return [];
   const out = [...handCaveats(model)];
   const x = model.external;
-  const others = x.provenance.filter((row) => row.source === 'PLACEHOLDER' && !row.quantity.startsWith('Flange yield')).map((row) => row.quantity);
+  const others = x.provenance.filter((row) => row.source === 'PLACEHOLDER').map((row) => row.quantity);
   if (others.length) {
     out.push({ id: 'externalInputs', kind: 'placeholder', title: 'Placeholder inputs', why: `Not code values: ${listOf(others)}.`, fix: 'Enter them under External load checks.' });
-  }
-  if (x.syPlaceholder) {
-    out.push({
-      id: 'sy', kind: 'placeholder', title: 'Placeholder flange yield Sy',
-      why: 'NC-3658.3 uses 248.2 MPa (36 ksi, the room-temperature minimum yield of ASTM A105), so Sy / 36,000 sits at its cap of 1. A hot flange has a lower yield and a lower allowed moment.',
-      fix: 'Enter Sy at the design temperature (ASME II-D Table Y-1) under External load checks.',
-    });
   }
   if (x.ratingSource === 'RATING_TABLE') {
     out.push({
@@ -164,7 +157,7 @@ export function externalCaveats(model) {
 export function externalCaveatIds(rowId) {
   switch (rowId) {
     case 'J': return ['inputs'];
-    case 'ncMoment': return ['sy', 'equations', 'resultant'];
+    case 'ncMoment': return ['equations', 'resultant'];
     case 'ncPressure': return ['rating', 'equations'];
     case 'kellogg': return ['rating', 'equations', 'kellogg'];
     default: return [];

@@ -16,6 +16,8 @@
  *     or another case file with --workbook-case <path>), the workbook's own
  *     choices reproduce every value the case file lists (1e-9); the
  *     differences under the plain defaults are printed, not gated;
+ *   - the external moment enters by its size: Me and -Me give the same result,
+ *     never below the result without a moment, and Fa keeps its sign;
  *   - every FEA comparison model is accepted by the solver.
  *
  * The FEA comparison is printed, not gated: Appendix 2 is a beam-on-ring
@@ -89,9 +91,26 @@ for (const id of pinnedReferenceIds()) {
   report.referenceFlanges.push({ referenceId: id, hand, comparison: compareWithFea(id, profile, hand, PLACEHOLDER_INPUTS.material.elasticModulus) });
 }
 
+// The external moment enters by its size, whichever way it turns; Fa keeps its sign.
+function externalMomentSign(label, input, options) {
+  const run = (design) => appendix2HandCalc({ ...input, design: { ...input.design, ...design } }, options);
+  const without = run({ Fa: 0, Me: 0 });
+  const [plus, minus] = [run({ Fa: 0, Me: 14000 }), run({ Fa: 0, Me: -14000 })];
+  const results = ({ design, ...rest }) => JSON.stringify(rest);
+  gate(`${label}: Me and -Me give the same result`, results(plus) === results(minus) && minus.design.Me === -14000);
+  gate(`${label}: a negative Me raises Moe, SA, J and the bolt area needed`, minus.moments.Moe > 0
+    && minus.operating.SA > without.operating.SA && minus.operating.J > without.operating.J && minus.loads.AmOperating > without.loads.AmOperating);
+  const pushed = run({ Fa: -5000, Me: 0 });
+  gate(`${label}: Fa keeps its sign`, rel(pushed.moments.Moe, -5000 * pushed.arms.hD) < 1e-12 && pushed.loads.AmOperating < without.loads.AmOperating);
+}
+for (const id of pinnedReferenceIds()) {
+  externalMomentSign(id, handCalcInputFromProfile(flangeProfileFromPinnedRows(id), PLACEHOLDER_INPUTS, { P: 2 }));
+}
+
 // 2. The workbook case.
 {
   const workbookCase = JSON.parse(readFileSync(casePath, 'utf8'));
+  externalMomentSign('workbook case', workbookCase.input, WORKBOOK_HAND_CALC_OPTIONS);
   console.log(`\nWorkbook case: ${workbookCase.description}`);
   const asWorkbook = appendix2HandCalc(workbookCase.input, WORKBOOK_HAND_CALC_OPTIONS);
   const plain = appendix2HandCalc(workbookCase.input);

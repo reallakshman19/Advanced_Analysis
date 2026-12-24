@@ -91,7 +91,7 @@ entered to give Bsc = 1. As in the PV Elite case, the quoted Mo and L match only
 t = 1.4375 in not reduced by the 0.125 in allowance (with it reduced, L is 6% low).
 
 No published case found so far has external loads (Fa, Me), so the external-load terms
-(Moe and 4 Me / G in the bolt area) are still not checked against a published result.
+(Moe and 4 |Me| / G in the bolt area) are still not checked against a published result.
 
 ### ORNL 1976 Table 14
 
